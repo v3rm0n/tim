@@ -1,7 +1,10 @@
 import { PartLink, Point, RuntimePartState } from '../types/game';
 import { bladeContact, CordView } from '../engine/tethers';
 import { ropePath } from '../engine/rope';
+import { castCord, roundCord } from './cord';
 import { brass, oval, Pen, rect, screw, sheen, steel } from './finishes';
+
+const flax = ['#715333', '#ae8d60', '#dec69b', '#f9ebce'];
 
 function drawCrank(ctx: Pen, hinge: Point, eye: Point) {
   ctx.save();
@@ -25,15 +28,15 @@ function eyelet(ctx: Pen, p: Point, next: Point, radius: number) {
   oval(ctx, 0, 0, radius * 0.57, radius * 0.57, '#52341e');
   ctx.rotate(Math.atan2(next.y - p.y, next.x - p.x));
   // Spliced eye with a short tail and three waxed bindings.
-  rect(ctx, -1.6, -2, 11, 4, 2, '#76421f');
-  rect(ctx, -1.2, -1.5, 10, 2.3, 1, '#eab675');
-  rect(ctx, 5, 1, 13, 3, 1.4, '#81532e');
-  rect(ctx, 6, 1, 11.6, 1.5, 0.7, '#daa15d');
+  rect(ctx, -1.6, -2, 11, 4, 2, flax[0]);
+  rect(ctx, -1.2, -1.5, 10, 2.3, 1, flax[2]);
+  rect(ctx, 5, 1, 13, 3, 1.4, flax[0]);
+  rect(ctx, 6, 1, 11.6, 1.5, 0.7, flax[2]);
   for (let i = 0; i < 3; i++) {
     const x = radius + i * 2.35;
-    rect(ctx, x, -3.8, 2.9, 8.7, 1.3, '#4d3021');
+    rect(ctx, x, -3.8, 2.9, 8.7, 1.3, flax[0]);
     rect(ctx, x, -3.7, 2.25, 8, 1.1,
-      sheen(ctx.createLinearGradient(0, -3.7, 0, 4.3), ['#946338', '#ffe4ae', '#c18649', '#6e4024']));
+      sheen(ctx.createLinearGradient(0, -3.7, 0, 4.3), ['#987243', '#fff0cc', '#c7a576', '#674725']));
   }
   ctx.restore();
 }
@@ -52,9 +55,9 @@ export function drawTwine(ctx: Pen, points: Point[]) {
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     if (!length) continue;
     const dx = (b.x - a.x) / length, dy = (b.y - a.y) / length;
-    for (; along < length; along += 4.4) {
+    for (; along < length; along += 3.8) {
       const x = a.x + dx * along, y = a.y + dy * along;
-      const u = dx * 1.45 - dy * 2.05, v = dy * 1.45 + dx * 2.05;
+      const u = dx * 1.35 - dy * 1.65, v = dy * 1.35 + dx * 1.65;
       grooves.moveTo(x - u, y - v);
       grooves.quadraticCurveTo(x + dx, y + dy, x + u, y + v);
       fibers.moveTo(x - u - dx, y - v - dy);
@@ -64,34 +67,14 @@ export function drawTwine(ctx: Pen, points: Point[]) {
   }
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
-  function stroke(path: Path2D, color: string, width: number, x = 0, y = 0) {
-    ctx.translate(x, y);
-    ctx.lineWidth = width;
-    ctx.strokeStyle = color;
-    ctx.stroke(path);
-    ctx.translate(-x, -y);
-  }
-  // Diffuse cast and a closer contact shadow in board coordinates.
-  const scale = ctx.getTransform().a;
-  ctx.save();
-  ctx.shadowOffsetX = scale * 8;
-  ctx.shadowOffsetY = scale * 11;
-  ctx.shadowBlur = scale * 6;
-  ctx.shadowColor = '#49220b55';
-  stroke(cord, '#57351f', 5.2);
-  ctx.restore();
-  ctx.save();
-  ctx.shadowOffsetX = scale * 2;
-  ctx.shadowOffsetY = scale * 3;
-  ctx.shadowBlur = scale * 3;
-  ctx.shadowColor = '#49220b38';
-  stroke(cord, '#57351f', 5.2);
-  ctx.restore();
-  stroke(cord, '#ae723c', 4.4);
-  stroke(cord, '#edbf7e', 3.35, -0.37, -0.38);
-  stroke(cord, '#ffe4b2', 1.2, -0.8, -0.75);
-  stroke(grooves, '#76401ebd', 1.08);
-  stroke(fibers, '#fff0bdad', 0.85);
+  castCord(ctx, cord, 4.3, 11);
+  roundCord(ctx, cord, 4.3, flax);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = '#70482796';
+  ctx.stroke(grooves);
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = '#fff6dbbd';
+  ctx.stroke(fibers);
   ctx.restore();
 }
 
@@ -104,7 +87,7 @@ function looseTip(ctx: Pen, path: Point[]) {
     ctx.beginPath();
     ctx.moveTo(-2, i);
     ctx.quadraticCurveTo(3, i, 6 - i, i * 4);
-    ctx.strokeStyle = i ? '#986237' : '#f5bc73';
+    ctx.strokeStyle = i ? flax[1] : flax[2];
     ctx.lineWidth = 1.4;
     ctx.stroke();
   }

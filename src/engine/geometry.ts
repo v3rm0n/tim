@@ -226,6 +226,8 @@ export function getLinkPortPos(part: RuntimePartState, linkType: LinkType, side:
   }
   if (part.type === 'fuse') return fusePoint(part, 1);
   if (linkType === 'belt') {
+    // The motor axle sits above the center of the casting, including its feet.
+    if (part.type === 'motor') return { x: part.x, y: part.y - 3 };
     if (part.type === 'conveyor') {
       const sign = part.flipped ? 1 : -1;
       const offset = (dims.width / 2 - CONVEYOR_ROLLER_INSET) * sign;
@@ -253,10 +255,12 @@ export function getLinkPortPos(part: RuntimePartState, linkType: LinkType, side:
     return { x: part.x, y: part.y };
   }
   // Place terminals on the housings, clear of the rotating hubs and power plugs.
-  function terminal(x: number, y: number) {
-    const c = Math.cos(part.angle), s = Math.sin(part.angle);
+  function terminal(x: number, y: number, angle = part.angle) {
+    const c = Math.cos(angle), s = Math.sin(angle);
     return { x: part.x + x * c - y * s, y: part.y + x * s + y * c };
   }
+  // The switch clips beside the knot. Only a tethered balloon tilts.
+  if (part.type === 'balloon') return terminal(10, 24, part.tethered ? part.angle : 0);
   if (part.type === 'magnet') return terminal(0, 21);
   if (part.type === 'motor') return terminal(-16, -28);
   if (part.type === 'fan') return terminal(0, 29);

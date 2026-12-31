@@ -3,6 +3,7 @@ import { burnSeconds, flame, inReach, rocketTail } from '../engine/fire';
 import { fusePoint, getLinkPortPos } from '../engine/geometry';
 import { getPartDimensions, isSupply } from '../engine/partCatalog';
 import { brass, oval, Pen, rect, screw, sheen } from './finishes';
+import { drawSocket } from './cable';
 import { getSprite } from './spriteAtlas';
 
 export function light(c: Pen, x: number, y: number, spark: boolean, t: number) {
@@ -87,7 +88,8 @@ export function drawFuse(c: Pen, p: RuntimePartState, icon: boolean, cast: boole
   c.fillText(Number(((1 - progress) * burnSeconds(width)).toFixed(2)) + ' s', 0, 21);
 }
 
-export function drawSockets(c: Pen, parts: RuntimePartState[], build: boolean, beams: LaserSegment[]) {
+export function drawSockets(c: Pen, parts: RuntimePartState[], build: boolean, beams: LaserSegment[],
+  signals: ReadonlyMap<string, boolean>) {
   for (const p of parts) {
     if (build && (p.type === 'fuse' || p.type === 'rocket' || (p.type === 'candle' && !p.powered))) {
       const start = p.type === 'rocket' ? rocketTail(p) : p.type === 'candle' ? flame(p) : fusePoint(p, 0);
@@ -101,17 +103,10 @@ export function drawSockets(c: Pen, parts: RuntimePartState[], build: boolean, b
         c.stroke();
       }
     }
+    const signal = signals.get(p.id);
+    if (signal !== undefined) drawSocket(c, getLinkPortPos(p, 'wire'), 'wire', signal);
     if (!isSupply(p.type) && p.supplied === undefined && !p.props?.requiresPower) continue;
-    const port = getLinkPortPos(p, 'power');
     const on = isSupply(p.type) ? p.powered : p.supplied;
-    c.save();
-    c.translate(port.x, port.y);
-    oval(c, 0, 1, 11, 11, '#53422f');
-    oval(c, 0, 0, 11, 11, sheen(c.createLinearGradient(-7, -9, 7, 9), brass));
-    oval(c, 0, 0, 9, 9, sheen(c.createRadialGradient(-3, -4, 0, 0, 0, 10),
-      on ? ['#fff6bb', '#ffd562', '#e4a42a'] : ['#64625a', '#3b3b35', '#211f1a']));
-    c.fillStyle = on ? '#422b11' : '#ffc850';
-    c.fill(new Path2D('M 2 -8 L -5 1 H -1 L -2 8 L 5 -1 H 1 Z'));
-    c.restore();
+    drawSocket(c, getLinkPortPos(p, 'power'), 'power', !!on);
   }
 }

@@ -837,7 +837,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             rotating: dragStateRef.current?.kind === 'rotate',
             overlapPoint: dragStateRef.current?.overlapPoint ?? null,
             linkDraft: linkDraftRef.current,
-            timeSec: now / 1000,
+            timeSec: sim?.getElapsedSeconds() ?? 0,
           });
 
           const drag = dragStateRef.current;

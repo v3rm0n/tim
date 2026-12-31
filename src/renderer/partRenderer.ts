@@ -8,6 +8,8 @@ import { bladeSpread } from '../engine/scissors';
 import { plankSprite } from './materials';
 import { drawHub, springFrame, switchFrame, trapdoorFrame } from './bench';
 import { drawConveyor } from './conveyor';
+import { drawBelt } from './belt';
+import { shaft } from './linkGeometry';
 import { PartType, RuntimePartState } from '../types/game';
 import { trapdoorPose } from '../engine/geometry';
 import { getPartDimensions } from '../engine/partCatalog';
@@ -550,16 +552,18 @@ export function drawPart(
 // thumbnails single so the player can always tell what they're picking up.
 function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, size: number, load?: PartType) {
   function piece(kind: PartType, x: number, y: number, scale = 1) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-    drawPart(ctx, {
-      id: 'mini', type: kind, x: 0, y: 0, angle: 0, flipped: false, locked: false,
+    const part = {
+      id: 'mini', type: kind, x, y, angle: 0, flipped: false, locked: false,
       props: kind === 'conveyor' ? { width: 108 } : undefined,
       powered: true, beamAngle: -.14,
       puffProgress: !load && kind === 'jack_box' ? .68 : undefined,
-    }, { isPreviewIcon: true });
+    };
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    drawPart(ctx, { ...part, x: 0, y: 0 }, { isPreviewIcon: true });
     ctx.restore();
+    return { part, scale };
   }
 
   ctx.scale(size / 100, size / 100);
@@ -586,17 +590,12 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
       piece('conveyor', 50, 65, .86);
       piece(load ?? 'rubber_ball', 28, load === 'steel_ball' ? 28 : 33, .85);
       break;
-    case 'motor':
-      piece('motor', 29, 65, .76);
-      piece('conveyor', 63, 24, .62);
-      ctx.translate(29, 63);
-      ctx.rotate(Math.atan2(-39, 12));
-      ctx.beginPath();
-      ctx.roundRect(-9, -9, 59, 18, 9);
-      ctx.strokeStyle = '#36322e';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+    case 'motor': {
+      const motor = piece('motor', 29, 65, .76);
+      const conveyor = piece('conveyor', 63, 24, .62);
+      drawBelt(ctx, shaft(motor.part, motor.scale), shaft(conveyor.part, conveyor.scale), 0, true);
       break;
+    }
     default:
       return false;
   }
