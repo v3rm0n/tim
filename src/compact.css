@@ -1,3 +1,5 @@
+.transport-label, .category-label, .level-tray .tray-label { display: none; }
+
 /* Compact screens keep the entire physics surface clear of controls. */
 @media (max-width: 1100px), (max-height: 560px) {
   #root { height: 100dvh; }
@@ -45,6 +47,7 @@
     gap: 2px;
   }
   .board-controls { grid-area: controls; gap: 10px; }
+  .board-controls button, .part-actions button, .tray-categories button { touch-action: manipulation; }
   .utility-panel, .transport-panel { padding: 4px; }
   .board-controls button {
     display: flex;
@@ -76,7 +79,7 @@
     height: min(59px, (100cqh - 32px) / 5);
     --thumbnail-size: min(48px, (100cqh - 62px) / 5);
   }
-  .level-tray .tray-item > span { min-width: 20px !important; height: 20px !important; font-size: 11px !important; }
+  .level-tray .tray-item > .tray-count { min-width: 20px !important; height: 20px !important; font-size: 11px !important; }
   .parts-tray .tray-item { border-radius: 9px; }
   .sandbox-tray { width: 100%; flex-direction: row; }
   .tray-lock { display: none; }
@@ -127,7 +130,7 @@
     color: #615340;
     text-align: center;
   }
-  .mobile-caption, .sandbox .touch-tip { display: block; }
+  :where(.workshop:not(.sandbox)) .mobile-caption, .sandbox .touch-tip { display: block; }
   .mobile-caption { color: var(--teal-dark); letter-spacing: .04em; }
   .workshop:has(.part-actions) .board-message,
   .board-message ~ .mobile-caption, .part-actions ~ .mobile-caption,
@@ -158,49 +161,70 @@
 }
 
 @media (max-width: 1100px) and (max-aspect-ratio: 5/4) {
-  .workshop-shell { overflow-y: auto; align-items: flex-start; }
+  .workshop-shell { container: bench / size; overflow-y: auto; align-items: flex-start; overscroll-behavior: contain; }
   .workshop, .workshop.sandbox {
+    --edit-height: 52px;
+    --gap: clamp(5px, 1.25cqh, 14px);
     width: min(100%, 850px);
     height: auto;
     min-height: 100%;
     align-content: center;
-    grid-template-areas: "controls" "caption" "message" "field" "actions" "tray" "rotate";
+    grid-template-areas: "tools" "caption" "message" "field" "actions" "tray" "run" "rotate";
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(56px, auto) auto 48px auto auto;
-    row-gap: clamp(5px, 1.4dvh, 15px);
+    grid-template-rows: auto auto minmax(62px, auto) auto var(--edit-height) auto auto auto;
+    row-gap: var(--gap);
   }
+  .workshop[data-adjustable='true'] { --edit-height: 96px; }
   .workshop.sandbox {
-    grid-template-areas: "controls" "message" "field" "actions" "tray" "rotate";
-    grid-template-rows: auto minmax(68px, auto) auto 88px auto auto;
+    grid-template-areas: "tools" "message" "field" "actions" "tray" "run";
+    grid-template-rows: auto minmax(68px, auto) auto var(--edit-height) auto auto;
   }
-  .board-controls, .utility-panel, .transport-buttons { flex-direction: row; }
-  .board-controls { justify-content: space-between; gap: 5px; }
-  .utility-panel, .transport-panel { padding: 3px; }
-  .board-controls button, .sandbox .board-controls button { min-width: min(46px, (100cqw - 54px) / 10); min-height: 40px; }
-  .board-controls .transport-buttons .speed-button { min-width: 41px; }
-  .transport-buttons button span { font-size: 13px; }
+  .board-controls { display: contents; }
+  .utility-panel, .transport-panel { justify-self: center; padding: 3px; width: min(100%, 420px); }
+  .utility-panel { grid-area: tools; flex-direction: row; }
+  .utility-panel button, .sandbox .utility-panel button { flex: 1; min-height: 44px; }
+  .utility-panel .workshop-back span { display: inline; }
+  .utility-panel .workshop-back { flex: 1.7; font-size: 13px; }
+  .sandbox .utility-panel .workshop-back { flex: 1; }
+  .sandbox .workshop-back span { display: none; }
+  .transport-panel { grid-area: run; }
+  .transport-buttons { flex-direction: row; gap: 4px; }
+  .transport-buttons .transport-label { display: inline; }
+  .transport-buttons button, .sandbox .transport-buttons button {
+    min-height: 46px;
+    flex: 1;
+    gap: 7px;
+  }
+  .transport-buttons button svg { width: 20px; height: 20px; }
+  .transport-buttons button:not(:disabled):is(.run-button, .pause-button) {
+    flex: 1.4;
+    background: var(--teal-dark);
+    color: white;
+  }
   .playfield { aspect-ratio: 16 / 9; }
-  .board-message { grid-area: message; padding: 9px 13px; font-size: 13px; }
+  .board-message { grid-area: message; padding: 8px 12px; font-size: 13px; }
   .mobile-caption, .board-message ~ .mobile-caption, .part-actions ~ .mobile-caption {
     display: block;
     grid-area: caption;
-    font-size: 15px;
+    font-size: 16px;
   }
   .workshop:has(.part-actions) .board-message { display: flex; }
   .touch-tip, .board-message ~ .touch-tip, .part-actions { grid-area: actions; }
-  .touch-tip, .board-message ~ .touch-tip { display: block; }
-  .part-actions button { min-width: 41px; min-height: 38px; }
-  .part-actions.with-length { width: min(100%, 315px); flex-wrap: wrap; }
+  .touch-tip, .board-message ~ .touch-tip { display: block; font-size: 13px; }
+  .part-actions { flex-wrap: wrap; }
+  .part-actions button { min-width: 42px; min-height: 42px; }
+  .part-actions.with-length { width: min(100%, 360px); flex-wrap: wrap; }
   .part-actions.with-length .part-length { border: none; padding: 0 5px; flex-basis: 100%; }
+  .part-length input { height: 36px; }
   .parts-tray { justify-self: center; flex-direction: row; padding: 7px; }
-  .level-tray { width: auto; gap: 9px; }
-  .level-tray .tray-item { width: min(68px, (100vw - 62px) / 4); height: 66px; --thumbnail-size: 60px; }
-  .level-tray:has(.tray-item:nth-child(5)) { gap: 5px; }
-  .level-tray:has(.tray-item:nth-child(5)) .tray-item {
-    width: min(68px, (100vw - 56px) / 5);
-    height: 66px;
-    --thumbnail-size: min(60px, (100vw - 76px) / 5);
+  .level-tray { width: auto; gap: 5px; }
+  .level-tray .tray-item, .level-tray:has(.tray-item:nth-child(5)) .tray-item {
+    width: min(78px, (100cqw - 38px) / 5);
+    height: 74px;
+    --thumbnail-size: min(58px, (100cqw - 38px) / 5);
   }
+  .level-tray .tray-label { display: block; font-size: clamp(9px, 2.7cqw, 12px); }
+  .level-tray .tray-count { bottom: auto; top: 0; }
   .sandbox-tray { flex-direction: column; width: min(100%, 510px); }
   .tray-categories {
     grid-template-columns: repeat(5, 1fr);
@@ -208,10 +232,26 @@
     border: 0;
     border-bottom: 1px solid var(--border-soft);
   }
-  .tray-categories button { width: auto; height: 36px !important; }
-  .tray-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); flex: auto; }
-  .sandbox-tray .tray-item, .tray-grid:has(:nth-child(11)) .tray-item { height: 59px; --thumbnail-size: 44px; }
-  .tray-label { font-size: 10px; }
+  .tray-categories button { width: auto; height: 44px; align-content: center; gap: 2px; }
+  .tray-categories .category-label { display: block; font-size: clamp(10px, 2.8cqw, 12px); font-weight: 600; }
+  /* Reserve the same space for all five categories to keep the canvas still. */
+  .tray-grid {
+    --cell: clamp(49px, 7.3cqh, 68px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: calc(3 * var(--cell) + 2 * var(--grid-gap, 4px));
+    grid-auto-rows: 1fr;
+    gap: var(--grid-gap, 4px);
+    flex: auto;
+  }
+  .sandbox-tray .tray-item, .tray-grid:has(:nth-child(11)) .tray-item {
+    height: 100%;
+    --thumbnail-size: calc(var(--cell) - 15px);
+  }
+  .sandbox-tray .tray-grid:not(:has(:nth-child(9))) .tray-item {
+    --thumbnail-size: min(16cqw, var(--cell) * 1.2);
+  }
+  .tray-grid:not(:has(:nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tray-label { font-size: 11px; }
   .rotate-note {
     grid-area: rotate;
     display: flex;
@@ -221,6 +261,52 @@
     color: var(--teal-dark);
   }
   .rotate-note svg { rotate: 65deg; }
+  .sandbox .rotate-note { display: none; }
+  .sandbox .mobile-caption { grid-area: message; }
+  .sandbox .board-message ~ .mobile-caption { display: none; }
+  @container (max-width: 370px) {
+    .part-actions button { min-width: 38px; }
+    .part-actions .piece-lock svg { display: none; }
+    .tray-label { font-size: 10px; }
+  }
+  @container bench (max-height: 820px) {
+    .workshop.sandbox { --gap: 5px; }
+    .tray-grid { --cell: clamp(44px, 6.7cqh, 54px); }
+  }
+  /* On shorter phones use the editing slot for instructions while it's free. */
+  @container bench (max-height: 755px) or (min-aspect-ratio: 8/15) {
+    .workshop.sandbox {
+      --gap: 5px;
+      grid-template-areas: "tools" "field" "actions" "tray" "run";
+      grid-template-rows: auto auto var(--edit-height) auto auto;
+    }
+    .sandbox .board-message { grid-area: actions; }
+    .sandbox .mobile-caption, .sandbox .part-actions ~ .mobile-caption { display: none; }
+    .workshop.sandbox:has(.part-actions) .board-message, .sandbox .board-message ~ .touch-tip { display: none; }
+    .tray-grid { --cell: clamp(44px, 7.3cqh, 62px); }
+  }
+  @container bench (max-height: 670px) or ((min-aspect-ratio: 7/10) and (max-height: 800px)) {
+    .workshop, .workshop.sandbox { --gap: 3px; }
+    .workshop[data-adjustable='true'] { --edit-height: 84px; }
+    .part-actions button { min-height: 36px; }
+    .utility-panel button, .sandbox .utility-panel button,
+    .transport-buttons button, .sandbox .transport-buttons button { min-height: 40px; }
+    .rotate-note { display: none; }
+    .sandbox-tray { padding: 4px; gap: 2px; }
+    .tray-categories button { height: 38px; }
+    .tray-grid { --cell: 44px; --grid-gap: 2px; }
+  }
+  @container bench (max-height: 555px) {
+    .board-message { font-size: 12px; padding: 5px 8px; }
+    .level-tray { padding-block: 4px; }
+    .level-tray .tray-item, .level-tray:has(.tray-item:nth-child(5)) .tray-item {
+      height: 54px;
+      --thumbnail-size: 40px;
+    }
+    .tray-grid { --cell: 33px; }
+    .tray-grid:has(:nth-child(9)) .tray-label { display: none; }
+    .tray-grid:has(:nth-child(9)) .tray-item { --thumbnail-size: 31px; }
+  }
   .victory { position: fixed; }
 }
 
@@ -239,4 +325,9 @@
 }
 @media (max-height: 560px) and (aspect-ratio > 5/4) {
   .board-controls { gap: 5px; }
+  .transport-buttons button:not(:disabled):is(.run-button, .pause-button) {
+    background: var(--teal-dark);
+    color: white;
+  }
+  .transport-buttons .speed-button span { font-size: 13px; }
 }

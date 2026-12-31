@@ -114,9 +114,11 @@ export function TopTransportBar({
             title={mode === 'build' ? 'Run contraption (Space)' : 'Resume'}
           >
             <Play fill="currentColor" />
+            <span className="transport-label">{mode === 'build' ? 'Play' : 'Resume'}</span>
           </button>
           <button className="pause-button" disabled={!running} onClick={onTogglePause} title="Pause">
             <Pause fill="currentColor" />
+            <span className="transport-label">Pause</span>
           </button>
           <button
             className="speed-button"
@@ -129,6 +131,7 @@ export function TopTransportBar({
           </button>
           <button onClick={onReset} title="Stop & Reset (R)">
             <RotateCcw />
+            <span className="transport-label">Reset</span>
           </button>
         </div>
         {!isSandbox && <div className="level-caption">{caption}</div>}

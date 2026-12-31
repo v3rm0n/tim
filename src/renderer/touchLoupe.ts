@@ -1,0 +1,30 @@
+import { BOARD_HEIGHT, BOARD_WIDTH, Point } from '../types/game';
+
+// Sample the finished frame so the lens also shows sockets, beams and collisions.
+// The context uses board coordinates, but drawImage reads physical canvas pixels.
+export function drawTouchLoupe(ctx: CanvasRenderingContext2D, cssWidth: number, finger: Point, blocked: boolean) {
+  const unit = BOARD_WIDTH / cssWidth;
+  const width = Math.min(152 * unit, BOARD_WIDTH * 0.36);
+  const height = width * 0.65;
+  const x = finger.x < BOARD_WIDTH / 2 ? BOARD_WIDTH - width - 8 * unit : 8 * unit;
+  const y = 8 * unit;
+  const cropW = width / 2.25;
+  const cropH = height / 2.25;
+  const sx = Math.max(0, Math.min(BOARD_WIDTH - cropW, finger.x - cropW / 2));
+  const sy = Math.max(0, Math.min(BOARD_HEIGHT - cropH, finger.y - cropH / 2));
+  const scaleX = ctx.canvas.width / BOARD_WIDTH;
+  const scaleY = ctx.canvas.height / BOARD_HEIGHT;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, 12 * unit);
+  ctx.clip();
+  ctx.drawImage(ctx.canvas, sx * scaleX, sy * scaleY, cropW * scaleX, cropH * scaleY, x, y, width, height);
+  ctx.strokeStyle = '#fffaf0';
+  ctx.lineWidth = 9 * unit;
+  ctx.stroke();
+  ctx.strokeStyle = blocked ? '#c04834' : '#3d676d';
+  ctx.lineWidth = 5 * unit;
+  ctx.stroke();
+  ctx.restore();
+}

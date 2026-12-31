@@ -22,7 +22,7 @@ Act 11, **Clockwork Chaos**, starts at puzzle 51. Wind a jack-in-the-box, pull a
 
 Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds the optional challenges, **56–60**. A brass bell marks each puzzle you’ve solved. The teal play arrow points to the first unsolved puzzle.
 
-Drag parts from the tray and tap a piece to edit it. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. On phones, rotate to landscape for more space when lining up small parts. The current build stays in place as you turn the device.
+Drag parts from the tray and tap a piece to edit it. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. On phones, tap a part in the tray to add it or drag it directly into place. A magnifier shows what’s under your finger while you drag. A red border means the piece overlaps another part and the drop will be canceled. Rotate to landscape for a wider board. Your build stays in place as you turn the device.
 
 In Build mode, use **Undo** and **Redo** beside the speaker, or press **Ctrl+Z** and **Ctrl+Shift+Z** (**⌘** on Mac). The last 100 changes stay available through Play and Reset until you leave the board.
 

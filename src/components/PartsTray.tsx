@@ -10,7 +10,7 @@ interface PartsTrayProps {
   inventory: InventoryItem[];
   selected: PartInstance | null;
   onToggleLock: () => void;
-  onStartSpawn: (type: PartType, props?: PartProps, pointer?: { clientX: number; clientY: number }) => void;
+  onStartSpawn: (type: PartType, props?: PartProps, pointer?: React.PointerEvent<HTMLButtonElement>) => void;
 }
 
 const CATEGORY_ICONS = {
@@ -47,7 +47,7 @@ export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLo
         aria-disabled={disabled || empty}
         title={`${spec.name}: ${spec.description}`}
         onPointerDown={event => {
-          if (disabled || empty || event.button !== 0) return;
+          if (disabled || empty || !event.isPrimary || event.button !== 0) return;
           event.preventDefault();
           onStartSpawn(type, props, event);
         }}
@@ -58,9 +58,8 @@ export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLo
         }}
       >
         <PartThumbnail type={type} size={80} />
-        {count === undefined
-          ? <span className="tray-label">{shortName(type)}</span>
-          : <span className="tray-count">×{count}</span>}
+        <span className="tray-label">{shortName(type)}</span>
+        {count !== undefined && <span className="tray-count">×{count}</span>}
       </button>
     );
   }
@@ -87,6 +86,7 @@ export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLo
               aria-pressed={cat.id === activeCategory}
             >
               <Icon />
+              <span className="category-label">{cat.label}</span>
             </button>
           );
         })}

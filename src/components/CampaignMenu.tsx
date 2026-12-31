@@ -108,6 +108,12 @@ export function CampaignMenu({ levels, completedIds, returnToId, onSelectLevel, 
               </span>
             </nav>
             <div className="menu-tools">
+              {nextLevel && (
+                <button className="next-puzzle frosted-pill" onClick={() => onSelectLevel(nextLevel.id)}>
+                  <Play aria-hidden="true" fill="currentColor" />
+                  <span>{padded(levels.indexOf(nextLevel) + 1)} · {nextLevel.title}</span>
+                </button>
+              )}
               <button onClick={onOpenSandbox} className="frosted-pill sandbox-open" aria-label="Sandbox Mode">
                 <Wrench aria-hidden="true" />
                 <span>Sandbox<span className="sandbox-suffix"> Mode</span></span>

@@ -1,3 +1,4 @@
+.next-puzzle { display: none; }
 .menu-frame > canvas {
   position: absolute;
   inset: 0;
@@ -274,35 +275,75 @@
     .menu-tools svg { width: 17px; height: 17px; }
   }
   @container (max-width: 580px) {
-    .menu-header { grid-template-columns: 1fr auto; gap: 10px 6px; }
-    .workshop-title { grid-column: 1 / -1; }
-    .level-ranges { grid-column: 1; justify-self: start; font-size: clamp(11px, 3cqw, 13px); padding: 3px; gap: 0; white-space: nowrap; }
-    .level-ranges button { padding: 9px clamp(4px, 1.15cqw, 7px); }
-    .campaign-progress { padding: 0 5px; gap: 3px; margin-left: 2px; }
-    .sandbox-open { font-size: 13px; padding: 0 10px; }
-    .menu-tools { gap: 6px; }
-  }
-  @container (max-width: 500px) {
-    .sandbox-open svg, .sandbox-suffix { display: none; }
-    .sandbox-open { padding: 0 7px; font-size: 12px; }
-  }
-  @container (max-width: 395px) {
-    .menu-content { padding-inline: 18px; }
+    .menu-content { padding-inline: 16px; }
+    .menu-header { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .menu-tools { grid-row: 2; justify-self: stretch; gap: 7px; }
+    .menu-tools button { height: 44px; border-radius: 12px; }
+    .menu-tools .audio-trigger { flex: 0 0 44px; height: 44px; }
+    .sandbox-open { font-size: 13px; padding: 0 12px; }
+    .sandbox-open:first-child { flex: 1; }
+    .sandbox-suffix { display: none; }
+    .menu-tools .next-puzzle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+      padding: 0 10px;
+      background: var(--teal-dark);
+      color: white;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .next-puzzle span { text-wrap: balance; line-height: 1.1; }
+    .next-puzzle svg { flex: none; fill: currentColor; color: white; }
+    .level-ranges {
+      grid-row: 3;
+      justify-self: stretch;
+      font-size: clamp(12px, 3.4cqw, 14px);
+      padding: 3px;
+      gap: 2px;
+      white-space: nowrap;
+    }
+    .level-ranges button { flex: 1; padding: 0; min-height: 38px; }
+    .campaign-progress { padding: 0 8px; gap: 5px; margin-left: 2px; }
     .level-group { padding: 10px 8px; }
   }
-  @container (max-width: 412px) {
-    .campaign-progress svg { display: none; }
-  }
   @container (max-width: 375px) {
-    .menu-header { column-gap: 4px; }
-    .workshop-title { gap: 6px; }
+    .workshop-title { gap: 6px; height: 52px; }
     .workshop-title img { width: 29px; height: 29px; }
-    .level-ranges button { padding-inline: 2px; }
-    .campaign-progress { font-size: 10px; padding: 0 3px; }
-    .menu-tools { gap: 4px; }
-    .sandbox-open { width: 40px; padding: 0; }
-    .sandbox-open svg { display: block; }
-    .sandbox-open span { display: none; }
+    .menu-tools .next-puzzle { font-size: 12px; padding: 0 6px; gap: 4px; }
+    .sandbox-open svg { display: none; }
+    .campaign-progress { font-size: 11px; padding: 0 5px; }
     .level-group h2 { font-size: 13px; }
+  }
+  @media (max-height: 560px) and (aspect-ratio > 5/4) {
+    .menu-content { padding: 14px 18px; }
+    .menu-header { grid-template-columns: auto 1fr auto; gap: 5px; min-height: 46px; }
+    .workshop-title { grid-row: 1; height: 46px; padding: 0 18px; gap: 6px; }
+    .workshop-title img { width: 26px; height: 26px; }
+    .workshop-title h1 { font-size: clamp(16px, 2.45cqw, 23px); }
+    .workshop-title p, .sandbox-suffix, .menu-tools .next-puzzle { display: none; }
+    .menu-tools, .level-ranges { grid-row: 1; grid-column: auto; justify-self: center; }
+    .menu-tools { gap: 6px; }
+    .sandbox-open { padding: 0 10px; font-size: 13px; }
+    .level-ranges { padding: 3px; font-size: 12px; gap: 1px; }
+    .level-ranges button { padding: 0 clamp(5px, 1.15cqw, 12px); min-height: 36px; }
+    .campaign-progress { padding: 0 7px; margin-left: 2px; gap: 4px; }
+    .level-groups { gap: 10px; padding: 5px 0; width: min(100%, 630px); }
+    .level-group { padding: 7px 10px 9px; gap: 5px; }
+    .level-group h2 { font-size: 14px; }
+    .level-tiles button { height: clamp(58px, 20dvh, 86px); }
+    .level-icon { --thumbnail-size: clamp(35px, 13dvh, 60px); }
+    @container (max-width: 710px) {
+      .sandbox-open span, .campaign-progress svg, .workshop-title img { display: none; }
+      .sandbox-open { width: 40px; }
+      .level-ranges button { padding-inline: 5px; }
+    }
+    @container (max-width: 545px) {
+      .menu-header { grid-template-columns: 1fr auto; }
+      .workshop-title { display: none; }
+    }
   }
 }

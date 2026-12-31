@@ -42,6 +42,7 @@ import { resolveDrives } from '../engine/drives';
 import { computeLasers } from '../engine/laser';
 import { initRapier, PhysicsSimulation } from '../engine/simulation';
 import { Celebration, createCelebration } from '../renderer/celebration';
+import { drawTouchLoupe } from '../renderer/touchLoupe';
 import { renderScene, RenderSceneOptions } from '../renderer/sceneRenderer';
 import { soundEngine } from '../audio/soundEngine';
 import { SimSpeed, TopTransportBar } from './TopTransportBar';
@@ -68,15 +69,20 @@ interface WorkshopBoardProps {
   onNextLevel?: () => void;
 }
 
-type PartDrag = { partId: string; overlapPoint: Point | null } & (
+type PartDrag = {
+  partId: string;
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  moved: boolean;
+  finger?: Point;
+  overlapPoint: Point | null;
+} & (
   | { kind: 'rotate'; origAngle: number; grabAngle: number }
   | {
     kind: 'move';
     offsetX: number;
     offsetY: number;
-    startClientX: number;
-    startClientY: number;
-    moved: boolean;
     fromInventory?: boolean;
   }
 );
@@ -306,8 +312,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
 
   // Spawn from tray via drag OR simple click/tap (places cleanly in center if tapped without dragging)
   const handleStartSpawn = useCallback(
-    (type: PartType, props?: PartProps, pointer?: { clientX: number; clientY: number }) => {
-      if (modeRef.current !== 'build') return;
+    (type: PartType, props?: PartProps, pointer?: React.PointerEvent<HTMLButtonElement>) => {
+      if (modeRef.current !== 'build' || dragStateRef.current || lengthPointer.current !== null) return;
       soundEngine.playUiClick(540);
       linkDraftRef.current = null;
       setIsLinking(false);
@@ -353,6 +359,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       dragStateRef.current = {
         kind: 'move',
         partId: newPart.id,
+        pointerId: pointer.pointerId,
         offsetX: 0,
         offsetY: 0,
         startClientX: clientX,
@@ -448,15 +455,20 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       }
 
       const drag = dragStateRef.current;
-      if (!drag) return;
+      if (!drag || e.pointerId !== drag.pointerId) return;
+
+      // A few pixels of touch jitter can span an entire grid step on a phone.
+      if (!drag.moved) {
+        const distance = Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY);
+        drag.moved = distance > (drag.kind === 'move' && drag.fromInventory ? 8 : 5);
+        if (!drag.moved && e.pointerType === 'touch') return;
+      }
+      if (e.pointerType === 'touch') drag.finger = pt;
 
       const part = partsRef.current.find(p => p.id === drag.partId);
       if (!part) return;
 
       if (drag.kind === 'move') {
-        if (!drag.moved && Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY) > 8) {
-          drag.moved = true;
-        }
         const rawX = pt.x - drag.offsetX;
         const rawY = pt.y - drag.offsetY;
         const snappedX = e.shiftKey ? rawX : snapToGrid(rawX);
@@ -484,7 +496,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         return;
       }
       const drag = dragStateRef.current;
-      if (!drag) return;
+      if (!drag || event.pointerId !== drag.pointerId) return;
       setIsDragging(false);
       dragStateRef.current = null;
 
@@ -515,7 +527,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   // Canvas pointer down: select, drag, rotate handle, or complete link
   const handleCanvasPointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (modeRef.current !== 'build') return;
+      if (modeRef.current !== 'build' || !e.isPrimary || dragStateRef.current || lengthPointer.current !== null) return;
       const pt = clientToBoard(e.clientX, e.clientY);
 
       // Prefer a precise hit in dense builds, then allow a fingertip margin on small screens.
@@ -572,6 +584,10 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             setIsDragging(true);
             dragStateRef.current = {
               kind: 'rotate',
+              pointerId: e.pointerId,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              moved: false,
               partId: sel.id,
               origAngle: sel.angle,
               grabAngle: Math.atan2(pt.y - sel.y, pt.x - sel.x),
@@ -623,6 +639,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       dragStateRef.current = {
         kind: 'move',
         partId: hit.id,
+        pointerId: e.pointerId,
         offsetX: pt.x - hit.x,
         offsetY: pt.y - hit.y,
         startClientX: e.clientX,
@@ -823,6 +840,10 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             timeSec: now / 1000,
           });
 
+          const drag = dragStateRef.current;
+          if (drag?.finger && rect.width > 0 && rect.width <= 850) {
+            drawTouchLoupe(ctx, rect.width, drag.finger, !!drag.overlapPoint);
+          }
           ctx.restore();
         }
       }
@@ -937,7 +958,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
 
   return (
     <div className="game-shell workshop-shell">
-      <div ref={containerRef} className={`game-frame workshop${isSandbox ? ' sandbox' : ''}`}>
+      <div ref={containerRef} className={`game-frame workshop${isSandbox ? ' sandbox' : ''}`}
+        data-adjustable={isSandbox || inventory.some(item => item.type === 'fuse')}>
         <div className="playfield">
           <canvas
             ref={canvasRef}
@@ -1125,9 +1147,13 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             </span>
           </div>
         )}
-        {level && <span className="mobile-caption">{levelNumber} · {level.title}</span>}
+        <span className="mobile-caption">{level ? `${levelNumber} · ${level.title}` : 'SANDBOX'}</span>
         {mode === 'build' && !isLinking && !selectedPart && (
-          <span className="touch-tip">Drag a part onto the board. Tap it to edit.</span>
+          <span className="touch-tip">Tap to add a part or drag it into place.</span>
+        )}
+
+        {mode === 'play' && !wonInfo && (
+          <span className="touch-tip">Tap the board to stop and edit.</span>
         )}
 
         {wonInfo && level && (
