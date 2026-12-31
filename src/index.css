@@ -418,6 +418,19 @@ button:disabled {
   color: var(--teal-dark);
 }
 .board-message[data-failed='true'] { color: #983b26; border-color: #cf7857; }
+.workshop-unavailable {
+  border-radius: 12px;
+  padding: 18px 24px;
+  text-align: center;
+}
+.workshop-unavailable p { margin: 0 0 12px; }
+.workshop-unavailable button {
+  border-radius: 8px;
+  padding: 8px 14px;
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  font-weight: 650;
+}
 .rotate-note, .touch-tip, .mobile-caption { display: none; }
 
 .audio-trigger {

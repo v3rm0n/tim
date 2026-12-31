@@ -72,6 +72,37 @@ interface WorkshopBoardProps {
   onNextLevel?: () => void;
 }
 
+class WorkshopErrorBoundary extends React.Component<{
+  children: React.ReactNode;
+  onBack: () => void;
+}, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="game-shell">
+        <div className="workshop-unavailable frosted-pill">
+          <p role="alert">The workshop could not open.</p>
+          <button onClick={this.props.onBack}>Back to Levels</button>
+        </div>
+      </main>
+    );
+  }
+}
+
+export function WorkshopBoard(props: WorkshopBoardProps) {
+  return (
+    <WorkshopErrorBoundary onBack={props.onBack}>
+      <WorkshopBoardView {...props} />
+    </WorkshopErrorBoundary>
+  );
+}
+
 type PartDrag = {
   partId: string;
   pointerId: number;
@@ -139,7 +170,7 @@ function toolbarPosition(x: number, y: number) {
   };
 }
 
-export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
+const WorkshopBoardView: React.FC<WorkshopBoardProps> = ({
   level,
   levelNumber = level?.id ?? 0,
   isSandbox,
@@ -170,6 +201,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [showHint, setShowHint] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
+  const [workshopError, setWorkshopError] = useState<string | null>(null);
 
   const [wonInfo, setWonInfo] = useState<{ partsUsed: number; elapsed: number } | null>(null);
 
@@ -205,8 +237,17 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   selectedLineRef.current = selectedLine;
 
   useEffect(() => {
-    initRapier().then(() => setRapierLoaded(true));
+    let active = true;
+    initRapier().then(() => {
+      if (active) setRapierLoaded(true);
+    }).catch(error => {
+      if (!active) return;
+      console.error('Could not load workshop physics', error);
+      setWorkshopError('The physics engine could not load. Return to Levels and reopen the workshop.');
+    });
     return () => {
+      active = false;
+      sandboxImport.current++;
       simRef.current?.destroy();
       simRef.current = null;
     };
@@ -222,6 +263,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     if (modeRef.current !== 'build' || dragStateRef.current) return;
     cancelLink();
     setToast(null);
+    setWorkshopError(null);
     dispatch({ type });
   }, [cancelLink]);
 
@@ -230,19 +272,42 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2400);
   }, []);
 
+  const stopRun = useCallback((keepTrails: boolean) => {
+    const sim = simRef.current;
+    simRef.current = null;
+    celebrationRef.current = null;
+    modeRef.current = 'build';
+    setMode('build');
+    setProgress('');
+    setPaused(false);
+    setWonInfo(null);
+    if (sim) {
+      try {
+        if (keepTrails) ghostTrailsRef.current = sim.getGhostTrails();
+      } finally {
+        sim.destroy();
+      }
+    }
+  }, []);
+
   // Start simulation
   const handlePlay = useCallback(() => {
     if (!rapierLoaded || dragStateRef.current || lengthPointer.current !== null) return;
     soundEngine.playUiClick(620);
-    if (simRef.current) {
-      simRef.current.destroy();
-    }
+    if (simRef.current) stopRun(false);
     celebrationRef.current = null;
     cancelLink();
     setSelectedId(null);
     setWonInfo(null);
+    setWorkshopError(null);
 
-    simRef.current = new PhysicsSimulation(partsRef.current, linksRef.current, level?.objectives);
+    try {
+      simRef.current = new PhysicsSimulation(partsRef.current, linksRef.current, level?.objectives);
+    } catch (error) {
+      console.error('Could not start the contraption', error);
+      setWorkshopError('The contraption could not start. Edit the build and try again.');
+      return;
+    }
     setProgress('');
     if (level?.objectives) {
       setShowHint(false);
@@ -250,23 +315,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     }
     setMode('play');
     setPaused(false);
-  }, [rapierLoaded, level, cancelLink]);
+  }, [rapierLoaded, level, cancelLink, stopRun]);
 
   // Stop & Reset back to build mode (preserving last-run ghost trails!)
   const handleReset = useCallback(() => {
     soundEngine.playUiClick(440);
-    if (simRef.current) {
-      ghostTrailsRef.current = simRef.current.getGhostTrails();
-      simRef.current.destroy();
-      simRef.current = null;
-    }
-    celebrationRef.current = null;
-    modeRef.current = 'build';
-    setMode('build');
-    setProgress('');
-    setPaused(false);
-    setWonInfo(null);
-  }, []);
+    setWorkshopError(null);
+    stopRun(true);
+  }, [stopRun]);
 
   function handleToggleAutoReset() {
     const enabled = !autoReset;
@@ -694,8 +750,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     let lastTs = performance.now();
     let accumulator = 0;
     let popupTimer: number | undefined;
+    let frameFailed = false;
 
-    const tick = (now: number) => {
+    const renderFrame = (now: number) => {
       const frameDt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
 
@@ -817,8 +874,44 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           ctx.restore();
         }
       }
+    };
 
-      rafId = requestAnimationFrame(tick);
+    const tick = (now: number) => {
+      try {
+        renderFrame(now);
+        frameFailed = false;
+      } catch (error) {
+        // A renderer can throw after saving canvas state. Reset the entire
+        // context so the next frame starts with a clean transform and clip.
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const { width } = canvas;
+          canvas.width = width;
+        }
+        if (!frameFailed || simRef.current) {
+          console.error('Workshop frame failed', error);
+          const wasPlaying = modeRef.current === 'play';
+          window.clearTimeout(popupTimer);
+          accumulator = 0;
+          try {
+            stopRun(false);
+          } catch (cleanupError) {
+            console.error('Could not release the simulation', cleanupError);
+          }
+          dragStateRef.current = null;
+          lengthPointer.current = null;
+          setIsDragging(false);
+          dispatch({ type: 'cancel' });
+          cancelLink();
+          setSelectedId(null);
+          setWorkshopError(wasPlaying
+            ? 'The run stopped unexpectedly. Your build is ready to edit.'
+            : 'The board could not draw. Try Undo or return to Levels.');
+        }
+        frameFailed = true;
+      } finally {
+        rafId = requestAnimationFrame(tick);
+      }
     };
 
     rafId = requestAnimationFrame(tick);
@@ -826,7 +919,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       cancelAnimationFrame(rafId);
       window.clearTimeout(popupTimer);
     };
-  }, [level, onLevelComplete, handleReset, showToastMsg]);
+  }, [level, onLevelComplete, handleReset, showToastMsg, stopRun, cancelLink]);
 
   // Sandbox JSON Save / Load / Clear
   const handleSaveSandbox = useCallback(() => {
@@ -865,6 +958,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         cancelLink();
         if (modeRef.current === 'play') handleReset();
         dispatch({ type: 'edit', change: () => ({ parts, links }) });
+        setWorkshopError(null);
         ghostTrailsRef.current = [];
         if (removedLinks) {
           showToastMsg(`Loaded contraption. Removed ${removedLinks} unsupported ${removedLinks === 1 ? 'connection' : 'connections'}.`);
@@ -1110,13 +1204,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             <button aria-label="Cancel" onClick={cancelLink}><X size={15} /></button>
           </div>
         )}
-        {(draft || showHint || toast || partTip || progress || (level && mode === 'build')) && (
+        {(workshopError || draft || showHint || toast || partTip || progress || (level && mode === 'build')) && (
           <div className={`board-message frosted-pill${messageOnRight ? ' on-right' : ''}`}
-            data-progress={!!progress} data-failed={!!simRef.current?.objectives?.failure} role="status">
+            data-progress={!!progress} data-failed={!!workshopError || !!simRef.current?.objectives?.failure}
+            role={workshopError ? 'alert' : 'status'}>
             <Lightbulb size={15} color={draft ? 'var(--teal)' : 'var(--brass)'} />
-            <span>{draft ? linkMessage :
-              toast ?? partTip ?? (showHint && level ? `Hint: ${level.hint}` : progress || level?.goalDescription)}</span>
-            {draft && singleLink && (
+            <span>{workshopError ?? (draft ? linkMessage :
+              toast ?? partTip ?? (showHint && level ? `Hint: ${level.hint}` : progress || level?.goalDescription))}</span>
+            {!workshopError && draft && singleLink && (
               <button className="disconnect" onClick={() => removeLink(singleLink)}>
                 <Link2Off size={15} /> Disconnect
               </button>

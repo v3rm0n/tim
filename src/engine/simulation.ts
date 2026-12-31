@@ -30,7 +30,10 @@ let rapierReady: Promise<void> | null = null;
 
 export function initRapier(): Promise<void> {
   if (!rapierReady) {
-    rapierReady = RAPIER.init();
+    rapierReady = RAPIER.init().catch(error => {
+      rapierReady = null;
+      throw error;
+    });
   }
   return rapierReady;
 }
