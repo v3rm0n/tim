@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   FlipHorizontal2,
   Trash2,
@@ -47,6 +47,7 @@ import { Celebration, createCelebration } from '../renderer/celebration';
 import { pickLink } from '../renderer/linkGeometry';
 import { drawTouchLoupe } from '../renderer/touchLoupe';
 import { renderScene, RenderSceneOptions } from '../renderer/sceneRenderer';
+import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import { soundEngine } from '../audio/soundEngine';
 import { SimSpeed, TopTransportBar } from './TopTransportBar';
 import { PartLength } from './PartLength';
@@ -174,6 +175,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [wonInfo, setWonInfo] = useState<{ partsUsed: number; elapsed: number } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const repaintRef = useRef<(() => void) | null>(null);
+  const repaint = useCallback(() => repaintRef.current?.(), []);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const simRef = useRef<PhysicsSimulation | null>(null);
   const ghostTrailsRef = useRef<GhostTrail[]>([]);
@@ -205,6 +208,10 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   selectedIdRef.current = selectedId;
   selectedLineRef.current = selectedLine;
 
+  useLayoutEffect(() => {
+    repaint();
+  }, [parts, links, mode, selectedId, selectedLine, isDragging, isLinking, repaint]);
+
   useEffect(() => {
     let active = true;
     import('../engine/simulation').then(async ({ PhysicsSimulation, initRapier }) => {
@@ -227,7 +234,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     linkDraftRef.current = null;
     setIsLinking(false);
     setSelectedLine(null);
-  }, []);
+    repaint();
+  }, [repaint]);
 
   const stepHistory = useCallback((type: 'undo' | 'redo') => {
     if (modeRef.current !== 'build' || dragStateRef.current) return;
@@ -251,6 +259,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     setProgress('');
     setPaused(false);
     setWonInfo(null);
+    repaint();
     if (sim) {
       try {
         if (keepTrails) ghostTrailsRef.current = sim.getGhostTrails();
@@ -258,7 +267,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         sim.destroy();
       }
     }
-  }, []);
+  }, [repaint]);
 
   // Start simulation
   const handlePlay = useCallback(() => {
@@ -439,7 +448,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       cursorX: at.x, cursorY: at.y, validTargetIds: option.targets,
     };
     setIsLinking(true);
-  }, [level]);
+    repaint();
+  }, [level, repaint]);
 
   const removeLink = useCallback((link: PartLink) => {
     soundEngine.playUiClick(420);
@@ -458,6 +468,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       if (linkDraftRef.current) {
         linkDraftRef.current.cursorX = pt.x;
         linkDraftRef.current.cursorY = pt.y;
+        repaint();
         return;
       }
 
@@ -478,7 +489,10 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         drag.moved = distance > (drag.kind === 'move' && drag.fromInventory ? 8 : 5);
         if (!drag.moved && e.pointerType === 'touch') return;
       }
-      if (e.pointerType === 'touch') drag.finger = pt;
+      if (e.pointerType === 'touch') {
+        drag.finger = pt;
+        repaint();
+      }
 
       const part = partsRef.current.find(p => p.id === drag.partId);
       if (!part) return;
@@ -537,7 +551,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
     };
-  }, [clientToBoard, editPart, isSandbox, level]);
+  }, [clientToBoard, editPart, isSandbox, level, repaint]);
 
   // Canvas pointer down: select, drag, rotate handle, or complete link
   const handleCanvasPointerDown = useCallback(
@@ -568,6 +582,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           if (index >= 0) draft.viaIds.splice(index);
           else draft.viaIds.push(hit.id);
           soundEngine.playUiClick(650);
+          repaint();
           return;
         }
         const target = pick(14, draft.validTargetIds);
@@ -655,7 +670,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         overlapPoint: null,
       };
     },
-    [clientToBoard, isSandbox, level, cancelLink, startLink, showToastMsg]
+    [clientToBoard, isSandbox, level, cancelLink, startLink, showToastMsg, repaint]
   );
 
   // Keyboard shortcuts
@@ -714,16 +729,21 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     handleFlipSelected,
   ]);
 
-  // Main 60fps Canvas + Fixed-Timestep Physics Loop
+  // Build repaints are scheduled by edits. Play keeps a fixed-timestep clock.
   useEffect(() => {
-    let rafId = 0;
-    let lastTs = performance.now();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let rafId: number | null = null;
+    let lastTs: number | undefined;
     let accumulator = 0;
     let popupTimer: number | undefined;
     let frameFailed = false;
+    let viewWidth = 0;
+    let targetW = BOARD_WIDTH;
+    let targetH = BOARD_HEIGHT;
 
     const renderFrame = (now: number) => {
-      const frameDt = Math.min(0.05, (now - lastTs) / 1000);
+      const frameDt = Math.min(0.05, (now - (lastTs ?? now)) / 1000);
       lastTs = now;
 
       // Step physics in play mode
@@ -770,94 +790,84 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         if (burst.age >= burst.duration) celebrationRef.current = null;
       }
 
-      // Render canvas at EXACT physical Retina pixel resolution (1:1 CSS size * devicePixelRatio!)
-      const canvas = canvasRef.current;
       const sim = simRef.current;
-      if (canvas) {
-        const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(3, window.devicePixelRatio || 1);
-        const targetW = Math.max(BOARD_WIDTH, Math.round(rect.width * dpr));
-        const targetH = Math.max(BOARD_HEIGHT, Math.round(rect.height * dpr));
-        if (canvas.width !== targetW || canvas.height !== targetH) {
-          canvas.width = targetW;
-          canvas.height = targetH;
-        }
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.save();
-          ctx.scale(canvas.width / BOARD_WIDTH, canvas.height / BOARD_HEIGHT);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.save();
+        ctx.scale(canvas.width / BOARD_WIDTH, canvas.height / BOARD_HEIGHT);
 
-          let renderParts: RuntimePartState[];
-          let lasers;
+        let renderParts: RuntimePartState[];
+        let lasers;
 
-          if (modeRef.current === 'play' && sim) {
-            renderParts = sim.getStates();
-            lasers = sim.getLaserSegments();
-          } else {
-            renderParts = partsRef.current.map((p) => {
-              const hasIncomingWire = linksRef.current.some(
-                (l) => l.type === 'wire' && l.toId === p.id
-              );
-              const powered =
-                p.props?.initiallyPowered ??
-                (p.type === 'conveyor'
-                  ? Boolean(p.props?.selfPowered)
-                  : p.type === 'fan' || p.type === 'magnet' || p.type === 'motor' || p.type === 'laser' || p.type === 'candle'
-                    ? !hasIncomingWire
-                    : false);
-              return {
-                ...p,
-                powered,
-                triggered: false,
-                animProgress: 0,
-                spinAngle: 0,
-                beamAngle: 0,
-              };
-            });
-            resolveDrives(renderParts, linksRef.current, 0);
-            lasers = computeLasers(renderParts, true).segments;
-          }
-
-          renderScene(ctx, {
-            parts: renderParts,
-            objectives: level?.objectives,
-            links: linksRef.current,
-            ropes: sim?.getRopes(),
-            lasers,
-            ghostTrails: ghostTrailsRef.current,
-            celebration: celebrationRef.current,
-            mode: modeRef.current,
-            selectedId: selectedIdRef.current,
-            selectedLinkId: selectedLineRef.current?.link.id,
-            linkPaths: linkPaths.current,
-            draggingId: dragStateRef.current?.kind === 'move' ? dragStateRef.current.partId : null,
-            rotating: dragStateRef.current?.kind === 'rotate',
-            overlapPoint: dragStateRef.current?.overlapPoint ?? null,
-            linkDraft: linkDraftRef.current,
-            timeSec: sim?.getElapsedSeconds() ?? 0,
+        if (modeRef.current === 'play' && sim) {
+          renderParts = sim.getStates();
+          lasers = sim.getLaserSegments();
+        } else {
+          renderParts = partsRef.current.map((p) => {
+            const hasIncomingWire = linksRef.current.some(
+              (l) => l.type === 'wire' && l.toId === p.id
+            );
+            const powered =
+              p.props?.initiallyPowered ??
+              (p.type === 'conveyor'
+                ? Boolean(p.props?.selfPowered)
+                : p.type === 'fan' || p.type === 'magnet' || p.type === 'motor' || p.type === 'laser' || p.type === 'candle'
+                  ? !hasIncomingWire
+                  : false);
+            return {
+              ...p,
+              powered,
+              triggered: false,
+              animProgress: 0,
+              spinAngle: 0,
+              beamAngle: 0,
+            };
           });
-
-          const drag = dragStateRef.current;
-          if (drag?.finger && rect.width > 0 && rect.width <= 850) {
-            drawTouchLoupe(ctx, rect.width, drag.finger, !!drag.overlapPoint);
-          }
-          ctx.restore();
+          resolveDrives(renderParts, linksRef.current, 0);
+          lasers = computeLasers(renderParts, true).segments;
         }
+
+        renderScene(ctx, {
+          parts: renderParts,
+          objectives: level?.objectives,
+          links: linksRef.current,
+          ropes: sim?.getRopes(),
+          lasers,
+          ghostTrails: ghostTrailsRef.current,
+          celebration: celebrationRef.current,
+          mode: modeRef.current,
+          selectedId: selectedIdRef.current,
+          selectedLinkId: selectedLineRef.current?.link.id,
+          linkPaths: linkPaths.current,
+          draggingId: dragStateRef.current?.kind === 'move' ? dragStateRef.current.partId : null,
+          rotating: dragStateRef.current?.kind === 'rotate',
+          overlapPoint: dragStateRef.current?.overlapPoint ?? null,
+          linkDraft: linkDraftRef.current,
+          timeSec: sim?.getElapsedSeconds() ?? 0,
+        });
+
+        const drag = dragStateRef.current;
+        if (drag?.finger && viewWidth > 0 && viewWidth <= 850) {
+          drawTouchLoupe(ctx, viewWidth, drag.finger, !!drag.overlapPoint);
+        }
+        ctx.restore();
       }
     };
 
     const tick = (now: number) => {
+      rafId = null;
       try {
         renderFrame(now);
         frameFailed = false;
       } catch (error) {
         // A renderer can throw after saving canvas state. Reset the entire
         // context so the next frame starts with a clean transform and clip.
-        const canvas = canvasRef.current;
-        if (canvas) {
-          const { width } = canvas;
-          canvas.width = width;
-        }
+        const { width } = canvas;
+        canvas.width = width;
         if (!frameFailed || simRef.current) {
           console.error('Workshop frame failed', error);
           const wasPlaying = modeRef.current === 'play';
@@ -877,17 +887,45 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           setWorkshopError(wasPlaying
             ? 'The run stopped unexpectedly. Your build is ready to edit.'
             : 'The board could not draw. Try Undo or return to Levels.');
+          schedule();
         }
         frameFailed = true;
       } finally {
-        rafId = requestAnimationFrame(tick);
+        if (modeRef.current === 'play' || celebrationRef.current) schedule();
+        else {
+          lastTs = undefined;
+          accumulator = 0;
+        }
       }
     };
 
-    rafId = requestAnimationFrame(tick);
+    function schedule() {
+      if (rafId === null) rafId = requestAnimationFrame(tick);
+    }
+
+    function updateSize({ width, height }: Pick<DOMRectReadOnly, 'width' | 'height'>) {
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      viewWidth = width;
+      targetW = Math.max(BOARD_WIDTH, Math.round(width * dpr));
+      targetH = Math.max(BOARD_HEIGHT, Math.round(height * dpr));
+      schedule();
+    }
+
+    const measure = () => updateSize(canvas.getBoundingClientRect());
+    const resize = new ResizeObserver(([entry]) => updateSize(entry.contentRect));
+    resize.observe(canvas);
+    window.addEventListener('resize', measure);
+    const unsubscribeSprites = subscribeSpriteLoad(schedule);
+    repaintRef.current = schedule;
+    measure();
+
     return () => {
-      cancelAnimationFrame(rafId);
+      repaintRef.current = null;
+      if (rafId !== null) cancelAnimationFrame(rafId);
       window.clearTimeout(popupTimer);
+      resize.disconnect();
+      window.removeEventListener('resize', measure);
+      unsubscribeSprites();
     };
   }, [level, onLevelComplete, handleReset, showToastMsg, stopRun, cancelLink]);
 
