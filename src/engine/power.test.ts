@@ -95,6 +95,26 @@ describe('Flame and fuse', () => {
     expect(fuse.powered).toBe(true);
   });
 
+  it('leaves smoke at the original wick, moving with the gust, without restarting it each step', () => {
+    const sim = new PhysicsSimulation([part('wax', 'candle', 300, 340),
+      { ...part('fan', 'fan', 500, 300), flipped: true }], []);
+    try {
+      const [wax] = sim.getStates();
+      expect(wax.burstAge).toBeUndefined();
+      sim.step();
+      expect(wax.wickSmoke).toEqual({ x: 300, y: 310, angle: Math.PI });
+      expect(wax.burstAge).toBe(0);
+      for (let i = 0; i < 12; i++) sim.step();
+      expect(wax.burstAge).toBeCloseTo(0.2);
+      expect(wax.wickSmoke?.y).toBe(310);
+      expect(wax.y).toBeGreaterThan(340);
+      expect(wax.powered).toBe(false);
+      for (let i = 0; i < 50; i++) sim.step();
+      expect(wax.burstAge).toBeUndefined();
+      expect(wax.wickSmoke).toBeUndefined();
+    } finally { sim.destroy(); }
+  });
+
   it('lights a wired candle on a signal and restores the unlit machine on reset', () => {
     const parts = [part('fire', 'candle', 300, 240), part('delay', 'fuse', 380, 200),
       part('second', 'candle', 680, 240), part('last', 'fuse', 760, 200),
@@ -104,9 +124,13 @@ describe('Flame and fuse', () => {
     for (let run = 0; run < 2; run++) {
       const sim = new PhysicsSimulation(parts, links);
       try {
+        const first = sim.getStates()[1];
+        expect(first.burstAge).toBeUndefined();
         for (let i = 0; i < 90; i++) sim.step();
+        expect(first.burstAge).toBe(0);
         expect(sim.getStates()[2].powered).toBe(false);
         sim.step();
+        expect(first.burstAge).toBeCloseTo(1 / 60);
         expect(sim.getStates()[2].powered).toBe(true);
         for (let i = 0; i < 90; i++) sim.step();
         expect(sim.isWon()).toBe(true);
@@ -120,6 +144,9 @@ describe('Flame and fuse', () => {
     try {
       for (let i = 0; i < 30; i++) sim.step();
       expect(sim.isWon()).toBe(true);
+      const [, balloon, bell] = sim.getStates();
+      expect(balloon.burstAge).toBeCloseTo(29 / 60);
+      expect(bell.burstAge).toBeCloseTo(28 / 60);
     } finally { sim.destroy(); }
   });
 });

@@ -5,9 +5,13 @@ import { getPartDimensions } from './partCatalog';
 
 export const burnSeconds = (width: number) => width / 80;
 // The wick turns with the candle. The flame rises vertically from its tip.
-export const flame = (p: RuntimePartState) => ({
-  x: p.x + 30 * Math.sin(p.angle), y: p.y - 30 * Math.cos(p.angle) - 10,
+export const wick = (p: RuntimePartState) => ({
+  x: p.x + 30 * Math.sin(p.angle), y: p.y - 30 * Math.cos(p.angle),
 });
+export function flame(p: RuntimePartState) {
+  const { x, y } = wick(p);
+  return { x, y: y - 10 };
+}
 export const inReach = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) <= 32;
 export const rocketTail = (p: RuntimePartState, length = 44): Point => ({
   x: p.x - length * Math.sin(p.angle), y: p.y + length * Math.cos(p.angle),
@@ -24,7 +28,12 @@ export function advanceFire(parts: RuntimePartState[], dt: number, heat: Point[]
   for (const p of parts) {
     if (p.type !== 'candle') continue;
     const tip = flame(p);
-    if (parts.some(f => (f.type === 'fan' || f.type === 'bellows') && f.powered && airflow(f, tip) > 0)) {
+    const gust = parts.find(f => (f.type === 'fan' || f.type === 'bellows') && f.powered && airflow(f, tip) > 0);
+    if (gust) {
+      if (p.powered) {
+        p.burstAge = 0;
+        p.wickSmoke = { ...wick(p), angle: gust.angle + (gust.flipped ? Math.PI : 0) };
+      }
       p.powered = false;
     } else if (p.powered) {
       p.spinAngle = (p.spinAngle ?? 0) + dt;
@@ -42,7 +51,10 @@ export function advanceFire(parts: RuntimePartState[], dt: number, heat: Point[]
     p.triggered = progress >= 1 - 1e-9;
     p.powered = !p.triggered;
     p.animProgress = p.triggered ? 1 : progress;
-    if (p.triggered) flashes.push(fusePoint(p, 1));
+    if (p.triggered) {
+      p.burstAge = 0;
+      flashes.push(fusePoint(p, 1));
+    }
   }
   for (const p of fuses) {
     if (p.powered) sparks.push(fusePoint(p, p.animProgress!));

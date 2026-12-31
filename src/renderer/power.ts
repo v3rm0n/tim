@@ -4,52 +4,16 @@ import { fusePoint, getLinkPortPos } from '../engine/geometry';
 import { getPartDimensions, isSupply } from '../engine/partCatalog';
 import { brass, oval, Pen, rect, screw, sheen } from './finishes';
 import { drawSocket } from './cable';
+import { drawFuseFire } from './fire';
 import { getSprite } from './spriteAtlas';
-
-export function light(c: Pen, x: number, y: number, spark: boolean, t: number) {
-  c.save();
-  c.translate(x, y);
-  const r = spark ? 20 : 39;
-  const glow = c.createRadialGradient(0, 0, 2, 0, 0, r);
-  glow.addColorStop(0, '#ffcd53ce');
-  glow.addColorStop(1, '#ffae3100');
-  oval(c, 0, 0, r, r, glow);
-  if (spark) {
-    c.rotate(t * 19);
-    for (let i = 0; i < 9; i++) {
-      c.rotate(2.4);
-      rect(c, -1, 4, 2, 4 + 5 * Math.sin(i + t * 26), 1, '#fff8b6');
-    }
-    oval(c, 0, 0, 5, 5, '#ff752b');
-    oval(c, 0, 0, 3, 3, '#fffcdc');
-  } else {
-    const sway = Math.sin(t * 9) * 1.8 + Math.sin(t * 14);
-    const tip = -14 + 1.3 * Math.sin(t * 11);
-    c.beginPath();
-    c.moveTo(sway, tip);
-    c.bezierCurveTo(4 + sway, -6, 11, 9, 0, 12);
-    c.bezierCurveTo(-11, 9, -4 + sway, -6, sway, tip);
-    const fire = c.createRadialGradient(0, 4, 1, sway, -1, 15);
-    fire.addColorStop(0, '#fffef3');
-    fire.addColorStop(0.25, '#fff9ba');
-    fire.addColorStop(0.47, '#ffca50f5');
-    fire.addColorStop(1, '#f0802a3d');
-    c.fillStyle = fire;
-    c.fill();
-    c.fillStyle = sheen(c.createLinearGradient(0, 5, 0, 12), ['#ffcc6a00', '#9279c8a8', '#393949']);
-    c.fill();
-    oval(c, 0, 10.5, 1, 1.6, '#773916');
-  }
-  c.restore();
-}
 
 export function drawFuse(c: Pen, p: RuntimePartState, icon: boolean, cast: boolean) {
   const width = getPartDimensions('fuse', p.props).width;
   const start = -width / 2, end = width / 2;
   const progress = p.animProgress ?? 0;
-  c.rotate(p.angle);
   if (cast) return;
   c.save();
+  c.rotate(p.angle);
   if (p.flipped) c.scale(-1, 1);
   const braid = getSprite('braid'), match = getSprite('match');
   if (braid && match) {
@@ -64,7 +28,7 @@ export function drawFuse(c: Pen, p: RuntimePartState, icon: boolean, cast: boole
     }
     if (progress) {
       const char = sheen(c.createLinearGradient(0, -4, 0, 4),
-        ['#211b18bc', '#382e287a', '#281e19a8', '#211918d9']);
+        ['#211b18cc', '#30282796', '#281e19b8', '#211918e0']);
       rect(c, start, -4, progress * width, 8, 4, char);
     }
     c.drawImage(match, start - 8, -6, 30, 12);
@@ -76,10 +40,25 @@ export function drawFuse(c: Pen, p: RuntimePartState, icon: boolean, cast: boole
   }
   rect(c, end - 9, -7, 13, 14, 3, sheen(c.createLinearGradient(0, -7, 0, 7), brass));
   screw(c, end, 0, 4);
-  if (p.triggered) oval(c, end, 0, 3.5, 3.5, '#70ffdf');
-  if (p.powered && !icon) light(c, start + progress * width, 0, true, progress * burnSeconds(width));
+  if (p.powered && !icon) {
+    // Threads just behind the burn front stay incandescent as they char.
+    const front = start + progress * width;
+    const back = Math.max(start - 6, front - 19);
+    rect(c, back, -4, front - back, 8, 3, sheen(c.createLinearGradient(back, 0, front, 0),
+      ['#b52e0400', '#ce320556', '#ff6105ae', '#ffc936']));
+    for (let x = start + Math.floor(progress * width / 3) * 3; x > back; x -= 3) {
+      const heat = (x - back) / (front - back);
+      oval(c, x, 2.7 * Math.sin(x * 1.4), 1.4 * heat, heat, '#ffb629');
+    }
+  }
+  if (p.triggered) {
+    const lens = c.createRadialGradient(end - 1, -1, 0, end, 0, 3.5);
+    oval(c, end, 0, 3.5, 3.5, sheen(lens, ['#f3ffff', '#83ffe5', '#26a58d', '#19635e']));
+  }
   c.restore();
   if (icon) return;
+  drawFuseFire(c, p, width);
+  c.rotate(p.angle);
   if (Math.cos(p.angle) < 0) c.rotate(Math.PI);
   rect(c, -23, 9, 46, 16, 6, '#493726e6');
   c.font = 'bold 11px system-ui';

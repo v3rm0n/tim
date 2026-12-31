@@ -1,6 +1,6 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, BoardEdge, FRAME_THICKNESS, LaserSegment, RuntimePartState } from '../types/game';
 import { oval, Pen, rect, screw, sheen } from './finishes';
-import { light } from './power';
+import { drawExhaust, glow, smoke } from './fire';
 import { getSprite } from './spriteAtlas';
 
 export function drawExit(c: Pen, target: RuntimePartState, edge: BoardEdge) {
@@ -28,30 +28,18 @@ export function drawExit(c: Pen, target: RuntimePartState, edge: BoardEdge) {
   c.restore();
 }
 
-export function drawExhaust(c: Pen, t: number) {
-  const size = 34 + 6 * Math.sin(t * 61);
-  c.save();
-  c.translate(0, 39);
-  for (let i = 0; i < 10; i++) {
-    const phase = (i / 10 + t * 2.2) % 1;
-    const distance = Math.min(t * 480, 108);
-    c.globalAlpha = 0.24 * (1 - phase);
-    oval(c, Math.sin(i * 16) * phase * 14, 8 + phase * distance, 5 + phase * 12, 10 + phase * 10, i % 2 ? '#726357' : '#fff8df');
-  }
-  c.globalAlpha = 1;
-  c.fillStyle = sheen(c.createLinearGradient(0, 0, 0, size), ['#fffbe6', '#ffd245', '#ff722d', '#dd502a00']);
-  c.beginPath();
-  c.moveTo(-6, 0);
-  c.quadraticCurveTo(-10, 11, 0, size);
-  c.quadraticCurveTo(10, 11, 6, 0);
-  c.fill();
-  light(c, 0, 9, true, t);
-  c.restore();
-}
-
 export function drawBurst(c: Pen, p: RuntimePartState) {
   const t = p.burstAge ?? 1;
   if (t > 0.7) return;
+  if (p.type === 'rocket') {
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(p.angle);
+    drawExhaust(c, p);
+    c.restore();
+  }
+  // An exit leaves a fading exhaust trail with no impact cloud.
+  if (p.exited) return;
   const wall = p.broken ? getSprite('brick_wall') : null;
   c.save();
   c.translate(p.x, p.y);
@@ -60,8 +48,7 @@ export function drawBurst(c: Pen, p: RuntimePartState) {
     const along = ((i * 43) % 110 - 55) * (p.broken ? 1 : 0.3);
     const x = cos * along + Math.sin(i * 2.4) * 112 * t;
     const y = sin * along + Math.cos(i * 2.4) * 84 * t;
-    c.globalAlpha = 0.35 * (1 - t / 0.7);
-    oval(c, x, y - 32 * t, 6 + t * 23, 8 + t * 17, i % 2 ? '#8e7c68' : '#fff4da');
+    smoke(c, i, x, y - 42 * t, 13 + t * 43, 0.72 * (1 - t / 0.7));
     if (!wall) continue;
     c.save();
     c.globalAlpha = 1 - t / 0.7;
@@ -69,15 +56,55 @@ export function drawBurst(c: Pen, p: RuntimePartState) {
     c.rotate(i + (i % 2 ? 10 : -10) * t);
     // Sample all three courses of the wall, keeping the clay grain at scale.
     const w = 11 + i % 7, h = 6 + i % 4;
-    rect(c, -w / 2, -h / 2, w, h + 2, 1, '#803c24');
+    // Chipped faces and a darker fracture edge show as the bricks tumble.
+    c.beginPath();
+    c.moveTo(-w * 0.5, -h * 0.28);
+    c.lineTo(-w * 0.29, -h * 0.5);
+    c.lineTo(w * 0.5, -h * 0.5);
+    c.lineTo(w * 0.37, h * 0.15);
+    c.lineTo(w * 0.42, h * 0.36);
+    c.lineTo(w * 0.21, h * 0.5);
+    c.lineTo(-w * 0.44, h * 0.5);
+    c.closePath();
+    c.fillStyle = '#803c24';
+    c.fill();
+    c.clip();
     c.drawImage(wall, (i * 73) % (wall.width - w * 4), 6 + (i % 3) * 54,
-      w * 4, h * 4, -w / 2, -h / 2, w, h);
+      w * 4, h * 4, -w / 2, -h / 2 - 1.5, w, h);
     c.restore();
   }
   c.restore();
 }
 
-export function drawLightBeam(c: Pen, segment: LaserSegment) {
+export function drawBalloonBurst(c: Pen, p: RuntimePartState) {
+  const t = p.burstAge ?? 1;
+  if (t >= 0.75) return;
+  // The skin snaps out from the balloon's rim, then folds and falls.
+  const travel = (1 - Math.exp(-4 * t)) / 4;
+  for (let i = 0; i < 12; i++) {
+    const angle = i * 2.4 + p.x * 0.1;
+    const distance = 16 + (235 + 100 * Math.cos(i * 7.8)) * travel;
+    const turn = angle + (i % 2 ? 15 : -12) * t;
+    const size = 4 + i % 4;
+    c.save();
+    c.translate(p.x + Math.cos(angle) * distance, p.y + Math.sin(angle) * distance - 48 * travel + 195 * t * t);
+    c.rotate(turn);
+    c.scale(size, size * (0.25 + 0.75 * Math.abs(Math.cos(turn * 1.6))));
+    c.globalAlpha = Math.min(1, (0.75 - t) * 3);
+    c.beginPath();
+    c.moveTo(-1, -0.5);
+    c.quadraticCurveTo(-0.3, 0.1, 0.9, -0.8);
+    c.lineTo(0.7, 0.2);
+    c.quadraticCurveTo(0.1, 1.2, -0.8, 0.65);
+    c.closePath();
+    c.fillStyle = sheen(c.createLinearGradient(-1, -0.4, 1, 0.5),
+      ['#b8422f', '#fa927a', '#ffbf9d', '#ed7358', '#bc432b']);
+    c.fill();
+    c.restore();
+  }
+}
+
+export function drawLightBeam(c: Pen, segment: LaserSegment, time: number) {
   const { x1, x2, y1, y2, preview, focusing, focused } = segment;
   const length = Math.hypot(x2 - x1, y2 - y1);
   c.save();
@@ -102,15 +129,18 @@ export function drawLightBeam(c: Pen, segment: LaserSegment) {
   c.moveTo(0, 0);
   c.lineTo(length, 0);
   c.stroke();
-  if (focused) {
+  if (focused && preview) {
     c.setLineDash([]);
     c.lineWidth = 2.5;
     c.strokeStyle = '#c76229';
     c.beginPath();
     c.arc(length, 0, 9, 0, Math.PI * 2);
     c.stroke();
-    if (preview) oval(c, length, 0, 3.5, 3.5, '#ce5621');
-    else light(c, length, 0, true, 0);
+    oval(c, length, 0, 3.5, 3.5, '#ce5621');
+  } else if (focused) {
+    glow(c, length, 0, 23 + Math.sin(time * 17) * 2);
+    const spot = c.createRadialGradient(length, 0, 0.5, length, 0, 6);
+    oval(c, length, 0, 6, 6, sheen(spot, ['#ffffff', '#ffffea', '#ffdd6dda', '#ff840000']));
   }
   c.restore();
 }

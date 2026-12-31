@@ -179,7 +179,10 @@ export interface RuntimePartState {
   exited?: BoardEdge;
   /** A spent rocket leaves a brief smoke burst at its last position. */
   spent?: boolean;
+  /** Simulation seconds since a burst, chime or flame going out. */
   burstAge?: number;
+  /** Wick position and gust direction at the instant a candle went out. */
+  wickSmoke?: Point & { angle: number };
   tethered?: boolean;
   powered?: boolean;
   triggered?: boolean;
@@ -215,20 +218,6 @@ export type SimSoundEvent =
   | { type: 'laser_sensor' }
   | { type: 'bucket_drop' }
   | { type: 'goal_win'; x: number; y: number };
-
-export interface BalloonShard {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  color: string;
-  alpha: number;
-  life: number;
-  maxLife: number;
-  rotation: number;
-  vRot: number;
-}
 
 export interface PartSpec {
   type: PartType;

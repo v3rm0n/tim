@@ -9,7 +9,6 @@ import {
   LinkType,
   Point,
   RuntimePartState,
-  BalloonShard,
 } from '../types/game';
 import { drawBelt } from './belt';
 import { drawCable } from './cable';
@@ -17,7 +16,7 @@ import { beltLoop, cableCurve, cablePath, shaft } from './linkGeometry';
 import { drawRunner } from './gerbil';
 import { drawJackTop } from './jackBox';
 import { drawSockets } from './power';
-import { drawExit, drawLightBeam } from './sparks';
+import { drawBalloonBurst, drawExit, drawLightBeam } from './sparks';
 import { getLinkPortPos, hitTestPart, selectionFrame } from '../engine/geometry';
 import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCatalog';
 import { getPegboardBackdrop } from './boardBackdrop';
@@ -35,7 +34,6 @@ export interface RenderSceneOptions {
   lasers: LaserSegment[];
   objectives?: Objective[];
   ghostTrails: GhostTrail[];
-  particles: BalloonShard[];
   celebration: Celebration | null;
   mode: 'build' | 'play';
   selectedId: string | null;
@@ -63,7 +61,6 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     links,
     lasers,
     ghostTrails,
-    particles,
     celebration,
     mode,
     selectedId,
@@ -195,8 +192,8 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   // The beam stays visible on the glass even while a mirror is being positioned.
   const draggingOptics = draggedPart && ['mirror', 'laser', 'flashlight', 'bulb', 'solar_panel', 'magnifier'].includes(draggedPart.type);
   if (draggedPart && draggingOptics) drawPart(ctx, draggedPart, { elevated: true });
-  drawLasers(ctx, lasers);
-  drawBalloonShards(ctx, particles);
+  drawLasers(ctx, lasers, timeSec);
+  for (const p of fgParts) if (p.popped) drawBalloonBurst(ctx, p);
   if (celebration) drawCelebration(ctx, celebration);
 
   if (draggedPart) {
@@ -378,10 +375,10 @@ function drawForceFields(
   }
 }
 
-function drawLasers(ctx: CanvasRenderingContext2D, lasers: LaserSegment[]): void {
+function drawLasers(ctx: CanvasRenderingContext2D, lasers: LaserSegment[], timeSec: number): void {
   if (lasers.length === 0) return;
   for (const seg of lasers) {
-    if (seg.warm || seg.focusing) drawLightBeam(ctx, seg);
+    if (seg.warm || seg.focusing) drawLightBeam(ctx, seg, timeSec);
   }
   lasers = lasers.filter(s => !s.warm && !s.focusing);
   if (!lasers.length) return;
@@ -423,23 +420,6 @@ function drawLasers(ctx: CanvasRenderingContext2D, lasers: LaserSegment[]): void
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
   ctx.restore();
-}
-
-function drawBalloonShards(ctx: CanvasRenderingContext2D, particles: BalloonShard[]) {
-  for (const p of particles) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, p.alpha);
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rotation);
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.moveTo(0, -p.size);
-    ctx.lineTo(p.size, p.size);
-    ctx.lineTo(-p.size, p.size * 0.7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
 }
 
 function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartState, rotating: boolean): void {

@@ -23,7 +23,6 @@ import {
   PartType,
   Point,
   RuntimePartState,
-  BalloonShard,
 } from '../types/game';
 import { compatibleLinks, disconnect, LinkOption, linkOptions, occupies, toggleLink, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
@@ -177,7 +176,6 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const simRef = useRef<PhysicsSimulation | null>(null);
   const ghostTrailsRef = useRef<GhostTrail[]>([]);
-  const particlesRef = useRef<BalloonShard[]>([]);
   const celebrationRef = useRef<Celebration | null>(null);
   const partsRef = useRef<PartInstance[]>(parts);
   const linksRef = useRef<PartLink[]>(links);
@@ -230,26 +228,6 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2400);
   }, []);
 
-  const popBalloon = useCallback((x: number, y: number) => {
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
-      const spd = 70 + Math.random() * 140;
-      particlesRef.current.push({
-        x,
-        y,
-        vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 30,
-        size: 4 + Math.random() * 4,
-        color: i % 2 === 0 ? '#EC7C67' : '#D95D48',
-        alpha: 1,
-        life: 0,
-        maxLife: 0.55 + Math.random() * 0.25,
-        rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 14,
-      });
-    }
-  }, []);
-
   // Start simulation
   const handlePlay = useCallback(() => {
     if (!rapierLoaded || dragStateRef.current || lengthPointer.current !== null) return;
@@ -257,7 +235,6 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     if (simRef.current) {
       simRef.current.destroy();
     }
-    particlesRef.current = [];
     celebrationRef.current = null;
     cancelLink();
     setSelectedId(null);
@@ -281,7 +258,6 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       simRef.current.destroy();
       simRef.current = null;
     }
-    particlesRef.current = [];
     celebrationRef.current = null;
     modeRef.current = 'build';
     setMode('build');
@@ -738,9 +714,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         // Drain audio & VFX events
         for (const ev of activeSim.drainSounds()) {
           soundEngine.playSimEvent(ev);
-          if (ev.type === 'balloon_pop') {
-            popBalloon(ev.x, ev.y);
-          } else if (ev.type === 'goal_win') {
+          if (ev.type === 'goal_win') {
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             celebrationRef.current = createCelebration(ev, reduced);
             if (level) {
@@ -761,20 +735,6 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         }
       }
 
-      // Step VFX particles & chime rings
-      for (let i = particlesRef.current.length - 1; i >= 0; i--) {
-        const p = particlesRef.current[i];
-        p.life += frameDt;
-        if (p.life >= p.maxLife) {
-          particlesRef.current.splice(i, 1);
-          continue;
-        }
-        p.vy += 260 * frameDt;
-        p.x += p.vx * frameDt;
-        p.y += p.vy * frameDt;
-        p.rotation += p.vRot * frameDt;
-        p.alpha = 1 - p.life / p.maxLife;
-      }
       const burst = celebrationRef.current;
       if (burst) {
         burst.age += frameDt;
@@ -836,7 +796,6 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             ropes: sim?.getRopes(),
             lasers,
             ghostTrails: ghostTrailsRef.current,
-            particles: particlesRef.current,
             celebration: celebrationRef.current,
             mode: modeRef.current,
             selectedId: selectedIdRef.current,
@@ -865,7 +824,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       cancelAnimationFrame(rafId);
       window.clearTimeout(popupTimer);
     };
-  }, [level, onLevelComplete, popBalloon, handleReset, showToastMsg]);
+  }, [level, onLevelComplete, handleReset, showToastMsg]);
 
   // Sandbox JSON Save / Load / Clear
   const handleSaveSandbox = useCallback(() => {

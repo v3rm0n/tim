@@ -704,6 +704,7 @@ export class PhysicsSimulation {
       const edge = this.objectives?.exits.get(id);
       if (edge && beyondEdge(state, edge)) {
         state.exited = edge;
+        if (state.type === 'rocket' && state.powered) state.burstAge = 0;
         state.powered = false;
         entry.body.setEnabled(false);
         this.dynamicBodies.delete(id);
@@ -798,6 +799,15 @@ export class PhysicsSimulation {
 
     // Check incoming wire/rope signals for every target
     for (const state of this.states.values()) {
+      // Short-lived effects follow the same fixed steps as their sources.
+      if (state.burstAge !== undefined) {
+        state.burstAge += dt;
+        if (state.burstAge >= 1) {
+          state.burstAge = undefined;
+          state.wickSmoke = undefined;
+        }
+      }
+
       const incomingWires = this.links.filter(
         (l) => l.type === 'wire' && l.toId === state.id
       );
@@ -1071,6 +1081,7 @@ export class PhysicsSimulation {
         const tip = hazard.type === 'scissors' && [-1, 1].some(side => near(bladeTip(hazard, side), 25));
         if (!pin && !tooth && !tip && !burning) continue;
         balloon.popped = balloon.triggered = true;
+        balloon.burstAge = 0;
         this.tethers.pop(balloon);
         this.world.removeRigidBody(entry.body);
         this.dynamicBodies.delete(id);
@@ -1198,6 +1209,7 @@ export class PhysicsSimulation {
   }
 
   private markGoal(goalState: RuntimePartState): void {
+    if (goalState.type === 'bell') goalState.burstAge = 0;
     goalState.goalTriggered = true;
     goalState.animProgress = 1;
     if (!this.objectives) this.win(goalState);

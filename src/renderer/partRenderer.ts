@@ -1,5 +1,6 @@
-import { drawFuse, light } from './power';
-import { drawBurst, drawExhaust } from './sparks';
+import { drawFuse } from './power';
+import { drawBurst } from './sparks';
+import { drawCandleFire, drawExhaust, litRocket } from './fire';
 import { oval, screw } from './finishes';
 import { drawJackBody, drawJackTop } from './jackBox';
 import { drawMischief } from './mischief';
@@ -17,7 +18,6 @@ import { getPartDimensions } from '../engine/partCatalog';
 import { getSprite } from './spriteAtlas';
 import { LightPass, paintSprite, Sprite } from './lighting';
 import { drawMounts } from './mounts';
-import { flame } from '../engine/fire';
 
 export { nearestPegHole } from './pegGrid';
 
@@ -75,8 +75,8 @@ export function drawPart(
   state: RuntimePartState,
   options?: { elevated?: boolean; isPreviewIcon?: boolean; pass?: LightPass; skipMounts?: boolean; deferBeltForeground?: boolean }
 ): void {
-  if (state.sheltered || state.popped || state.exited) return;
-  if (state.broken || state.spent) {
+  if (state.sheltered || state.popped) return;
+  if (state.broken || state.spent || state.exited) {
     if (options?.pass !== 'cast') drawBurst(ctx, state);
     return;
   }
@@ -148,13 +148,13 @@ export function drawPart(
     case 'brick_wall': {
       ctx.rotate(state.angle);
       if (state.flipped) ctx.scale(-1, 1);
-      const sp = getSprite(state.type);
+      const sp = state.type === 'rocket' && state.powered && !isIcon ? litRocket() : getSprite(state.type);
       if (sp) {
         if (state.type === 'magnifier') sprite(sp, -30, -30, 76, 76, 14);
         else if (state.type === 'flashlight') sprite(sp, -48, -24, 96, 48, 16);
         else sprite(sp, -dims.width / 2, -dims.height / 2, dims.width, dims.height, 16);
       }
-      if (details && state.type === 'rocket' && state.powered) drawExhaust(ctx, state.animProgress ?? 0);
+      if (details && state.type === 'rocket' && state.powered) drawExhaust(ctx, state);
       break;
     }
     case 'rubber_ball': {
@@ -312,10 +312,7 @@ export function drawPart(
       ctx.rotate(state.angle);
       if (candle) sprite(candle, -19, -31, 38, 62);
       ctx.restore();
-      if (state.powered && pass !== 'cast') {
-        const tip = flame(state);
-        light(ctx, tip.x - state.x, tip.y - state.y, false, state.spinAngle ?? 0);
-      }
+      if (pass !== 'cast') drawCandleFire(ctx, state);
       break;
     }
     case 'fuse':
@@ -494,14 +491,17 @@ export function drawPart(
 
     case 'bell': {
       const r = dims.radius ?? 26;
-      const shake = state.goalTriggered ? Math.sin(Date.now() * 0.04) * 0.14 : 0;
-      ctx.save();
-      ctx.rotate(shake);
+      const age = state.burstAge ?? 1;
+      if (age < 1) {
+        // The lower mounting screw stays fixed while the bell settles.
+        ctx.translate(0, r - 2);
+        ctx.rotate(Math.sin(35 * age) * 0.2 * (1 - age) ** 4);
+        ctx.translate(0, 2 - r);
+      }
       const sp = getSprite('bell');
       if (sp) {
         sprite(sp, -r - 3, -r - 3, (r + 3) * 2, (r + 3) * 2);
       }
-      ctx.restore();
       break;
     }
   }

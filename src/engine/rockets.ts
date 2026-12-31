@@ -11,7 +11,6 @@ type Fixture = { part: RuntimePartState; body: RAPIER.RigidBody };
 export class Rocketry {
   private rockets: Fixture[] = [];
   private walls = new Map<number, Fixture>();
-  private debris: RuntimePartState[] = [];
 
   constructor(private world: RAPIER.World, private sound: (event: SimSoundEvent) => void) {}
 
@@ -25,7 +24,6 @@ export class Rocketry {
   }
 
   advance(dt: number, heat: Point[], pressed: Set<number>) {
-    for (const p of this.debris) p.burstAge = (p.burstAge ?? 0) + dt;
     for (const { part, body } of this.rockets) {
       if (part.spent || part.exited) continue;
       const hull = body.collider(0);
@@ -50,7 +48,6 @@ export class Rocketry {
           this.walls.delete(hit.collider.handle);
           wall.part.broken = true;
           wall.part.burstAge = 0;
-          this.debris.push(wall.part);
           this.world.removeRigidBody(wall.body);
           this.sound({ type: 'crumble' });
         } else {
@@ -59,7 +56,6 @@ export class Rocketry {
           part.spent = true;
           part.powered = false;
           part.burstAge = 0;
-          this.debris.push(part);
           body.setEnabled(false);
           continue;
         }
