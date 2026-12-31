@@ -24,9 +24,10 @@ import {
   Point,
   RuntimePartState,
 } from '../types/game';
-import { compatibleLinks, disconnect, LinkOption, linkOptions, occupies, toggleLink, touches } from '../engine/linkTargets';
+import { disconnect, LinkOption, linkOptions, occupies, toggleLink, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
 import { PART_CATALOG } from '../engine/partCatalog';
+import { readSandboxFile, writeSandboxFile } from '../engine/sandboxFile';
 import {
   clampToBoard,
   partFits,
@@ -190,6 +191,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
 
   const linkDraftRef = useRef<RenderSceneOptions['linkDraft']>(null);
   const lengthPointer = useRef<number | null>(null);
+  const sandboxImport = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isLinking, setIsLinking] = useState(false);
 
@@ -828,7 +830,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
 
   // Sandbox JSON Save / Load / Clear
   const handleSaveSandbox = useCallback(() => {
-    const payload = JSON.stringify({ parts: partsRef.current, links: linksRef.current }, null, 2);
+    const payload = writeSandboxFile(partsRef.current, linksRef.current);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -843,38 +845,41 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
-    input.onchange = () => {
+    input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
-      file.text().then((text) => {
-        try {
-          const parsed = JSON.parse(text);
-          if (Array.isArray(parsed.parts)) {
-            const loaded: PartInstance[] = parsed.parts;
-            const saved: PartLink[] = Array.isArray(parsed.links) ? parsed.links : [];
-            const compatible = compatibleLinks(loaded, saved);
-            setSelectedId(null);
-            cancelLink();
-            if (modeRef.current === 'play') handleReset();
-            dispatch({ type: 'edit', change: () => ({ parts: loaded, links: compatible }) });
-            ghostTrailsRef.current = [];
-            if (compatible.length === saved.length) {
-              showToastMsg('Loaded contraption!');
-            } else if (saved.some(l => l.type === 'rope' && !compatible.includes(l))) {
-              showToastMsg('Removed unsupported links. Use a bucket to lift a ball.');
-            } else {
-              showToastMsg('Scissor wires removed. Push the handles with a ball or balloon.');
-            }
-          }
-        } catch {
-          showToastMsg('Could not read JSON file.');
+      const request = ++sandboxImport.current;
+      const text = await file.text().catch(() => null);
+      if (request !== sandboxImport.current) return;
+      if (text === null) {
+        showToastMsg('Could not open the contraption file.');
+        return;
+      }
+      if (dragStateRef.current || lengthPointer.current !== null) {
+        showToastMsg('Finish editing the part before importing a contraption.');
+        return;
+      }
+      try {
+        const { parts, links, removedLinks } = readSandboxFile(text);
+        setSelectedId(null);
+        cancelLink();
+        if (modeRef.current === 'play') handleReset();
+        dispatch({ type: 'edit', change: () => ({ parts, links }) });
+        ghostTrailsRef.current = [];
+        if (removedLinks) {
+          showToastMsg(`Loaded contraption. Removed ${removedLinks} unsupported ${removedLinks === 1 ? 'connection' : 'connections'}.`);
+        } else {
+          showToastMsg('Loaded contraption!');
         }
-      });
+      } catch (error) {
+        showToastMsg(error instanceof Error ? error.message : 'Could not load the contraption.');
+      }
     };
     input.click();
   }, [handleReset, showToastMsg, cancelLink]);
 
   const handleClearSandbox = useCallback(() => {
+    sandboxImport.current++;
     handleReset();
     dispatch({ type: 'edit', change: ({ parts, links }) => parts.length || links.length ? { parts: [], links: [] } : {} });
     ghostTrailsRef.current = [];
