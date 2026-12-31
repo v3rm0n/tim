@@ -1,0 +1,32 @@
+diff --git a/init.d.ts b/init.d.ts
+index cb0ff5c3b541f646105198ee23ac0fc3d805023e..4cacab41b5eb406d31ab98f5338f7de31290bfe4 100644
+--- a/init.d.ts
++++ b/init.d.ts
+@@ -1 +1 @@
+-export {};
++export declare function init(): Promise<void>;
+diff --git a/init.js b/init.js
+index 2b7ca481e76d1a1571c873b95c9abd1bd3779640..32e791307504739ab931568116a2aac3398750ea 100644
+--- a/init.js
++++ b/init.js
+@@ -1,2 +1,8 @@
+-export {};
+-//# sourceMappingURL=init.js.map
+\ No newline at end of file
++import initWasm from "./rapier_wasm2d_bg.wasm?init";
++import * as bindings from "./rapier_wasm2d_bg.js";
++
++// Vite serves the wasm as an asset and initializes it on demand.
++export async function init() {
++    const instance = await initWasm({ "./rapier_wasm2d_bg.js": bindings });
++    bindings.__wbg_set_wasm(instance.exports);
++}
+diff --git a/rapier_wasm2d.js b/rapier_wasm2d.js
+index 6908866c962b2ab99343cf6fe861647e6539fffa..6c5e9126faeea45893571ebf60fc332ff1f01e70 100644
+--- a/rapier_wasm2d.js
++++ b/rapier_wasm2d.js
+@@ -1,4 +1 @@
+-import * as wasm from "./rapier_wasm2d_bg.wasm";
+-import { __wbg_set_wasm } from "./rapier_wasm2d_bg.js";
+-__wbg_set_wasm(wasm);
+ export * from "./rapier_wasm2d_bg.js";

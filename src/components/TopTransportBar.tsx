@@ -17,6 +17,7 @@ import { AudioControls } from './AudioControls';
 export type SimSpeed = 1 | 0.25 | 2;
 
 interface TopTransportBarProps {
+  physicsReady: boolean;
   mode: 'build' | 'play';
   paused: boolean;
   simSpeed: SimSpeed;
@@ -40,6 +41,7 @@ interface TopTransportBarProps {
 }
 
 export function TopTransportBar({
+  physicsReady,
   mode,
   paused,
   simSpeed,
@@ -109,7 +111,7 @@ export function TopTransportBar({
         <div className="transport-buttons">
           <button
             className="run-button"
-            disabled={running}
+            disabled={running || !physicsReady}
             onClick={mode === 'build' ? onPlay : onTogglePause}
             title={mode === 'build' ? 'Run contraption (Space)' : 'Resume'}
           >

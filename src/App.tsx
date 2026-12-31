@@ -1,10 +1,27 @@
-import React, { useCallback, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ALL_LEVELS, nextInSet } from './levels/campaignLevels';
 import { CampaignMenu } from './components/CampaignMenu';
-import { WorkshopBoard } from './components/WorkshopBoard';
+import { WorkshopErrorBoundary } from './components/WorkshopErrorBoundary';
 import { soundEngine } from './audio/soundEngine';
 
 const STORAGE_KEY = 'tim_completed_levels_v1';
+
+const loadWorkshop = () => import('./components/WorkshopBoard');
+const WorkshopBoard = lazy(async () => ({ default: (await loadWorkshop()).WorkshopBoard }));
+
+function WorkshopScreen(props: React.ComponentProps<typeof WorkshopBoard>) {
+  return (
+    <WorkshopErrorBoundary onBack={props.onBack}>
+      <Suspense fallback={
+        <main className="game-shell">
+          <div className="workshop-unavailable frosted-pill" role="status">Opening workshop…</div>
+        </main>
+      }>
+        <WorkshopBoard {...props} />
+      </Suspense>
+    </WorkshopErrorBoundary>
+  );
+}
 
 function loadCompleted(): Set<number> {
   try {
@@ -34,6 +51,17 @@ type ScreenState =
 export const App: React.FC = () => {
   const [screen, setScreen] = useState<ScreenState>({ view: 'menu' });
   const [completedIds, setCompletedIds] = useState<Set<number>>(() => loadCompleted());
+
+  useEffect(() => {
+    if (screen.view !== 'menu') return;
+    const warmWorkshop = () => { void loadWorkshop().catch(() => undefined); };
+    if (typeof window.requestIdleCallback === 'function') {
+      const request = window.requestIdleCallback(warmWorkshop);
+      return () => window.cancelIdleCallback(request);
+    }
+    const timer = window.setTimeout(warmWorkshop, 250);
+    return () => window.clearTimeout(timer);
+  }, [screen.view]);
 
   const handleLevelComplete = useCallback((levelId: number) => {
     setCompletedIds((prev) => {
@@ -65,7 +93,7 @@ export const App: React.FC = () => {
 
   if (screen.view === 'sandbox') {
     return (
-      <WorkshopBoard
+      <WorkshopScreen
         isSandbox={true}
         onBack={() => {
           soundEngine.playUiClick(460);
@@ -80,7 +108,7 @@ export const App: React.FC = () => {
   const nextLevel = nextInSet(currentLevel);
 
   return (
-    <WorkshopBoard
+    <WorkshopScreen
       key={currentLevel.id}
       level={currentLevel}
       levelNumber={currentIdx + 1}

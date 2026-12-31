@@ -4,13 +4,16 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@dimforge/rapier2d@0.14.0': 28c384d97d97633eecc2b96638490463e37a172680b26ddf95d6b688080b48fe
+
 importers:
 
   .:
     dependencies:
-      '@dimforge/rapier2d-compat':
-        specifier: ^0.14.0
-        version: 0.14.0
+      '@dimforge/rapier2d':
+        specifier: 0.14.0
+        version: 0.14.0(patch_hash=28c384d97d97633eecc2b96638490463e37a172680b26ddf95d6b688080b48fe)
       lucide-react:
         specifier: ^0.469.0
         version: 0.469.0(react@19.3.1)
@@ -125,8 +128,8 @@ packages:
     resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
     engines: {node: '>=6.9.0'}
 
-  '@dimforge/rapier2d-compat@0.14.0':
-    resolution: {integrity: sha512-sljQVPstRS63hVLnVNphsZUjH51TZoptVM0XlglKAdZ8CT+kWnmA6olwjkF7omPWYrlKMd/nHORxOUdJDOSoAQ==}
+  '@dimforge/rapier2d@0.14.0':
+    resolution: {integrity: sha512-gqFHPytBONq4/fhQGECa9fr7LnWFg+9fX+YTONrK1zt20y+P3P6qarcq2+vpb0L36dR7W0uyCGI2Lyf5dRko+g==}
 
   '@esbuild/aix-ppc64@0.25.12':
     resolution: {integrity: sha512-Hhmwd6CInZ3dwpuGTF8fJG6yoWmsToE+vYgD4nytZVxcu1ulHpUQRAB1UJ8+N1Am3Mz4+xOByoQoSZf4D+CpkA==}
@@ -927,7 +930,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
 
-  '@dimforge/rapier2d-compat@0.14.0': {}
+  '@dimforge/rapier2d@0.14.0(patch_hash=28c384d97d97633eecc2b96638490463e37a172680b26ddf95d6b688080b48fe)': {}
 
   '@esbuild/aix-ppc64@0.25.12':
     optional: true

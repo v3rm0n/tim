@@ -1,9 +1,9 @@
-import RAPIER from '@dimforge/rapier2d-compat';
+import RAPIER from '@dimforge/rapier2d/rapier.js';
 import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, PartLink, Point, PPM, RuntimePartState } from '../types/game';
 import { getLinkPortPos } from './geometry';
 import { PART_CATALOG } from './partCatalog';
 import { routeIds } from './linkTargets';
-import { guidedPath, ropePath } from './rope';
+import { bladeContact, cordContact, guidedPath, ropePath } from './rope';
 
 export interface CordView {
   points: Point[];
@@ -15,28 +15,6 @@ export interface CordView {
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const copy = (p: Point) => ({ x: p.x, y: p.y });
 const lerp = (a: Point, b: Point, t: number) => ({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
-
-// Nearest point on the actual curved braid, in the open part of the jaws.
-// Used for both the build preview and the instant the blades close.
-export function bladeContact(blades: RuntimePartState, path: Point[]) {
-  const x = Math.cos(blades.angle), y = Math.sin(blades.angle);
-  const center = { x: blades.x + x * 13, y: blades.y + y * 13 };
-  return cordContact(center, path, (u, v) => ((u * x + v * y) / 21) ** 2 + ((u * y - v * x) / 12) ** 2);
-}
-
-function cordContact(center: Point, path: Point[], metric: (u: number, v: number) => number) {
-  let best: { index: number; point: Point; score: number } | undefined;
-  for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1], b = path[i];
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const t = ((center.x - a.x) * dx + (center.y - a.y) * dy) / (dx * dx + dy * dy || 1);
-    const point = lerp(a, b, Math.max(0, Math.min(1, t)));
-    const u = point.x - center.x, v = point.y - center.y;
-    const score = metric(u, v);
-    if (score <= 1 && (!best || score < best.score)) best = { index: i, point, score };
-  }
-  return best;
-}
 
 // Lightweight cord particles for sag and loose ends. The load itself is
 // constrained by Rapier, so releasing it preserves its velocity and contacts.

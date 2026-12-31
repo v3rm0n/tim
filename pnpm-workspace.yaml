@@ -1,2 +1,4 @@
 allowBuilds:
   esbuild: true
+patchedDependencies:
+  '@dimforge/rapier2d@0.14.0': patches/@dimforge__rapier2d@0.14.0.patch

@@ -23,7 +23,7 @@ import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCata
 import { getPegboardBackdrop } from './boardBackdrop';
 import { Celebration, drawCelebration } from './celebration';
 import { connectionToRemove, hasRopeKnot, occupies, routeIds, Side } from '../engine/linkTargets';
-import { CordView } from '../engine/tethers';
+import type { CordView } from '../engine/tethers';
 import { drawRope } from './rope';
 import { drawBucketFront, drawPart } from './partRenderer';
 import { drawMounts } from './mounts';

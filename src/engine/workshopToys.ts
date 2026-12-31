@@ -1,4 +1,4 @@
-import RAPIER from '@dimforge/rapier2d-compat';
+import RAPIER from '@dimforge/rapier2d/rapier.js';
 import { PPM, RuntimePartState } from '../types/game';
 import { SHAFT_SPEED } from './drives';
 import { projectedHalfHeight } from './geometry';

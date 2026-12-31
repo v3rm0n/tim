@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@dimforge/rapier2d-compat": "^0.14.0",
+    "@dimforge/rapier2d": "0.14.0",
     "lucide-react": "^0.469.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

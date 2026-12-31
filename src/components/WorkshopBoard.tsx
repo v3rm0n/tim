@@ -42,7 +42,7 @@ import {
 } from '../engine/geometry';
 import { resolveDrives } from '../engine/drives';
 import { computeLasers } from '../engine/laser';
-import { initRapier, PhysicsSimulation } from '../engine/simulation';
+import type { PhysicsSimulation } from '../engine/simulation';
 import { Celebration, createCelebration } from '../renderer/celebration';
 import { pickLink } from '../renderer/linkGeometry';
 import { drawTouchLoupe } from '../renderer/touchLoupe';
@@ -70,37 +70,6 @@ interface WorkshopBoardProps {
   onBack: () => void;
   onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => void;
   onNextLevel?: () => void;
-}
-
-class WorkshopErrorBoundary extends React.Component<{
-  children: React.ReactNode;
-  onBack: () => void;
-}, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <main className="game-shell">
-        <div className="workshop-unavailable frosted-pill">
-          <p role="alert">The workshop could not open.</p>
-          <button onClick={this.props.onBack}>Back to Levels</button>
-        </div>
-      </main>
-    );
-  }
-}
-
-export function WorkshopBoard(props: WorkshopBoardProps) {
-  return (
-    <WorkshopErrorBoundary onBack={props.onBack}>
-      <WorkshopBoardView {...props} />
-    </WorkshopErrorBoundary>
-  );
 }
 
 type PartDrag = {
@@ -170,7 +139,7 @@ function toolbarPosition(x: number, y: number) {
   };
 }
 
-const WorkshopBoardView: React.FC<WorkshopBoardProps> = ({
+export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   level,
   levelNumber = level?.id ?? 0,
   isSandbox,
@@ -179,7 +148,7 @@ const WorkshopBoardView: React.FC<WorkshopBoardProps> = ({
   onLevelComplete,
   onNextLevel,
 }) => {
-  const [rapierLoaded, setRapierLoaded] = useState(false);
+  const [Simulation, setSimulation] = useState<typeof PhysicsSimulation>();
   // App keys each workshop by level, so history belongs to this board only.
   const [history, dispatch] = useReducer(buildReducer, level, initialBuild);
   const { parts, links, inventory } = history.draft ?? history.present;
@@ -238,8 +207,9 @@ const WorkshopBoardView: React.FC<WorkshopBoardProps> = ({
 
   useEffect(() => {
     let active = true;
-    initRapier().then(() => {
-      if (active) setRapierLoaded(true);
+    import('../engine/simulation').then(async ({ PhysicsSimulation, initRapier }) => {
+      await initRapier();
+      if (active) setSimulation(() => PhysicsSimulation);
     }).catch(error => {
       if (!active) return;
       console.error('Could not load workshop physics', error);
@@ -292,7 +262,7 @@ const WorkshopBoardView: React.FC<WorkshopBoardProps> = ({
 
   // Start simulation
   const handlePlay = useCallback(() => {
-    if (!rapierLoaded || dragStateRef.current || lengthPointer.current !== null) return;
+    if (!Simulation || dragStateRef.current || lengthPointer.current !== null) return;
     soundEngine.playUiClick(620);
     if (simRef.current) stopRun(false);
     celebrationRef.current = null;
@@ -302,7 +272,7 @@ const WorkshopBoardView: React.FC<WorkshopBoardProps> = ({
     setWorkshopError(null);
 
     try {
-      simRef.current = new PhysicsSimulation(partsRef.current, linksRef.current, level?.objectives);
+      simRef.current = new Simulation(partsRef.current, linksRef.current, level?.objectives);
     } catch (error) {
       console.error('Could not start the contraption', error);
       setWorkshopError('The contraption could not start. Edit the build and try again.');
@@ -315,7 +285,7 @@ const WorkshopBoardView: React.FC<WorkshopBoardProps> = ({
     }
     setMode('play');
     setPaused(false);
-  }, [rapierLoaded, level, cancelLink, stopRun]);
+  }, [Simulation, level, cancelLink, stopRun]);
 
   // Stop & Reset back to build mode (preserving last-run ghost trails!)
   const handleReset = useCallback(() => {
@@ -1073,6 +1043,7 @@ const WorkshopBoardView: React.FC<WorkshopBoardProps> = ({
           <Smartphone size={16} aria-hidden="true" /> Rotate for a bigger board
         </div>
         <TopTransportBar
+          physicsReady={!!Simulation}
           mode={mode}
           paused={paused}
           simSpeed={simSpeed}

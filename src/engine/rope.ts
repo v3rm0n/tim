@@ -127,3 +127,26 @@ function pathLength(points: Point[]) {
   for (let i = 1; i < points.length; i++) length += distance(points[i - 1], points[i]);
   return length;
 }
+
+// Nearest point on the actual curved braid, in the open part of the jaws.
+// Used for both the build preview and the instant the blades close.
+export function bladeContact(blades: RuntimePartState, path: Point[]) {
+  const x = Math.cos(blades.angle), y = Math.sin(blades.angle);
+  const center = { x: blades.x + x * 13, y: blades.y + y * 13 };
+  return cordContact(center, path, (u, v) => ((u * x + v * y) / 21) ** 2 + ((u * y - v * x) / 12) ** 2);
+}
+
+export function cordContact(center: Point, path: Point[], metric: (u: number, v: number) => number) {
+  let best: { index: number; point: Point; score: number } | undefined;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = ((center.x - a.x) * dx + (center.y - a.y) * dy) / (dx * dx + dy * dy || 1);
+    const fraction = Math.max(0, Math.min(1, t));
+    const point = { x: a.x + fraction * dx, y: a.y + fraction * dy };
+    const u = point.x - center.x, v = point.y - center.y;
+    const score = metric(u, v);
+    if (score <= 1 && (!best || score < best.score)) best = { index: i, point, score };
+  }
+  return best;
+}

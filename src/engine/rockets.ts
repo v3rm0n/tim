@@ -1,4 +1,4 @@
-import RAPIER from '@dimforge/rapier2d-compat';
+import RAPIER from '@dimforge/rapier2d/rapier.js';
 import { Point, PPM, RuntimePartState, SimSoundEvent } from '../types/game';
 import { inReach, rocketTail } from './fire';
 import { getPartDimensions } from './partCatalog';

@@ -1,6 +1,6 @@
 import { PartLink, Point, RuntimePartState } from '../types/game';
-import { bladeContact, CordView } from '../engine/tethers';
-import { ropePath } from '../engine/rope';
+import type { CordView } from '../engine/tethers';
+import { bladeContact, ropePath } from '../engine/rope';
 import { castCord, roundCord } from './cord';
 import { brass, oval, Pen, rect, screw, sheen, steel } from './finishes';
 

@@ -1,4 +1,4 @@
-import RAPIER from '@dimforge/rapier2d-compat';
+import RAPIER from '@dimforge/rapier2d/rapier.js';
 import {
   BOARD_HEIGHT,
   BOARD_WIDTH,
@@ -29,12 +29,10 @@ import { Rocketry } from './rockets';
 let rapierReady: Promise<void> | null = null;
 
 export function initRapier(): Promise<void> {
-  if (!rapierReady) {
-    rapierReady = RAPIER.init().catch(error => {
-      rapierReady = null;
-      throw error;
-    });
-  }
+  rapierReady ??= RAPIER.init().catch(error => {
+    rapierReady = null;
+    throw error;
+  });
   return rapierReady;
 }
 
