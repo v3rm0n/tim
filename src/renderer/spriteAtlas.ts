@@ -16,6 +16,12 @@ const WEBP_SPRITES = [
   'windmill', 'gearFace', 'brassBlank', 'shear', 'jackSheet',
   'gerbil', 'asleep', 'bound', 'gather', 'eye_hook', 'mitt', 'piston',
   'bellows', 'trampoline', 'cap', 'generator', 'candle', 'braid', 'match',
+  'cat', 'catStride', 'catLand', 'catTuck',
+  'mouse', 'mouseStride', 'mouseLand', 'mouseTuck',
+  'fishbowl', 'mouse_hole', 'occupied',
+  'bulb', 'bulbOn', 'solar_panel',
+  'flashlight', 'magnifier', 'rocket', 'brick_wall',
+  'laser', 'sensor', 'magnet', 'bell',
 ] as const;
 const ALL_SPRITES = [...PNG_SPRITES, ...WEBP_SPRITES];
 

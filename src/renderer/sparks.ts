@@ -1,6 +1,7 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, BoardEdge, FRAME_THICKNESS, LaserSegment, RuntimePartState } from '../types/game';
 import { oval, Pen, rect, screw, sheen } from './finishes';
 import { light } from './power';
+import { getSprite } from './spriteAtlas';
 
 export function drawExit(c: Pen, target: RuntimePartState, edge: BoardEdge) {
   const angle = { top: 0, right: 0.5, bottom: 1, left: -0.5 }[edge] * Math.PI;
@@ -51,6 +52,7 @@ export function drawExhaust(c: Pen, t: number) {
 export function drawBurst(c: Pen, p: RuntimePartState) {
   const t = p.burstAge ?? 1;
   if (t > 0.7) return;
+  const wall = p.broken ? getSprite('brick_wall') : null;
   c.save();
   c.translate(p.x, p.y);
   const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
@@ -60,13 +62,16 @@ export function drawBurst(c: Pen, p: RuntimePartState) {
     const y = sin * along + Math.cos(i * 2.4) * 84 * t;
     c.globalAlpha = 0.35 * (1 - t / 0.7);
     oval(c, x, y - 32 * t, 6 + t * 23, 8 + t * 17, i % 2 ? '#8e7c68' : '#fff4da');
-    if (!p.broken) continue;
+    if (!wall) continue;
     c.save();
     c.globalAlpha = 1 - t / 0.7;
     c.translate(x, y + 285 * t * t);
     c.rotate(i + (i % 2 ? 10 : -10) * t);
-    rect(c, -7, -4, 14, 9, 1, '#803c24');
-    rect(c, -7, -4, 14, 7, 1, i % 2 ? '#c97950' : '#b25a40');
+    // Sample all three courses of the wall, keeping the clay grain at scale.
+    const w = 11 + i % 7, h = 6 + i % 4;
+    rect(c, -w / 2, -h / 2, w, h + 2, 1, '#803c24');
+    c.drawImage(wall, (i * 73) % (wall.width - w * 4), 6 + (i % 3) * 54,
+      w * 4, h * 4, -w / 2, -h / 2, w, h);
     c.restore();
   }
   c.restore();

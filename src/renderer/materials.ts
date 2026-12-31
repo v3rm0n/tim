@@ -1,10 +1,6 @@
 import { veneer } from './wood';
 import { paint, sheen } from './finishes';
 import { fanBody, fanGuard, fanRotor } from './fan';
-import { devices } from './devices';
-import { animalMaterials } from './animalMaterials';
-import { clockworkMaterials } from './clockworkMaterials';
-import { sparksMaterials } from './sparkMaterials';
 
 let birchGrain: HTMLCanvasElement | undefined;
 const planks = new Map<number, HTMLCanvasElement>();
@@ -100,52 +96,6 @@ function mesh(front: boolean) {
   });
 }
 
-function bell() {
-  return paint(58, 58, (ctx) => {
-    const steel = ['#322d28', '#97928b', '#e2d9c9', '#776c61', '#342f29'];
-    const gold = ['#fff8dd', '#f8dea0', '#d3ac69', '#a3783e', '#72481f', '#d6ae6e'];
-    const dome = (x: number, y: number, r: number, colors: string[]) => {
-      ctx.fillStyle = sheen(
-        ctx.createRadialGradient(x - r * 0.42, y - r * 0.46, 0, x, y, r),
-        colors
-      );
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = sheen(ctx.createLinearGradient(36, 29, 53, 52), steel);
-    ctx.beginPath();
-    ctx.moveTo(26, 41);
-    ctx.lineTo(26, 53);
-    ctx.quadraticCurveTo(53, 53, 53, 29);
-    ctx.stroke();
-    ctx.fillStyle = sheen(ctx.createLinearGradient(16, 0, 36, 0), steel);
-    ctx.beginPath();
-    ctx.roundRect(16, 47, 20, 10, 4);
-    ctx.fill();
-    dome(53, 28, 4.4, steel);
-    dome(26, 26, 25, steel);
-    dome(25.5, 25, 24.5, gold);
-    dome(25.5, 25, 22.4, [
-      '#fffef2',
-      '#f8e3b4',
-      '#d4b377',
-      '#c29a5f',
-      '#99713d',
-      '#734d26',
-      '#b58c53',
-    ]);
-    ctx.save();
-    ctx.clip();
-    ctx.globalAlpha = 0.46;
-    ctx.drawImage(veneer(50, 50, 4, 26), 0, 0, 50, 50);
-    ctx.restore();
-    dome(26.5, 26.5, 5, ['#6d512e', '#866335', '#f6d69c']);
-    dome(25.5, 25, 4.4, gold);
-  });
-}
-
 function domino() {
   return paint(20, 64, (ctx) => {
     ctx.beginPath();
@@ -189,15 +139,10 @@ function domino() {
 }
 
 export const materials = {
-  ...devices,
-  ...sparksMaterials,
-  ...animalMaterials,
-  ...clockworkMaterials,
   fan: fanBody,
   fanGuard,
   fanRotor,
   plank: timber,
-  bell,
   domino,
   basket: () => mesh(true),
   basketBack: () => mesh(false),

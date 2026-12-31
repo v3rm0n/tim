@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Indirect Method · Parts study</title>
+<style>
+  :root {
+    --ink: var(--foreground, CanvasText);
+    --quiet: var(--muted-foreground, color-mix(in srgb, var(--ink) 70%, transparent));
+    --line: var(--border, color-mix(in srgb, var(--ink) 15%, transparent));
+    --curve: var(--radius, 10px);
+    --sheet: url("proofs/studies.webp");
+    --board: url("proofs/board.webp");
+    --tray: url("proofs/tray.webp");
+    --kit: url("proofs/catalog.webp");
+  }
+  * { box-sizing: border-box }
+  html, body { margin: 0 }
+  body { color: var(--ink); font: 14px/1.45 var(--font-sans, system-ui, sans-serif) }
+  main { max-width: 880px; margin: auto }
+  [hidden] { display: none !important }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0 }
+  button:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: 3px }
+  .toolbar, .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px }
+  .toolbar { padding-block: 4px 13px; border-bottom: 1px solid var(--line) }
+  .choices { display: inline-flex; gap: 2px; align-items: center; flex-wrap: wrap }
+  .choices button {
+    border-radius: var(--curve); padding: 7px 11px; font-size: 13px; font-weight: 550; color: var(--quiet);
+  }
+  .choices button:hover { color: var(--ink); background: var(--secondary, color-mix(in srgb, var(--ink) 6%, transparent)) }
+  .choices button[aria-pressed=true] {
+    color: var(--primary-foreground, Canvas);
+    background: var(--primary, CanvasText);
+  }
+  .switch button[aria-pressed=true] {
+    color: var(--ink); background: var(--secondary, color-mix(in srgb, var(--ink) 9%, transparent));
+    box-shadow: inset 0 0 0 1px var(--line)
+  }
+  .bar { margin: 15px 0 12px }
+  h2, h3, figure, p { margin: 0 }
+  h2 { font-size: 15px; letter-spacing: -.015em }
+  h3 { font-weight: 650; font-size: 14px }
+  p, .note { font-size: 13px; color: var(--quiet); text-wrap: pretty }
+  .legend { display: inline-flex; align-items: center; gap: 10px; font-weight: 620; font-size: 13px }
+  .legend span:first-child { color: var(--quiet); font-weight: 500 }
+  .legend svg { width: 23px; height: 12px; color: var(--quiet) }
+  .pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 19px 16px }
+  figure { min-width: 0 }
+  figcaption { margin-top: 7px }
+  figcaption p { margin-top: 1px }
+  .pair, .strip {
+    width: 100%; display: block; border-radius: var(--curve);
+    background: var(--sheet) var(--pose,0%) var(--y) / 200% 1600% no-repeat;
+    aspect-ratio: 348 / 164;
+  }
+  .pair { cursor: zoom-in; position: relative }
+  .pair:hover { box-shadow: 0 0 0 2px var(--line) }
+  .pair::after { content: ''; position: absolute; left: 50%; width: 1px; inset-block: 0; background: color-mix(in srgb, var(--line) 75%, transparent) }
+  .zoomed { grid-column: 1/-1 }
+  .zoomed .pair { cursor: zoom-out }
+  .zoomed .pair::after { display: none }
+  @media(min-width: 601px) {
+    .pairs:has(.zoomed) { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+    .zoomed { order: -1 }
+    .pairs:has(.zoomed) figure:not(.zoomed) p { display: none }
+  }
+  .secondary { border-top: 1px solid var(--line); margin-top: 21px }
+  .secondary .bar { margin-top: 12px }
+  .secondary .choices button { font-size: 12px; padding: 6px 9px }
+  .label { font-size: 12px; font-weight: 630; margin: 8px 0 5px }
+  .boardcase { margin: 16px auto 0; max-width: 688px }
+  .boardcase + .boardcase { margin-top: 22px }
+  .strip { background-image: var(--board); background-size: 200% 600%; aspect-ratio: 688/192 }
+  .traygrid, .kitgrid { display: grid; gap: 14px 8px; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)) }
+  .trayitem, .kititem { font-size: 12px; text-align: center; font-weight: 540 }
+  .icons, .catalog { background: color-mix(in srgb, papayawhip 40%, white); padding: 16px; border-radius: var(--curve) }
+  .icons { display: flex; gap: 12px; justify-content: center; align-items: center; margin-bottom: 5px }
+  .icon { width: var(--size,48px); aspect-ratio: 1; background: var(--tray) var(--x) 0% / 1600% 200% no-repeat }
+  .icon + .icon { background-position-y: 100% }
+  .kitgrid { grid-template-columns: repeat(auto-fit,minmax(77px,1fr)); gap: 13px 5px }
+  .kititem { font-size: 11px; line-height: 1.24; text-wrap: balance }
+  .kiticon { display: block; width: min(94%, 84px); margin: auto; aspect-ratio: 1; background: var(--kit) var(--x) var(--y) / 800% 600% no-repeat }
+  .catalog { color: color-mix(in srgb, saddlebrown 40%, black) }
+  .foot { margin-top: 16px; padding: 11px 0; font-size: 12px; border-top: 1px solid var(--line) }
+  @media(max-width: 600px) {
+    .choices button { padding: 6px 9px; font-size: 12px }
+    .pairs { gap: 15px; grid-template-columns: 1fr }
+    .zoomed .pair { display: flex; flex-direction: column; aspect-ratio: 174 / 328; background: none; overflow: hidden }
+    .zoomed .pair::before, .zoomed .pair::after {
+      display: block; position: static; content: ''; width: 100%; flex: 1;
+      background: var(--sheet) calc(var(--pose,0%) * 2 / 3) var(--y) / 400% 1600% no-repeat;
+    }
+    .zoomed .pair::after { background-position-x: calc(var(--pose,0%) * 2 / 3 + 100% / 3) }
+    .bar { gap: 6px }
+    .toolbar { padding-bottom: 9px }
+    .kitgrid { grid-template-columns: repeat(4, minmax(0,1fr)) }
+    .traygrid { grid-template-columns: repeat(2, minmax(0,1fr)) }
+    .icons { gap: 6px; padding-inline: 5px }
+    .icon { max-width: 45% }
+    .note.wide { font-size: 11px }
+    .strip { min-width: 555px }
+    .boardcase { overflow-x: auto; padding-bottom: 5px }
+    .label, .boardcase h3 { width: fit-content; position: sticky; left: 0 }
+  }
+  @media print { .toolbar, .switch, .wide { display: none } .pair, .strip { print-color-adjust: exact } figure { break-inside: avoid } }
+</style>
+</head>
+<body>
+<main>
+  <div class="toolbar">
+    <div class="choices" id="views" role="group" aria-label="Comparison view">
+      <button aria-pressed="true" data-choice="details">Close-ups</button>
+      <button aria-pressed="false" data-choice="board">On the board</button>
+      <button aria-pressed="false" data-choice="tray">Tray</button>
+      <button aria-pressed="false" data-choice="catalog">All 44</button>
+    </div>
+    <div class="choices switch" id="poses" role="group" aria-label="Pose">
+      <button aria-pressed="true" data-choice="0%">At rest</button>
+      <button aria-pressed="false" data-choice="100%">In action</button>
+    </div>
+    <div class="choices switch" id="sizes" role="group" aria-label="Thumbnail width" hidden>
+      <button aria-pressed="true" data-choice="48px">48 px</button>
+      <button aria-pressed="false" data-choice="32px">32 px</button>
+    </div>
+  </div>
+  <section id="details">
+    <div class="bar">
+      <div class="legend"><span>Original</span><svg viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 6h21m-5-5 5 5-5 5"/></svg><span>Approved</span></div>
+      <span class="note wide">Select a pair to enlarge it</span>
+    </div>
+    <div class="pairs" id="mainParts"></div>
+    <div class="secondary">
+      <div class="bar">
+        <h2>Other pieces</h2>
+        <div class="choices switch" id="groups" role="group" aria-label="Other pieces">
+          <button aria-pressed="true" data-choice="4">Next priorities</button>
+          <button aria-pressed="false" data-choice="8">Light &amp; power</button>
+          <button aria-pressed="false" data-choice="12">Earlier acts</button>
+        </div>
+      </div>
+      <div class="pairs" id="moreParts"></div>
+    </div>
+  </section>
+  <section id="board" hidden>
+    <div class="bar"><h2>Pegboard studies</h2><p>Matched layouts at game scale</p></div>
+    <div id="scenes"></div>
+  </section>
+  <section id="tray" hidden>
+    <div class="bar"><h2>Tray thumbnails</h2><p>Original on the left, approved on the right</p></div>
+    <div class="traygrid" id="thumbs"></div>
+  </section>
+  <section id="catalog" hidden>
+    <div class="bar"><h2>Original parts</h2><p>All 44 tray icons in game order</p></div>
+    <div class="catalog"><div id="kit" class="kitgrid"></div></div>
+  </section>
+  <p class="foot">The Indirect Method · Concept art and staged gameplay frames. The game uses all 16 designs with small adjustments for movement and contact points.</p>
+</main>
+<script>
+const parts = [
+  ['Rocket', 'Short fins leave the braided wick and red tip exposed.'],
+  ['Cat', 'Carved legs and a brass hip joint give the tabby a stalking pose.'],
+  ['Mouse', 'A pointed snout, round ear and low stance set it apart from the gerbil.'],
+  ['Gerbil wheel', 'Three teal spokes frame the runner. A red mark makes each turn easy to follow.'],
+  ['Brick wall', 'Chipped clay edges make the central crack easier to follow.'],
+  ['Jack-in-the-box', 'A brass winding hub stands out against stained wood. The pop-up head matches the other toys.'],
+  ['Mouse hole', 'A deeper oak arch frames the same mouse when it reaches home.'],
+  ['Fishbowl', 'Dark stones and clear glass draw attention to the orange fish.'],
+  ['Flashlight', 'The yellow button stands above the lens rim so the contact point is clear.'],
+  ['Magnifying glass', 'A thinner brass rim leaves more room for the beam to cross the lens.'],
+  ['Pull-cord bulb', 'A ribbed socket frames the pull pin. The glass turns amber when the filament lights up.'],
+  ['Solar panel', 'Dark cells and silver contacts add depth. The existing grid already reads well at tray size.'],
+  ['Laser emitter', 'A textured focus ring leads the eye to the red output end.'],
+  ['Light sensor', 'A glass lens adds depth. Keep the yellow silhouette for quick recognition.'],
+  ['Magnet', 'Polished enamel and brushed pole tips refine an already clear shape.'],
+  ['Brass bell', 'The slender steel striker is easier to distinguish from the spun brass dome.']
+];
+const names = ['Rubber ball','Steel ball','Domino','Balloon','Brass pin','Rocket','Mouse','Cat','Fishbowl','Birch plank','Curved chute','Seesaw','Spring pad','Trampoline','Brick wall','Eye hook','Jack-in-the-box','Electric motor','Conveyor belt','Windmill','Gear','Brass pulley','Bucket','Scissors','Gerbil wheel','Generator','Flashlight','Pull-cord bulb','Solar panel','Desk fan','Bellows','Boxing glove','Magnet','Pressure switch','Trapdoor','Laser emitter','Mirror','Light sensor','Candle','Fuse','Magnifying glass','Catcher basket','Brass bell','Mouse hole'];
+const el = id => document.getElementById(id);
+const pos = (i, count) => (100 * i / (count - 1)) + '%';
+function choices(id, change) {
+  const box = el(id);
+  box.addEventListener('click', event => {
+    const pick = event.target.closest('button');
+    if (!pick) return;
+    for (const item of box.querySelectorAll('button')) item.setAttribute('aria-pressed', String(item === pick));
+    change(pick.dataset.choice);
+  });
+}
+function pairs(id, start) {
+  const box = el(id);
+  box.innerHTML = parts.slice(start,start+4).map(([name,note],i) =>
+    `<figure>
+      <button type="button" class="pair" aria-label="${name}, original then approved. Toggle enlargement" aria-expanded="false" style="--y:${pos(start+i,16)}"></button>
+      <figcaption><h3>${name}</h3><p>${note}</p></figcaption>
+    </figure>`).join('');
+}
+pairs('mainParts',0);
+pairs('moreParts',4);
+choices('views', view => {
+  for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== view;
+  el('poses').hidden = view === 'tray' || view === 'catalog';
+  el('sizes').hidden = view !== 'tray';
+});
+choices('groups', value => pairs('moreParts', Number(value)));
+choices('poses', value => document.body.style.setProperty('--pose',value));
+choices('sizes', value => document.body.style.setProperty('--size',value));
+el('details').addEventListener('click', event => {
+  if (!event.target.classList.contains('pair')) return;
+  const figure = event.target.closest('figure');
+  for (const other of figure.parentElement.querySelectorAll('.zoomed')) {
+    if (other === figure) continue;
+    other.classList.remove('zoomed');
+    other.querySelector('button').setAttribute('aria-expanded', 'false');
+  }
+  event.target.setAttribute('aria-expanded', String(figure.classList.toggle('zoomed')));
+});
+const scenes = ['Launch, chase and belt drive', 'Light, heat and clockwork', 'Fish, shelter and workshop hardware'];
+el('scenes').innerHTML = scenes.map((title,i) =>
+  `<div class="boardcase"><h3>${title}</h3>` +
+  ['Original','Approved'].map((name,j) => `<div class="label">${name}</div><div class="strip" role="img" aria-label="${name} · ${title}" style="--y:${pos(i+3*j,6)}"></div>`).join('') +
+  '</div>').join('');
+el('thumbs').innerHTML = parts.map(([name],i) =>
+  `<div class="trayitem"><div class="icons" style="--x:${pos(i,16)}"><span class="icon"></span><span class="icon"></span></div>${name}</div>`).join('');
+el('kit').innerHTML = names.map((name,i) =>
+  `<div class="kititem"><span class="kiticon" style="--x:${pos(i%8,8)};--y:${pos(Math.floor(i/8),6)}"></span>${name}</div>`).join('');
+</script>
+</body>
+</html>

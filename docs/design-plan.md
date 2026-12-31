@@ -128,8 +128,9 @@ All concept art sheets are preserved in `docs/concept-art/` as the permanent vis
 
 The [hero board](concept-art/pass1-a-hero-board.jpg) sets the light direction and the [parts sheet](concept-art/pass2-a-kit-of-parts.jpg) sets material colors. The newer [WebP sprites](../public/sprites/) use the same upper-left light. The renderer adds shadows on the pegboard.
 
-- The [animal pieces](../src/renderer/animalMaterials.ts) use turned wood, brass joints and glass. Draw the paws separately so the stride follows the distance travelled. The [clockwork parts](../src/renderer/clockworkMaterials.ts) share the workshop’s enamel, brass and steel finishes. The bulb rope follows the pin when flipped.
+- The [parts study](concept-art/parts-study/README.md) contains the source sheets for the 16 updated pieces. Their WebPs use four pixels per board unit. The [part renderer](../src/renderer/partRenderer.ts) advances the cat and mouse through four poses by distance travelled. Register their paws on the bottom edge of each frame.
 - The [jack-in-the-box](../src/renderer/jackBox.ts) uses a [768 × 512 sprite sheet](../public/sprites/jackSheet.webp). Keep the winding screw at (241, 217) aligned with the belt axle. The hinge sits six units in from the launch side so the lid swings in the direction of the throw. Draw the lid, spring and jester in front of the belt.
+- The bulb rope follows the pin when flipped. The rocket fins and flashlight foot contact the shelf at the same height as their physics bodies.
 - Keep the gerbil and rotating wheel separate. The three poses share a foot position on the inner wooden tread. The belt goes behind the animal.
 - The [bellows and trampoline renderer](../src/renderer/mischief.ts) uses source pixels to locate hinges, springs and fabric. Keep the bellows at 478 × 240 and the trampoline at 480 × 150 when replacing textures, or update those coordinates.
 - The [gear rim](../src/renderer/machinery.ts) uses the drive system’s pitch and tooth count. Keep the hub at the center of the face and the windmill rotor. The scissors use one 612 × 182 blade texture twice, with the pivot at (275, 92) in source pixels.

@@ -21,6 +21,13 @@ import { flame } from '../engine/fire';
 
 export { nearestPegHole } from './pegGrid';
 
+// Each cycle goes from full extension through landing and a planted
+// forepaw to the crouch before the next push-off.
+const strides = {
+  cat: ['catStride', 'catLand', 'cat', 'catTuck'],
+  mouse: ['mouseStride', 'mouseLand', 'mouse', 'mouseTuck'],
+} as const;
+
 // The handle sits behind a falling weight, the near edge of the pail in front.
 export function drawBucketFront(ctx: CanvasRenderingContext2D, state: RuntimePartState) {
   const img = getSprite('bucket');
@@ -92,21 +99,24 @@ export function drawPart(
     case 'cat':
     case 'mouse': {
       const cat = state.type === 'cat';
-      const sp = getSprite(state.type), paw = getSprite('paw');
+      const phase = state.spinAngle ?? 0;
+      const cycle = strides[state.type];
+      const frame = Math.round(Math.abs(phase) * cycle.length / (2 * Math.PI)) % cycle.length;
+      const name = state.powered ? cycle[frame] : state.type;
+      const sp = getSprite(name) ?? getSprite(state.type);
+      if (!sp) break;
       if (state.flipped) ctx.scale(-1, 1);
-      const phase = state.powered ? state.spinAngle ?? 0 : 0;
-      const stride = Math.sin(phase) * (cat ? 5 : 3);
-      if (paw) for (const side of [-1, 1]) {
-        const lift = Math.max(0, stride * side);
-        if (cat) sprite(paw, -8 + side * 13 + stride * side, 21 - lift, 13, 8, 8);
-        else sprite(paw, -3 + side * 9 + stride * side, 12 - lift, 8, 5, 6);
+      // All poses are packed at 4x, with the lowest paw on the bottom edge.
+      const w = sp.width / 4, h = sp.height / 4;
+      const lift = state.powered ? Math.max(0, Math.cos(phase)) * (cat ? 2 : 1.5) : 0;
+      ctx.translate(0, dims.height / 2 - lift);
+      if (cat && state.triggered) {
+        // Watch the fish without pushing the planted paw through the shelf.
+        ctx.translate(10, 0);
+        ctx.rotate(0.075);
+        ctx.translate(-10, 0);
       }
-      ctx.translate(0, -Math.abs(stride) * 0.29);
-      if (cat && state.triggered) ctx.rotate(0.09);
-      if (sp) {
-        if (cat) sprite(sp, -40, -29, 80, 58, 18);
-        else sprite(sp, -29, -18, 58, 36, 12);
-      }
+      sprite(sp, -w / 2, -h, w, h, cat ? 18 : 12);
       break;
     }
     case 'mouse_hole':
@@ -114,8 +124,9 @@ export function drawPart(
     case 'fishbowl':
     case 'bulb': {
       if (state.type === 'fishbowl') ctx.rotate(state.angle);
-      const sp = getSprite(state.type === 'mouse_hole' && state.triggered ? 'occupied'
-        : state.type === 'bulb' && state.powered ? 'bulbOn' : state.type);
+      const name = state.type === 'mouse_hole' && state.triggered ? 'occupied'
+        : state.type === 'bulb' && state.powered ? 'bulbOn' : state.type;
+      const sp = getSprite(name) ?? getSprite(state.type);
       if (state.flipped) ctx.scale(-1, 1);
       if (details && state.type === 'bulb' && state.powered) {
         const glow = ctx.createRadialGradient(20, 0, 12, 20, 0, 78);
@@ -387,16 +398,9 @@ export function drawPart(
       ctx.rotate(state.angle);
       if (state.flipped) ctx.scale(-1, 1);
       const sp = getSprite('magnet');
-      if (sp) {
-        const mw = 60;
-        const mh = 64;
-        sprite(sp, -mw / 2, -mh / 2 - 2, mw, mh);
-      }
+      if (sp) sprite(sp, -30, -33, 60, 64);
       if (state.powered && details) {
-        ctx.beginPath();
-        ctx.arc(0, 21, 2.6, 0, Math.PI * 2);
-        ctx.fillStyle = '#F7CA54';
-        ctx.fill();
+        oval(ctx, 0, 21, 2.6, 2.6, '#F7CA54');
       }
       break;
     }
@@ -507,7 +511,7 @@ export function drawPart(
   if (details && target && target !== 'any' && (state.type === 'bell' || state.type === 'basket')) {
     const badge = getSprite(target);
     if (badge) {
-      const [x, y] = state.type === 'bell' ? [-3, -3] : [0, 7];
+      const [x, y] = state.type === 'bell' ? [-4, -4] : [0, 7];
       ctx.beginPath();
       ctx.arc(x, y, 11, 0, Math.PI * 2);
       ctx.fillStyle = '#58432c';
