@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RuntimePartState } from '../types/game';
+import { PartLink, RuntimePartState } from '../types/game';
+import { handlePosition } from './scissors';
 import { computeLasers, FOCAL_LENGTH } from './laser';
 
 function part(id: string, type: RuntimePartState['type'], x: number, y: number, angle = 0): RuntimePartState {
@@ -45,6 +46,39 @@ describe('Laser paths', () => {
     ]);
     expect(segments).toHaveLength(2);
     expect(segments[1].x1).toBe(segments[0].x2);
-    expect(segments[1].x2).toBeCloseTo(156);
+    expect(segments[1].x2).toBeCloseTo(152);
+  });
+
+  it('passes through parts without solid bodies and through the gap between scissor handles', () => {
+    const source = part('source', 'laser', 120, 300);
+    const target = part('target', 'sensor', 800, 300);
+    const scissors = part('scissors', 'scissors', 500, 300);
+    const scenery = [part('hook', 'eye_hook', 250, 300), part('pin', 'pin', 400, 300),
+      part('guide', 'pulley', 700, 300), scissors];
+    expect(computeLasers([source, target, ...scenery]).litSensorIds).toEqual(new Set(['target']));
+
+    const handle = handlePosition(scissors, 1);
+    const { segments } = computeLasers([{ ...source, y: handle.y }, target, ...scenery]);
+    expect(segments[0].x2).toBeCloseTo(handle.x - 12);
+  });
+
+  it('blocks light at the fan collider while leaving the space around it clear', () => {
+    const source = part('source', 'laser', 120, 300);
+    const target = part('target', 'sensor', 800, 300);
+    const fan = part('fan', 'fan', 500, 334);
+    expect(computeLasers([source, target, fan]).litSensorIds).toEqual(new Set(['target']));
+    const { segments } = computeLasers([source, target, { ...fan, y: 300 }]);
+    expect(segments[0].x2).toBeCloseTo(476);
+  });
+
+  it('treats a pulley as solid only when a rope passes over it', () => {
+    const source = part('source', 'laser', 120, 300);
+    const target = part('target', 'sensor', 800, 300);
+    const guide = part('guide', 'pulley', 540, 300);
+    const parts = [source, target, guide, part('a', 'bucket', 220, 500), part('b', 'bucket', 880, 500)];
+    const rope: PartLink = { id: 'rope', type: 'rope', fromId: 'a', toId: 'b', viaIds: ['guide'] };
+    expect(computeLasers(parts).litSensorIds).toEqual(new Set(['target']));
+    expect(computeLasers(parts, true, [rope]).segments[0].x2).toBeCloseTo(516);
+    expect(computeLasers(parts, false, [rope]).litSensorIds.size).toBe(0);
   });
 });

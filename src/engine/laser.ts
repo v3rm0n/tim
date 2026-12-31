@@ -3,11 +3,13 @@ import {
   BOARD_WIDTH,
   FRAME_THICKNESS,
   LaserSegment,
+  PartLink,
   Point,
   RuntimePartState,
 } from '../types/game';
-import { trapdoorPose } from './geometry';
-import { getPartDimensions } from './partCatalog';
+import { placeCollider, rocketIgnitionCasing, worldColliders, type ColliderGeometry } from './collisionGeometry';
+import { inReach, rocketTail } from './fire';
+import { routeIds } from './linkTargets';
 
 interface RayHit {
   t: number;
@@ -18,6 +20,7 @@ interface RayHit {
   partId: string | null;
   partType: string | null;
   lens?: Point;
+  reflect?: boolean;
 }
 
 function raySegmentIntersect(
@@ -108,9 +111,31 @@ function rayBoxIntersect(
   return best;
 }
 
+function rayColliderIntersect(ox: number, oy: number, dx: number, dy: number, shape: ColliderGeometry) {
+  const { x, y, angle } = shape;
+  if (shape.kind === 'circle') return rayCircleIntersect(ox, oy, dx, dy, x, y, shape.radius);
+  const { halfWidth: w, halfHeight: h, rounding: r } = shape;
+  if (!r) return rayBoxIntersect(ox, oy, dx, dy, x, y, 2 * w, 2 * h, angle);
+
+  // The rounded cuboid is the union of two strips and four corner circles.
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const hits = [
+    rayBoxIntersect(ox, oy, dx, dy, x, y, 2 * (w + r), 2 * h, angle),
+    rayBoxIntersect(ox, oy, dx, dy, x, y, 2 * w, 2 * (h + r), angle),
+  ];
+  for (const cx of [-w, w]) {
+    for (const cy of [-h, h]) {
+      hits.push(rayCircleIntersect(ox, oy, dx, dy, x + cx * cos - cy * sin, y + cx * sin + cy * cos, r));
+    }
+  }
+  let best: ReturnType<typeof rayBoxIntersect> = null;
+  for (const hit of hits) if (hit && (!best || hit.t < best.t)) best = hit;
+  return best;
+}
+
 export const FOCAL_LENGTH = 140;
 
-export function computeLasers(parts: RuntimePartState[], build = false): {
+export function computeLasers(parts: RuntimePartState[], build = false, links: PartLink[] = []): {
   segments: LaserSegment[];
   litSensorIds: Set<string>;
   heat: Point[];
@@ -118,6 +143,8 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
   const segments: LaserSegment[] = [];
   const litSensorIds = new Set<string>();
   const heat: Point[] = [];
+  const guides = new Set(links.filter(link => link.type === 'rope').flatMap(routeIds));
+  const solids = new Map<string, ColliderGeometry[]>();
 
   const frameMinX = FRAME_THICKNESS;
   const frameMaxX = BOARD_WIDTH - FRAME_THICKNESS;
@@ -174,98 +201,39 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
       // Check all parts
       for (const p of parts) {
         if (p.id === ignoreId || p.sheltered || p.popped || p.broken || p.spent || p.exited) continue;
-        if (p.type === 'mouse_hole' || p.type === 'fuse' || p.type === 'pin' || p.type === 'pulley') continue;
+        let shapes = solids.get(p.id);
+        if (!shapes) {
+          shapes = worldColliders(p, guides.has(p.id));
+          solids.set(p.id, shapes);
+        }
 
         let hit: { t: number; nx: number; ny: number } | null = null;
-        const dims = getPartDimensions(p.type, p.props);
-
-        if (p.type === 'magnifier') {
-          // Measure from the optical center, not the near rim. Moving the
-          // glass sideways within the aperture keeps the focal spot steady.
-          hit = rayCircleIntersect(ox, oy, dx, dy, p.x, p.y, 26);
-          if (hit) hit.t = (p.x - ox) * dx + (p.y - oy) * dy;
-        } else if (p.type === 'mirror') {
-          const half = dims.width / 2;
-          const cos = Math.cos(p.angle);
-          const sin = Math.sin(p.angle);
-          hit = raySegmentIntersect(
-            ox,
-            oy,
-            dx,
-            dy,
-            p.x - cos * half,
-            p.y - sin * half,
-            p.x + cos * half,
-            p.y + sin * half
-          );
-        } else if (
-          p.type === 'sensor' ||
-          p.type === 'rubber_ball' ||
-          p.type === 'steel_ball' ||
-          p.type === 'balloon' ||
-          p.type === 'generator' ||
-          p.type === 'motor' ||
-          p.type === 'gerbil' ||
-          p.type === 'bell'
-        ) {
-          hit = rayCircleIntersect(ox, oy, dx, dy, p.x, p.y, dims.radius ?? 22);
-        } else if (p.type === 'rocket') {
-          // Leave the short red match outside the opaque casing. A side-on
-          // beam can reach the tail without shining through the rocket.
-          hit = rayBoxIntersect(ox, oy, dx, dy, p.x + 5 * Math.sin(p.angle),
-            p.y - 5 * Math.cos(p.angle), 28, dims.height - 10, p.angle);
-        } else if (p.type === 'trapdoor') {
-          const { center, angle } = trapdoorPose(p);
-          hit = rayBoxIntersect(ox, oy, dx, dy, center.x, center.y, dims.width, dims.height, angle);
-        } else if (p.type === 'seesaw') {
-          hit = rayBoxIntersect(
-            ox,
-            oy,
-            dx,
-            dy,
-            p.x,
-            p.y - 16,
-            dims.width,
-            16,
-            p.beamAngle ?? 0
-          );
-        } else if (p.type === 'chute') {
-          // Approximate chute arc with 6 chord segments
-          const flipSign = p.flipped ? -1 : 1;
-          const cosA = Math.cos(p.angle);
-          const sinA = Math.sin(p.angle);
-          const R = 86;
-          const lcx = 40 * flipSign;
-          const lcy = -40;
-          const steps = 6;
-          for (let s = 0; s < steps; s++) {
-            const t0 = Math.PI - (s / steps) * (Math.PI / 2);
-            const t1 = Math.PI - ((s + 1) / steps) * (Math.PI / 2);
-            const lx1 = (lcx + Math.cos(t0) * R * flipSign) * 1;
-            const ly1 = lcy + Math.sin(t0) * R;
-            const lx2 = (lcx + Math.cos(t1) * R * flipSign) * 1;
-            const ly2 = lcy + Math.sin(t1) * R;
-            const wx1 = p.x + lx1 * cosA - ly1 * sinA;
-            const wy1 = p.y + lx1 * sinA + ly1 * cosA;
-            const wx2 = p.x + lx2 * cosA - ly2 * sinA;
-            const wy2 = p.y + lx2 * sinA + ly2 * cosA;
-            const segHit = raySegmentIntersect(ox, oy, dx, dy, wx1, wy1, wx2, wy2);
-            if (segHit && (!hit || segHit.t < hit.t)) {
-              hit = segHit;
-            }
+        let hitLens: Point | undefined;
+        let reflect = false;
+        const main = shapes[0];
+        if (p.type === 'magnifier' && main?.kind === 'circle') {
+          // The clear aperture lies inside the solid frame. Focus from
+          // the optical center so an off-axis hit keeps the same focal plane.
+          hit = rayCircleIntersect(ox, oy, dx, dy, main.x, main.y, main.radius - 4);
+          if (hit) {
+            hit.t = (main.x - ox) * dx + (main.y - oy) * dy;
+            hitLens = { x: main.x, y: main.y };
           }
-        } else {
-          hit = rayBoxIntersect(
-            ox,
-            oy,
-            dx,
-            dy,
-            p.x,
-            p.y,
-            dims.width,
-            dims.height,
-            p.angle
-          );
+        } else if (p.type === 'mirror' && main?.kind === 'box') {
+          const mx = Math.cos(main.angle) * main.halfWidth;
+          const my = Math.sin(main.angle) * main.halfWidth;
+          hit = raySegmentIntersect(ox, oy, dx, dy, main.x - mx, main.y - my, main.x + mx, main.y + my);
+          reflect = !!hit;
+        }
+
+        if (!hit) {
+          const focus = lens && { x: ox + dx * FOCAL_LENGTH, y: oy + dy * FOCAL_LENGTH };
+          const hulls = p.type === 'rocket' && focus && inReach(focus, rocketTail(p))
+            ? [placeCollider(rocketIgnitionCasing(p), p, p.angle)] : shapes;
+          for (const shape of hulls) {
+            const candidate = rayColliderIntersect(ox, oy, dx, dy, shape);
+            if (candidate && (!hit || candidate.t < hit.t)) hit = candidate;
+          }
         }
 
         if (hit && (!best || hit.t < best.t)) {
@@ -277,7 +245,8 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
             ny: hit.ny,
             partId: p.id,
             partType: p.type,
-            lens: p.type === 'magnifier' ? { x: p.x, y: p.y } : undefined,
+            lens: hitLens,
+            reflect,
           };
         }
       }
@@ -285,7 +254,7 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
       if (!best) break;
 
       const focused = !!lens && best.t >= FOCAL_LENGTH - 0.001;
-      const hitReflect = !lens && best.partType === 'mirror';
+      const hitReflect = !lens && !!best.reflect;
       const hitSensor = !focused && (best.partType === 'sensor' || best.partType === 'solar_panel');
       const x2 = focused ? ox + dx * FOCAL_LENGTH : best.x;
       const y2 = focused ? oy + dy * FOCAL_LENGTH : best.y;

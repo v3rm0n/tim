@@ -126,7 +126,7 @@ export function resolveDrives(parts: RuntimePartState[], links: PartLink[], dt: 
   // Resolve from cold loads so a laser cannot keep its own supply alive.
   function illuminate() {
     if (!panels.length) return;
-    const { litSensorIds } = computeLasers(parts);
+    const { litSensorIds } = computeLasers(parts, false, links);
     for (const panel of panels) panel.powered = litSensorIds.has(panel.id);
   }
   for (let pass = 0; pass < loads.length; pass++) {

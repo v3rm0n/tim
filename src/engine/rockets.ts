@@ -1,7 +1,8 @@
 import RAPIER from '@dimforge/rapier2d/rapier.js';
 import { Point, PPM, RuntimePartState, SimSoundEvent } from '../types/game';
 import { inReach, rocketTail } from './fire';
-import { getPartDimensions } from './partCatalog';
+import { partColliders, rocketHull } from './collisionGeometry';
+import { rapierCollider } from './rapierCollider';
 
 type Fixture = { part: RuntimePartState; body: RAPIER.RigidBody };
 
@@ -15,10 +16,8 @@ export class Rocketry {
   constructor(private world: RAPIER.World, private sound: (event: SimSoundEvent) => void) {}
 
   add(p: RuntimePartState, body: RAPIER.RigidBody) {
-    const { width, height } = getPartDimensions(p.type, p.props);
-    const collider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(
-      width / (2 * PPM), height / (2 * PPM)
-    ).setFriction(0.45).setRestitution(0.12), body);
+    const collider = this.world.createCollider(rapierCollider(partColliders(p)[0])
+      .setFriction(0.45).setRestitution(0.12), body);
     if (p.type === 'rocket') this.rockets.push({ part: p, body });
     else this.walls.set(collider.handle, { part: p, body });
   }
@@ -32,7 +31,7 @@ export class Rocketry {
         body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
         // The fins support a sideways rocket. Sweep the narrower casing in
         // flight so sliding along the launch shelf doesn't count as a strike.
-        hull.setShape(new RAPIER.Cuboid(14 / PPM, hull.halfExtents().y));
+        hull.setShape(rapierCollider(rocketHull({ ...part, triggered: true })).shape);
         part.powered = part.triggered = true;
         this.sound({ type: 'launch' });
       }

@@ -25,6 +25,8 @@ import { computeLasers } from './laser';
 import { beyondEdge, edgeBits, ObjectiveTracker } from './objectives';
 import { enterHole, walk, windJack } from './workshopToys';
 import { Rocketry } from './rockets';
+import { partColliders } from './collisionGeometry';
+import { rapierCollider } from './rapierCollider';
 import { initialPartPower, poweredWithSignal, wireTogglesPower } from './wireControl';
 
 let rapierReady: Promise<void> | null = null;
@@ -139,7 +141,7 @@ export class PhysicsSimulation {
     if (parts.some(p => p.type === 'rocket' || p.type === 'cat' || p.type === 'mouse')) this.world.updateSceneQueries();
 
     // Initial laser computation
-    const laserRes = computeLasers(this.getStates());
+    const laserRes = computeLasers(this.getStates(), false, this.links);
     this.laserSegments = laserRes.segments;
   }
 
@@ -180,34 +182,28 @@ export class PhysicsSimulation {
   private buildPartBodies(state: RuntimePartState): void {
     const x = state.x / PPM;
     const y = state.y / PPM;
-    const dims = getPartDimensions(state.type, state.props);
+    const shapes = partColliders(state, state.type === 'pulley' && this.links.some(l => routeIds(l).includes(state.id)));
+    const shape = (index = 0, offset = true) => rapierCollider(shapes[index], offset);
 
     switch (state.type) {
       case 'cat':
       case 'mouse': {
         const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y)
           .lockRotations().setCcdEnabled(true));
-        const radius = dims.height * 0.3;
-        this.world.createCollider(RAPIER.ColliderDesc.roundCuboid(
-          (dims.width * 0.4 - radius) / PPM, (dims.height / 2 - radius) / PPM, radius / PPM
-        ).setFriction(0.15).setRestitution(0).setDensity(1.2), body);
+        this.world.createCollider(shape().setFriction(0.15).setRestitution(0).setDensity(1.2), body);
         this.dynamicBodies.set(state.id, { partId: state.id, body, prevVx: 0, prevVy: 0 });
         break;
       }
       case 'fishbowl': {
         const body = this.createLooseBody(state);
-        this.world.createCollider(RAPIER.ColliderDesc.roundCuboid(
-          (dims.width / 2 - 10) / PPM, (dims.height / 2 - 10) / PPM, 10 / PPM
-        ).setDensity(3.5).setFriction(0.6), body);
+        this.world.createCollider(shape().setDensity(3.5).setFriction(0.6), body);
         break;
       }
       case 'bulb':
       case 'solar_panel':
       case 'jack_box': {
         const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y));
-        this.world.createCollider(RAPIER.ColliderDesc.roundCuboid(
-          (dims.width / 2 - 5) / PPM, (dims.height / 2 - 5) / PPM, 5 / PPM
-        ).setFriction(0.55).setRestitution(0), body);
+        this.world.createCollider(shape().setFriction(0.55).setRestitution(0), body);
         break;
       }
       case 'mouse_hole':
@@ -222,17 +218,13 @@ export class PhysicsSimulation {
       }
       case 'flashlight': {
         const body = this.createLooseBody(state);
-        this.world.createCollider(RAPIER.ColliderDesc.cuboid(48 / PPM, 18.5 / PPM)
-          .setTranslation(0, 3.5 / PPM).setDensity(2).setFriction(0.65), body);
+        this.world.createCollider(shape().setDensity(2).setFriction(0.65), body);
         // The button travels with the barrel. Only contacts on this collider switch it on.
-        const offset = state.flipped ? 20 : -20;
-        const button = this.world.createCollider(RAPIER.ColliderDesc.cuboid(11 / PPM, 5 / PPM)
-          .setTranslation(offset / PPM, -19 / PPM), body);
+        const button = this.world.createCollider(shape(1), body);
         if (!this.links.some(l => l.type === 'wire' && l.toId === state.id)) this.flashButtons.set(state.id, button);
         break;
       }
       case 'rubber_ball': {
-        const r = (dims.radius ?? 20) / PPM;
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.dynamic()
             .setTranslation(x, y)
@@ -241,7 +233,7 @@ export class PhysicsSimulation {
             .setCcdEnabled(true)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.ball(r)
+          shape()
             .setDensity(1.1)
             .setRestitution(0.84)
             .setFriction(0.32),
@@ -252,7 +244,6 @@ export class PhysicsSimulation {
       }
 
       case 'steel_ball': {
-        const r = (dims.radius ?? 28) / PPM;
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.dynamic()
             .setTranslation(x, y)
@@ -261,7 +252,7 @@ export class PhysicsSimulation {
             .setCcdEnabled(true)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.ball(r)
+          shape()
             .setDensity(6.5)
             .setRestitution(0.18)
             .setFriction(0.22),
@@ -272,8 +263,6 @@ export class PhysicsSimulation {
       }
 
       case 'domino': {
-        const hx = dims.width / 2 / PPM;
-        const hy = dims.height / 2 / PPM;
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.dynamic()
             .setTranslation(x, y)
@@ -282,7 +271,7 @@ export class PhysicsSimulation {
             .setAngularDamping(0.15)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(hx, hy)
+          shape()
             .setDensity(1.7)
             .setRestitution(0.08)
             .setFriction(0.55),
@@ -293,7 +282,6 @@ export class PhysicsSimulation {
       }
 
       case 'balloon': {
-        const r = (dims.radius ?? 24) / PPM;
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.dynamic()
             .setTranslation(x, y)
@@ -302,7 +290,7 @@ export class PhysicsSimulation {
             .setAngularDamping(2.0)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.ball(r)
+          shape()
             .setDensity(2.2)
             .setRestitution(0.5)
             .setFriction(0.15),
@@ -313,13 +301,11 @@ export class PhysicsSimulation {
       }
 
       case 'plank': {
-        const hx = dims.width / 2 / PPM;
-        const hy = dims.height / 2 / PPM;
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(hx, hy).setRestitution(0.25).setFriction(0.35),
+          shape().setRestitution(0.25).setFriction(0.35),
           body
         );
         break;
@@ -330,44 +316,19 @@ export class PhysicsSimulation {
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
         );
-        const flipSign = state.flipped ? -1 : 1;
-        const R = 86 / PPM;
-        const lcx = (40 * flipSign) / PPM;
-        const lcy = -40 / PPM;
-        const segs = 12;
-        const thickness = 8 / PPM;
-
-        for (let i = 0; i < segs; i++) {
-          const t0 = Math.PI - (i / segs) * (Math.PI / 2);
-          const t1 = Math.PI - ((i + 1) / segs) * (Math.PI / 2);
-          const x1 = lcx + Math.cos(t0) * R * flipSign;
-          const y1 = lcy + Math.sin(t0) * R;
-          const x2 = lcx + Math.cos(t1) * R * flipSign;
-          const y2 = lcy + Math.sin(t1) * R;
-          const mx = (x1 + x2) / 2;
-          const my = (y1 + y2) / 2;
-          const segLen = Math.hypot(x2 - x1, y2 - y1);
-          const segAngle = Math.atan2(y2 - y1, x2 - x1);
-
-          this.world.createCollider(
-            RAPIER.ColliderDesc.cuboid(segLen / 2 + 0.03, thickness / 2)
-              .setTranslation(mx, my)
-              .setRotation(segAngle)
-              .setRestitution(0.15)
-              .setFriction(0.06),
-            body
-          );
+        for (const segment of shapes) {
+          this.world.createCollider(rapierCollider(segment).setRestitution(0.15).setFriction(0.06), body);
         }
         break;
       }
 
       case 'seesaw': {
-        const pivotY = (state.y - 16) / PPM;
+        const pivotY = (state.y + shapes[1].y) / PPM;
         const baseBody = this.world.createRigidBody(
-          RAPIER.RigidBodyDesc.fixed().setTranslation(x, (state.y + 12) / PPM)
+          RAPIER.RigidBodyDesc.fixed().setTranslation(x, (state.y + shapes[0].y) / PPM)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(24 / PPM, 14 / PPM).setFriction(0.4),
+          shape(0, false).setFriction(0.4),
           baseBody
         );
 
@@ -377,7 +338,7 @@ export class PhysicsSimulation {
             .setAngularDamping(0.45)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(dims.width / 2 / PPM, 8 / PPM)
+          shape(1, false)
             .setDensity(1.3)
             .setRestitution(0.2)
             .setFriction(0.45),
@@ -385,7 +346,7 @@ export class PhysicsSimulation {
         );
 
         const jointParams = RAPIER.JointData.revolute(
-          { x: 0, y: -28 / PPM },
+          { x: 0, y: (shapes[1].y - shapes[0].y) / PPM },
           { x: 0, y: 0 }
         );
         this.world.createImpulseJoint(jointParams, baseBody, beamBody, true);
@@ -405,8 +366,7 @@ export class PhysicsSimulation {
         );
         // Solid wooden base + spring body
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(32 / PPM, 24 / PPM)
-            .setTranslation(0, 6 / PPM)
+          shape()
             .setRestitution(0.5)
             .setFriction(0.3),
           body
@@ -416,9 +376,8 @@ export class PhysicsSimulation {
 
       case 'candle': {
         const body = this.createLooseBody(state);
-        this.world.createCollider(RAPIER.ColliderDesc.cuboid(13 / PPM, 26 / PPM), body);
-        this.world.createCollider(RAPIER.ColliderDesc.cuboid(20 / PPM, 5 / PPM)
-          .setTranslation(0, 25 / PPM).setDensity(6).setFriction(0.7), body);
+        this.world.createCollider(shape(), body);
+        this.world.createCollider(shape(1).setDensity(6).setFriction(0.7), body);
         break;
       }
       case 'magnifier':
@@ -430,12 +389,12 @@ export class PhysicsSimulation {
       case 'motor': {
         // A guide carries a load around its rim. Older hanging anchors
         // sit behind the play plane so a released load can pass in front.
-        if (state.type === 'pulley' && !this.links.some(l => routeIds(l).includes(state.id))) break;
+        if (!shapes.length) break;
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.ball((dims.radius ?? 34) / PPM)
+          shape()
             .setRestitution(0.2)
             .setFriction(0.4),
           body
@@ -449,7 +408,7 @@ export class PhysicsSimulation {
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(dims.width / 2 / PPM, 15 / PPM)
+          shape()
             .setRestitution(0.12)
             .setFriction(0.45),
           body
@@ -463,12 +422,9 @@ export class PhysicsSimulation {
             .setLinearDamping(0.65).setCcdEnabled(true)
         );
         // Model the open pail, leaving the handle in the plane behind the balls.
-        const wall = (x: number, y: number, w: number, h: number) => {
-          this.world.createCollider(RAPIER.ColliderDesc.cuboid(w / PPM, h / PPM)
-            .setTranslation(x / PPM, y / PPM).setDensity(8).setRestitution(0.08).setFriction(0.54), body);
-        };
-        wall(0, 29, 37, 4);
-        for (const sign of [-1, 1]) wall(sign * 34, 4, 4, 22);
+        for (const wall of shapes) {
+          this.world.createCollider(rapierCollider(wall).setDensity(8).setRestitution(0.08).setFriction(0.54), body);
+        }
         this.dynamicBodies.set(state.id, { partId: state.id, body, prevVx: 0, prevVy: 0 });
         break;
       }
@@ -478,7 +434,7 @@ export class PhysicsSimulation {
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(24 / PPM, 32 / PPM).setRestitution(0.2),
+          shape().setRestitution(0.2),
           body
         );
         break;
@@ -489,7 +445,7 @@ export class PhysicsSimulation {
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(26 / PPM, 28 / PPM).setRestitution(0.25),
+          shape().setRestitution(0.25),
           body
         );
         break;
@@ -501,8 +457,7 @@ export class PhysicsSimulation {
         );
         // Solid base lower half so balls sit cleanly on it
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(30 / PPM, 10 / PPM)
-            .setTranslation(0, 6 / PPM)
+          shape()
             .setRestitution(0.2)
             .setFriction(0.4),
           body
@@ -516,7 +471,7 @@ export class PhysicsSimulation {
           RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(dims.width / 2 / PPM, 8 / PPM)
+          shape()
             .setRestitution(0.15)
             .setFriction(0.35),
           body
@@ -530,7 +485,7 @@ export class PhysicsSimulation {
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(32 / PPM, 16 / PPM).setRestitution(0.2),
+          shape().setRestitution(0.2),
           body
         );
         break;
@@ -541,7 +496,7 @@ export class PhysicsSimulation {
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(dims.width / 2 / PPM, 7 / PPM).setRestitution(0.4),
+          shape().setRestitution(0.4),
           body
         );
         break;
@@ -552,7 +507,7 @@ export class PhysicsSimulation {
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.ball((dims.radius ?? 22) / PPM).setRestitution(0.25),
+          shape().setRestitution(0.25),
           body
         );
         break;
@@ -562,33 +517,11 @@ export class PhysicsSimulation {
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y)
         );
-        const bw = dims.width / 2 / PPM;
-        const bh = dims.height / 2 / PPM;
-        const wallT = 6 / PPM;
-        // Bottom
-        this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(bw, wallT)
-            .setTranslation(0, bh - wallT)
-            .setRestitution(0.15)
-            .setFriction(0.6),
-          body
-        );
-        // Left rim
-        this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(wallT, bh)
-            .setTranslation(-bw + wallT, 0)
-            .setRestitution(0.25)
-            .setFriction(0.35),
-          body
-        );
-        // Right rim
-        this.world.createCollider(
-          RAPIER.ColliderDesc.cuboid(wallT, bh)
-            .setTranslation(bw - wallT, 0)
-            .setRestitution(0.25)
-            .setFriction(0.35),
-          body
-        );
+        const [bottom, ...sides] = shapes;
+        this.world.createCollider(rapierCollider(bottom).setRestitution(0.15).setFriction(0.6), body);
+        for (const side of sides) {
+          this.world.createCollider(rapierCollider(side).setRestitution(0.25).setFriction(0.35), body);
+        }
         break;
       }
 
@@ -597,7 +530,7 @@ export class PhysicsSimulation {
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y)
         );
         this.world.createCollider(
-          RAPIER.ColliderDesc.ball(22 / PPM).setRestitution(0.5),
+          shape().setRestitution(0.5),
           body
         );
         this.punchTargets.set(state.id, body);
@@ -605,12 +538,12 @@ export class PhysicsSimulation {
       }
 
       case 'scissors': {
-        const handles = [-1, 1].map(side => {
+        const handles = [-1, 1].map((side, index) => {
           const pos = handlePosition(state, side);
           const handle = this.world.createRigidBody(
             RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pos.x / PPM, pos.y / PPM)
           );
-          this.world.createCollider(RAPIER.ColliderDesc.ball(12 / PPM).setRestitution(0.1), handle);
+          this.world.createCollider(shape(index, false).setRestitution(0.1), handle);
           return handle;
         });
         this.handles.set(state.id, handles);
@@ -884,7 +817,7 @@ export class PhysicsSimulation {
         if (entry) walk(this.world, p, entry.body, parts, dt);
       }
     }
-    const heat = parts.some(p => p.type === 'magnifier') ? computeLasers(parts).heat : [];
+    const heat = parts.some(p => p.type === 'magnifier') ? computeLasers(parts, false, this.links).heat : [];
     this.sparks = advanceFire(parts, dt, heat);
     this.rocketry.advance(dt, this.sparks, this.mischief.punched);
     for (const spark of this.sparks) this.tethers.cut(spark);
@@ -1028,7 +961,7 @@ export class PhysicsSimulation {
       }
     }
     // 1. Laser raycast
-    const { segments, litSensorIds } = computeLasers(this.getStates());
+    const { segments, litSensorIds } = computeLasers(this.getStates(), false, this.links);
     this.laserSegments = segments;
 
     for (const state of this.states.values()) {

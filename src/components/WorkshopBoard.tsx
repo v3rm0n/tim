@@ -841,7 +841,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             };
           });
           resolveDrives(renderParts, linksRef.current, 0);
-          lasers = computeLasers(renderParts, true).segments;
+          lasers = computeLasers(renderParts, true, linksRef.current).segments;
         }
 
         renderScene(ctx, {

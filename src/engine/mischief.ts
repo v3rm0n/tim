@@ -2,8 +2,9 @@ import RAPIER from '@dimforge/rapier2d/rapier.js';
 import { PPM, RuntimePartState, SimSoundEvent } from '../types/game';
 import { PUNCH_REACH } from './partCatalog';
 import { worldToLocal } from './geometry';
+import { FIST_REST, partColliders, type ColliderGeometry } from './collisionGeometry';
+import { rapierCollider } from './rapierCollider';
 
-const FIST_X = 38;
 const PUFF_DURATION = 0.23;
 type Body = RAPIER.RigidBody;
 type Moving = { body: Body; prevVx: number; prevVy: number };
@@ -52,29 +53,27 @@ export class Mischief {
   constructor(private world: RAPIER.World, private sound: (event: SimSoundEvent) => void) {}
 
   add(p: RuntimePartState) {
-    const body = (x: number, y: number, shape: RAPIER.ColliderDesc, moving = false) => {
-      const pos = position(p, x, y);
+    const body = (shape: ColliderGeometry, moving = false) => {
+      const pos = position(p, shape.x, shape.y);
       const desc = moving ? RAPIER.RigidBodyDesc.kinematicPositionBased() : RAPIER.RigidBodyDesc.fixed();
-      const rigid = this.world.createRigidBody(desc.setTranslation(pos.x, pos.y).setRotation(p.angle));
-      this.world.createCollider(shape.setRestitution(0.08).setFriction(0.4), rigid);
+      const rigid = this.world.createRigidBody(desc.setTranslation(pos.x, pos.y).setRotation(p.angle + shape.angle));
+      this.world.createCollider(rapierCollider(shape, false).setRestitution(0.08).setFriction(0.4), rigid);
       return rigid;
     };
-    const box = (w: number, h: number) => RAPIER.ColliderDesc.cuboid(w / PPM, h / PPM);
+    const shapes = partColliders(p);
     if (p.type === 'trampoline') {
-      this.mats.push({ part: p, body: body(0, -7, box(60, 5)) });
-      for (const x of [-65, 65]) body(x, 2, box(5, 17));
+      const [mat, ...feet] = shapes;
+      this.mats.push({ part: p, body: body(mat) });
+      for (const foot of feet) body(foot);
       return;
     }
     const glove = p.type === 'boxing_glove';
-    if (glove) body(-15, 0, box(21, 21));
-    else {
-      body(2, 1, box(34, 20));
-      body(48, 0, box(14, 6));
-    }
+    body(shapes[0]);
+    if (!glove) body(shapes[1]);
     this.machines.push({
       part: p, elapsed: Infinity, held: false, limit: 1,
-      button: body(-52, glove ? 0 : -14, box(11, glove ? 15 : 7)),
-      fist: glove ? body(FIST_X, 0, RAPIER.ColliderDesc.roundCuboid(17 / PPM, 12 / PPM, 7 / PPM), true) : undefined,
+      button: body(shapes[glove ? 1 : 2]),
+      fist: glove ? body(shapes[2], true) : undefined,
     });
   }
 
@@ -108,7 +107,7 @@ export class Mischief {
       const previous = part.animProgress ?? 0;
       let next = Math.max(0, Math.min(m.limit, m.elapsed / 0.18, (0.51 - elapsed) / 0.27));
       if (next > previous) {
-        const start = fist.translation(), end = position(part, FIST_X + PUNCH_REACH * next);
+        const start = fist.translation(), end = position(part, FIST_REST + PUNCH_REACH * next);
         // The moving collider pushes loose objects. A solid obstruction
         // stops extension and receives the punch instead of being crossed.
         const hit = this.world.castShape(start, part.angle,
@@ -121,7 +120,7 @@ export class Mischief {
         }
       }
       part.animProgress = next;
-      fist.setNextKinematicTranslation(position(part, FIST_X + PUNCH_REACH * next));
+      fist.setNextKinematicTranslation(position(part, FIST_REST + PUNCH_REACH * next));
     }
   }
 
