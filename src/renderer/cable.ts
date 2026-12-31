@@ -1,5 +1,6 @@
 import { getLinkPortPos } from '../engine/geometry';
 import { Point, RuntimePartState } from '../types/game';
+import { interfaceColors } from '../interfaceColors';
 import { castCord, roundCord } from './cord';
 import { brass, oval, Pen, rect, sheen } from './finishes';
 import { cableCurve, cablePath } from './linkGeometry';
@@ -18,7 +19,7 @@ const jacket = {
   },
 };
 
-export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: RuntimePartState, time: number) {
+export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: RuntimePartState, time: number, switchesOff = false) {
   const start = getLinkPortPos(from, type), end = getLinkPortPos(to, type);
   const curve = cableCurve(start, end, from, to);
   const path = cablePath(curve);
@@ -35,6 +36,14 @@ export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: Runt
       ctx.setLineDash([9, 55]);
       ctx.lineDashOffset = -time * 48;
       ctx.strokeStyle = type === 'wire' ? '#c1ffeec9' : '#fff8c6e0';
+      ctx.stroke(path);
+      ctx.restore();
+    }
+    if (switchesOff) {
+      ctx.save();
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([5, 6]);
+      ctx.strokeStyle = interfaceColors.terracotta;
       ctx.stroke(path);
       ctx.restore();
     }

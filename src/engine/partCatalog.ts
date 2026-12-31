@@ -20,7 +20,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   mouse_hole: {
     type: 'mouse_hole', name: 'Mouse Hole',
     width: 68, height: 66, shape: 'box', rotatable: false, flippable: false, snapDegrees: 15, wireSource: true,
-    description: 'Shelters one mouse. Wire the brass stud to send a signal when the mouse slips inside.',
+    description: 'Shelters one mouse. The wire signal turns on when the mouse enters and stays on until Reset.',
   },
   jack_box: {
     type: 'jack_box', name: 'Jack-in-the-Box',
@@ -104,7 +104,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     snapDegrees: 15,
     wireSource: true,
     ropeNode: true,
-    description: 'Tie a rope to lift a seesaw end. Flames, pins, scissor tips and spinning gears pop it. Wire the pop to a device.',
+    description: 'Tie a rope to lift a seesaw end. Flames, pins, scissors and spinning gears can pop the balloon. Its wire stays on after a pop until Reset.',
   },
   pin: {
     type: 'pin',
@@ -117,7 +117,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     flippable: false,
     snapDegrees: 15,
     wireSource: true,
-    description: 'Pops balloons on contact and sends a wire trigger when popped.',
+    description: 'Pops balloons on contact. After the pin pops a balloon, its wire signal stays on until Reset.',
   },
   plank: {
     type: 'plank',
@@ -195,7 +195,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     type: 'fuse', name: 'Fuse',
     width: 120, height: 18, shape: 'box',
     rotatable: true, flippable: true, snapDegrees: 15, wireSource: true,
-    description: 'Put the red tip by a flame. Length sets the delay. The spark cuts ropes and the brass end fires a wire or lights another fuse.',
+    description: 'Put the red tip by a flame. Length sets the delay. The fuse can cut a rope or light another fuse. Once it burns through, its wire stays on until Reset.',
   },
   motor: {
     type: 'motor',
@@ -305,7 +305,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   switch: {
     type: 'switch',
-    name: 'Pressure Switch',
+    name: 'Trip Switch',
     width: 66,
     height: 36,
     shape: 'box',
@@ -313,7 +313,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     flippable: false,
     snapDegrees: 15,
     wireSource: true,
-    description: 'Press with a ball or domino to activate wired fans, magnets, motors, or gates.',
+    description: 'Press with a ball or domino to turn on the wire signal. The signal stays on until Reset, even after the weight moves away.',
   },
   trapdoor: {
     type: 'trapdoor',
@@ -362,7 +362,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     flippable: false,
     snapDegrees: 15,
     wireSource: true,
-    description: 'Lights up amber when hit by a laser beam and activates wired devices.',
+    description: 'Lights up amber under a beam. Its wire signal stays on only while the sensor is lit.',
   },
   basket: {
     type: 'basket',

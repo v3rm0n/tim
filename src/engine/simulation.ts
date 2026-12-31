@@ -25,6 +25,7 @@ import { computeLasers } from './laser';
 import { beyondEdge, edgeBits, ObjectiveTracker } from './objectives';
 import { enterHole, walk, windJack } from './workshopToys';
 import { Rocketry } from './rockets';
+import { initialPartPower, poweredWithSignal, wireTogglesPower } from './wireControl';
 
 let rapierReady: Promise<void> | null = null;
 
@@ -91,7 +92,9 @@ export class PhysicsSimulation {
         props: part.props ? { ...part.props } : undefined,
         popped: false,
         tethered: part.type === 'balloon' && this.links.some(l => l.type === 'rope' && (l.fromId === part.id || l.toId === part.id)),
-        powered: this.computeInitialPowered(part, this.links),
+        powered: initialPartPower(part,
+          this.links.some(link => link.type === 'wire' && link.toId === part.id),
+          this.links.some(link => link.type === 'belt' && link.toId === part.id)),
         triggered: false,
         animProgress: 0,
         spinAngle: 0,
@@ -141,26 +144,6 @@ export class PhysicsSimulation {
   }
 
   private sparks: { x: number; y: number }[] = [];
-
-  private computeInitialPowered(part: PartInstance, links: PartLink[]): boolean {
-    if (part.props?.initiallyPowered !== undefined) {
-      return part.props.initiallyPowered;
-    }
-    const hasIncomingWire = links.some((l) => l.type === 'wire' && l.toId === part.id);
-    if (part.type === 'conveyor') {
-      const hasBelt = links.some((l) => l.type === 'belt' && l.toId === part.id);
-      if (hasBelt) return false; // driven by motor state
-      if (hasIncomingWire) return false;
-      return part.props?.selfPowered ?? false;
-    }
-    if (part.type === 'fan' || part.type === 'magnet' || part.type === 'motor') {
-      return !hasIncomingWire;
-    }
-    if (part.type === 'laser' || part.type === 'candle') {
-      return !hasIncomingWire;
-    }
-    return false;
-  }
 
   private createBoardBoundaries(): void {
     const t = FRAME_THICKNESS / PPM;
@@ -835,16 +818,8 @@ export class PhysicsSimulation {
 
       const activeTrigger = wireSignal || ropeSignal;
 
-      if (state.type === 'motor' || state.type === 'fan' || state.type === 'magnet' || state.type === 'laser' || state.type === 'flashlight') {
-        if (incomingWires.length > 0) {
-          const baseOn = state.props?.initiallyPowered ?? false;
-          state.powered = activeTrigger ? !baseOn : baseOn;
-        }
-      }
-
-      if (state.type === 'conveyor' && incomingWires.length) {
-        const baseOn = state.props?.initiallyPowered ?? false;
-        state.powered = activeTrigger ? !baseOn : baseOn;
+      if (wireTogglesPower(state.type) && incomingWires.length) {
+        state.powered = poweredWithSignal(state, activeTrigger);
       }
 
       if (state.type === 'trapdoor') {
@@ -1095,7 +1070,7 @@ export class PhysicsSimulation {
       }
     }
 
-    // 3. Pressure Switches
+    // 3. Trip switches latch until the run resets.
     for (const sw of this.states.values()) {
       if (sw.type !== 'switch') continue;
       let pressed = this.mischief.punched.has(this.punchTargets.get(sw.id)!.handle);

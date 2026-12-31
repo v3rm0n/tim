@@ -94,7 +94,7 @@ export function drawPart(
   }
   const details = !isIcon && pass !== 'cast';
   ctx.save();
-  if (details && state.props?.requiresPower && !state.supplied) ctx.globalAlpha *= 0.62;
+  if (details && (state.awaitingSignal || (state.props?.requiresPower && !state.supplied))) ctx.globalAlpha *= 0.62;
   ctx.translate(state.x, state.y);
 
   switch (state.type) {

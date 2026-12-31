@@ -1,6 +1,7 @@
 import { PartInstance, PartLink, Point, RuntimePartState } from '../types/game';
 import { computeLasers } from './laser';
 import { isSupply } from './partCatalog';
+import { poweredWithSignal } from './wireControl';
 
 export const SHAFT_SPEED = 4.5;
 export const GEAR_TEETH = 16;
@@ -117,7 +118,7 @@ export function resolveDrives(parts: RuntimePartState[], links: PartLink[], dt: 
     const source = supplies.get(load.id);
     const controls = links.filter(l => l.type === 'wire' && l.toId === load.id);
     const signal = controls.some(l => parts.some(p => p.id === l.fromId && p.triggered));
-    const enabled = controls.length ? signal !== !!load.props?.initiallyPowered : (load.props?.initiallyPowered ?? true);
+    const enabled = controls.length ? poweredWithSignal(load, signal) : (load.props?.initiallyPowered ?? true);
     load.powered = load.supplied = false;
     return { source, load, enabled };
   });

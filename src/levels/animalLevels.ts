@@ -20,7 +20,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 52, act: 10, title: 'GONE FISHING', slug: 'gone-fishing', icon: 'fishbowl',
     goalDescription: 'Open the trapdoor and catch the steel ball in the basket. The cat must watch the fish for one second.',
-    hint: 'Set the fishbowl on the step just past the pressure switch to lure the cat across. Wire the pressure switch to the trapdoor and send the steel ball down a left-facing ramp.',
+    hint: 'Set the fishbowl on the step just past the trip switch to lure the cat across. Wire the trip switch to the trapdoor and send the steel ball down a left-facing ramp.',
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 1 },
       { kind: 'triggered', label: 'Trapdoor open', targets: ['gate'] },

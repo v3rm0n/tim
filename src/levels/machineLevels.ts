@@ -134,7 +134,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'FULL CIRCLE',
     slug: 'full-circle',
     goalDescription: 'Ring the bell with the rubber ball.',
-    hint: 'Lift a handle from below. Wire the pressure switch to the fan. Mesh a gear, belt it to the conveyor and bounce the rubber ball back.',
+    hint: 'Lift a handle from below. Wire the trip switch to the fan. Mesh a gear, belt it to the conveyor and bounce the rubber ball back.',
     icon: 'gear',
     parts: [
       part('full-circle-anchor', 'eye_hook', 220, 160),

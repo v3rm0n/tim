@@ -206,7 +206,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'TRAPDOOR RELEASE',
     slug: 'trapdoor-release',
     goalDescription: 'Catch the steel ball in the basket below.',
-    hint: 'Tap the pressure switch, then the trapdoor to connect them. A gentle rightward slope will carry the rubber ball across.',
+    hint: 'Tap the trip switch, then the trapdoor to connect them. A gentle rightward slope will carry the rubber ball across.',
     icon: 'switch',
     parts: [
       part('trapdoor-release-rubber', 'rubber_ball', 220, 200),
@@ -316,7 +316,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'CHAIN REACTION',
     slug: 'chain-reaction',
     goalDescription: 'Catch the rubber ball in the basket on the left.',
-    hint: 'Complete the upper ramp. Wire the pressure switch to the motor, belt it to the conveyor and catch the ball on its way left.',
+    hint: 'Complete the upper ramp. Wire the trip switch to the motor, belt it to the conveyor and catch the ball on its way left.',
     icon: 'conveyor',
     parts: [
       part('chain-reaction-top', 'plank', 220, 220, { width: 180 }, 15),
@@ -353,7 +353,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { kind: 'filled', label: 'Rubber ball', targets: ['magnetic-sort-basket'] },
     ],
     goalDescription: 'Open the trapdoor and catch the rubber ball in the basket.',
-    hint: 'Pull the steel ball to the left, wire the pressure switch to the trapdoor and build a landing ramp.',
+    hint: 'Pull the steel ball to the left, wire the trip switch to the trapdoor and build a landing ramp.',
     icon: 'magnet',
     parts: [
       part('magnetic-sort-steel', 'steel_ball', 540, 140),
@@ -382,7 +382,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'THE GRAND MACHINE',
     slug: 'the-grand-machine',
     goalDescription: 'Ring the bell behind the barrier.',
-    hint: 'Launch the rubber ball onto the high pressure switch and wire it to the laser. Turn the beam up, build a ramp to the bucket and rope it over the pulley to the bell.',
+    hint: 'Launch the rubber ball onto the high trip switch and wire it to the laser. Turn the beam up, build a ramp to the bucket and rope it over the pulley to the bell.',
     icon: 'bell',
     parts: [
       part('the-grand-machine-rubber', 'rubber_ball', 180, 220),

@@ -11,6 +11,24 @@ beforeAll(initRapier);
 const link = (type: PartLink['type'], fromId: string, toId: string): PartLink =>
   ({ id: fromId + toId, type, fromId, toId });
 
+it('keeps a trip switch latched and applies normal and inverted wires', () => {
+  const parts = [
+    part('switch', 'switch', 320, 570), part('ball', 'steel_ball', 320, 280),
+    part('normal', 'laser', 800, 230), part('inverted', 'laser', 990, 330, { initiallyPowered: true }),
+  ];
+  const sim = new PhysicsSimulation(parts, [link('wire', 'switch', 'normal'), link('wire', 'switch', 'inverted')]);
+  try {
+    expect(sim.getStates().slice(2).map(state => state.powered)).toEqual([false, true]);
+    for (let frame = 0; frame < 110; frame++) sim.step();
+    const [trip, , normal, inverted] = sim.getStates();
+    expect(trip.triggered).toBe(true);
+    expect(normal.powered).toBe(true);
+    expect(inverted.powered).toBe(false);
+  } finally {
+    sim.destroy();
+  }
+});
+
 describe('Generator circuits', () => {
   it('keeps the control and power inputs separate even with a preinstalled lead', () => {
     const gen = part('gen', 'generator', 300, 240);

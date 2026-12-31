@@ -102,7 +102,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       { kind: 'filled', label: 'Rubber ball', targets: ['two-of-a-kind-basket'] },
     ],
     goalDescription: 'Open the trapdoor and get the rubber ball into the basket.',
-    hint: 'Wire the pressure switch to the trapdoor. Blow the rubber ball right and give the steel ball a slope to the left.',
+    hint: 'Wire the trip switch to the trapdoor. Blow the rubber ball right and give the steel ball a slope to the left.',
     icon: 'fan',
     parts: [
       part('two-of-a-kind-rubber', 'rubber_ball', 520, 260),

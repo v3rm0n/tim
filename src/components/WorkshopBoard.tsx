@@ -41,6 +41,7 @@ import {
   snapToGrid,
 } from '../engine/geometry';
 import { resolveDrives, unconnectedPowerLoads } from '../engine/drives';
+import { initialPartPower, wireResponse } from '../engine/wireControl';
 import { computeLasers } from '../engine/laser';
 import type { PhysicsSimulation } from '../engine/simulation';
 import { Celebration, createCelebration } from '../renderer/celebration';
@@ -64,6 +65,16 @@ const sandboxTips = new Set<PartType>([
   'windmill', 'gear', 'pulley', 'bucket', 'gerbil', 'scissors', 'balloon', 'seesaw',
   'eye_hook', 'trampoline', 'bellows', 'boxing_glove',
 ]);
+
+const wireNotices = {
+  on: 'Off until signalled.',
+  off: 'The signal switches this device off. Look for red dashes on its wire.',
+  light: 'Unlit until signalled.',
+  relight: 'Starts lit. A new signal relights it.',
+  open: 'Opens when signalled.',
+  ring: 'Rings when signalled.',
+  belt: 'The belt controls this conveyor.',
+};
 
 interface WorkshopBoardProps {
   level?: LevelDefinition;
@@ -645,7 +656,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       if (hit.locked && !isSandbox) {
         const side = hit.type === 'seesaw' ? (pt.x < hit.x ? -1 : 1) : undefined;
         const options = linkOptions(hit, frontFirst, level?.links, side);
-        setSelectedId(options.length > 1 || hit.props?.requiresPower ? hit.id : null);
+        const hasWire = linksRef.current.some(link => link.type === 'wire' && link.toId === hit.id);
+        const showGuidance = hit.props?.requiresPower || PART_CATALOG[hit.type].wireSource || hasWire;
+        setSelectedId(options.length > 1 || showGuidance ? hit.id : null);
         if (options.length === 1) startLink(hit, options[0], pt);
         if (hit.type === 'pulley') {
           const lines = linksRef.current.filter(l => touches(l, hit.id) && !level?.links.some(f => f.id === l.id));
@@ -813,19 +826,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           lasers = sim.getLaserSegments();
         } else {
           renderParts = partsRef.current.map((p) => {
-            const hasIncomingWire = linksRef.current.some(
-              (l) => l.type === 'wire' && l.toId === p.id
-            );
-            const powered =
-              p.props?.initiallyPowered ??
-              (p.type === 'conveyor'
-                ? Boolean(p.props?.selfPowered)
-                : p.type === 'fan' || p.type === 'magnet' || p.type === 'motor' || p.type === 'laser' || p.type === 'candle'
-                  ? !hasIncomingWire
-                  : false);
+          const wired = linksRef.current.some(link => link.type === 'wire' && link.toId === p.id);
+          const beltDriven = linksRef.current.some(link => link.type === 'belt' && link.toId === p.id);
+          const powered = initialPartPower(p, wired, beltDriven);
+          const response = wired ? wireResponse(p, linksRef.current) : undefined;
             return {
               ...p,
               powered,
+            awaitingSignal: response === 'on' || response === 'light',
               triggered: false,
               animProgress: 0,
               spinAngle: 0,
@@ -1030,13 +1038,19 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     editPart(selectedPart.id, p => ({ ...p, locked: !p.locked }));
   }
 
-  const partTip = isSandbox && selectedPart && !isDragging
-    ? selectedPart.locked
-      ? 'This piece is locked in place. You can still connect it or run the machine.'
-      : showLength || sandboxTips.has(selectedPart.type)
-        ? PART_CATALOG[selectedPart.type].description
-        : undefined
-    : undefined;
+  const selectedSpec = selectedPart ? PART_CATALOG[selectedPart.type] : undefined;
+  let partTip: string | undefined;
+  if (selectedPart && selectedSpec && !isDragging) {
+    if (selectedSpec.wireSource) {
+      partTip = selectedSpec.description;
+    } else if (isSandbox && selectedPart.locked) {
+      partTip = 'This piece is locked in place. You can still connect it or run the machine.';
+    } else if (isSandbox && (showLength || sandboxTips.has(selectedPart.type))) {
+      partTip = selectedSpec.description;
+    }
+  }
+  const selectedResponse = selectedPart && !isDragging && links.some(link => link.type === 'wire' && link.toId === selectedPart.id)
+    ? wireResponse(selectedPart, links) : undefined;
 
   const missingPower = useMemo(() => unconnectedPowerLoads(parts, links), [parts, links]);
   let powerNotice: string | undefined;
@@ -1237,6 +1251,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           progress={mode === 'play' ? progress : undefined}
           failure={workshopError ?? runFailure}
           power={powerNotice}
+          wire={selectedResponse ? wireNotices[selectedResponse] : undefined}
           tip={partTip}
           toast={toast}
           connection={draft ? { text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}

@@ -21,6 +21,7 @@ import { drawSockets } from './power';
 import { drawBalloonBurst, drawExit } from './sparks';
 import { getLinkPortPos, hitTestPart, selectionFrame } from '../engine/geometry';
 import { unconnectedPowerLoads } from '../engine/drives';
+import { wireResponse } from '../engine/wireControl';
 import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCatalog';
 import { getPegboardBackdrop } from './boardBackdrop';
 import { Celebration, drawCelebration } from './celebration';
@@ -272,7 +273,7 @@ function drawLinks(
     } else {
       wired.add(a.id);
       wired.add(b.id);
-      surface = drawCable(ctx, link.type, a, b, timeSec);
+      surface = drawCable(ctx, link.type, a, b, timeSec, link.type === 'wire' && wireResponse(b, links) === 'off');
       cables.push(surface.draw);
       if (link.type === 'wire') {
         // Several sources can share an input. An idle wire must never
@@ -657,7 +658,10 @@ function drawLinkDraftOverlay(
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   ctx.setLineDash([6, 8]);
-  ctx.strokeStyle = draft.type === 'belt' ? '#3d3c3a' : draft.type === 'rope' ? '#aa8454' : accent;
+  const wireTarget = PART_CATALOG[fromPart.type].wireSource ? hover : fromPart;
+  const switchesOff = draft.type === 'wire' && wireTarget && wireResponse(wireTarget, links) === 'off';
+  ctx.strokeStyle = draft.type === 'belt' ? '#3d3c3a' : draft.type === 'rope' ? '#aa8454'
+    : switchesOff ? interfaceColors.danger : accent;
   ctx.stroke(path);
   ctx.setLineDash([]);
   for (const [i, id] of draft.viaIds.entries()) {

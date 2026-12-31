@@ -46,11 +46,11 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 43, act: 8, title: 'CROSS FIRE', slug: 'cross-fire', icon: 'fuse',
-    goalDescription: 'Free the bucket and activate the pressure switch.',
-    hint: 'Flip the fuse so the red end sits on the right, by the flame. Meet the rope as it swings through the middle. Angle the plank to guide the falling bucket onto the pressure switch.',
+    goalDescription: 'Free the bucket and activate the trip switch.',
+    hint: 'Flip the fuse so the red end sits on the right, by the flame. Meet the rope as it swings through the middle. Angle the plank to guide the falling bucket onto the trip switch.',
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
-      { kind: 'triggered', label: 'Pressure switch', targets: ['button'] },
+      { kind: 'triggered', label: 'Trip switch', targets: ['button'] },
     ],
     parts: [
       part('wax', 'candle', 840, 260),

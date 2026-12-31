@@ -5,7 +5,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 36, act: 7, title: 'THIRD TIME UP', slug: 'third-time-up', icon: 'trampoline',
     goalDescription: 'Free the bucket and catch the rubber ball in the basket.',
-    hint: 'Give the steel ball room for three bounces on a level trampoline. Wire the pressure switch below the bucket to the trapdoor and slope a plank down to the right.',
+    hint: 'Give the steel ball room for three bounces on a level trampoline. Wire the trip switch below the bucket to the trapdoor and slope a plank down to the right.',
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
       { kind: 'filled', label: 'Basket', targets: ['goal'] },

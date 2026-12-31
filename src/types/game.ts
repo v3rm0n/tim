@@ -173,6 +173,7 @@ export interface RuntimePartState {
   props?: PartProps;
   /** Dynamic visuals */
   supplied?: boolean;
+  awaitingSignal?: boolean;
   /** One of the lines attached to this part has been cut. */
   released?: boolean;
   /** A mouse inside a hole no longer collides, blocks light or attracts cats. */
