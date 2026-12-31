@@ -1,0 +1,110 @@
+import { LevelDefinition } from '../types/game';
+import { loose, part } from './builders';
+
+export const GRAVITY_LEVELS: LevelDefinition[] = [
+  {
+    id: 31, act: 6, title: 'LIGHT TOUCH', subtitle: 'Balloon lift', icon: 'seesaw',
+    goalDescription: 'Lift one end of the seesaw and roll terracotta into the basket.',
+    hint: 'Put a balloon over the left end. Choose Rope and tap that end of the beam. Bridge the gap with a gentle slope.',
+    parts: [
+      part('beam', 'seesaw', 460, 300),
+      part('red', 'rubber_ball', 460, 254),
+      part('catch', 'basket', 960, 600, { acceptBall: 'rubber_ball' }),
+    ],
+    links: [],
+    inventory: [{ type: 'balloon', count: 1 }, { type: 'plank', count: 1, props: { width: 220 } }],
+    solutionParts: [
+      loose('lift', 'balloon', 360, 160),
+      loose('ramp', 'plank', 740, 440, { width: 220 }, 15),
+    ],
+    solutionLinks: [{ id: 'liftCord', type: 'rope', fromId: 'lift', toId: 'beam', toSide: -1 }],
+  },
+  {
+    id: 32, act: 6, title: 'WAKE-UP CALL', subtitle: 'Pendulum drive', icon: 'eye_hook',
+    goalDescription: 'Swing steel into the gerbil wheel and send terracotta to the bell.',
+    hint: 'Put the eye hook above the gap and tie it to steel. The steel ball needs to graze the wheel. Belt the wheel to the conveyor.',
+    parts: [
+      part('weight', 'steel_ball', 140, 280),
+      part('runner', 'gerbil', 600, 360),
+      part('conveyor', 'conveyor', 720, 220, { width: 260 }),
+      part('red', 'rubber_ball', 640, 160),
+      part('goal', 'bell', 1020, 300, { acceptBall: 'rubber_ball' }),
+    ],
+    links: [],
+    inventory: [{ type: 'eye_hook', count: 1 }],
+    solutionParts: [loose('hook', 'eye_hook', 380, 140)],
+    solutionLinks: [
+      { id: 'swing', type: 'rope', fromId: 'hook', toId: 'weight' },
+      { id: 'drive', type: 'belt', fromId: 'runner', toId: 'conveyor' },
+    ],
+  },
+  {
+    id: 33, act: 6, title: 'FREIGHT LIFT', subtitle: 'Multiple pulleys', icon: 'pulley',
+    goalDescription: 'Use the falling bucket to hoist terracotta up to the high bell.',
+    hint: 'Place a pulley above each load. Tap the bucket, both pulleys from left to right, then the ball. Keep the two outside runs vertical.',
+    parts: [
+      part('pail', 'bucket', 220, 220),
+      part('red', 'rubber_ball', 1020, 540),
+      part('tower', 'plank', 640, 380, { width: 500 }, 90),
+      part('goal', 'bell', 1060, 200, { acceptBall: 'rubber_ball' }),
+    ],
+    links: [],
+    inventory: [{ type: 'pulley', count: 2 }],
+    solutionParts: [loose('near', 'pulley', 240, 100), loose('far', 'pulley', 1000, 100)],
+    solutionLinks: [{ id: 'hoist', type: 'rope', fromId: 'pail', toId: 'red', viaIds: ['near', 'far'] }],
+  },
+  {
+    id: 34, act: 6, title: 'POINT TAKEN', subtitle: 'Handles & tips', icon: 'scissors',
+    goalDescription: 'Free the balloon, pop it on the upper tips and use the signal to drop steel into the basket.',
+    hint: 'Drop terracotta onto a lower red handle. Wire the balloon to the gate. Slope a plank down to the right.',
+    parts: [
+      part('hook', 'eye_hook', 340, 580),
+      part('float', 'balloon', 340, 300),
+      part('tips', 'scissors', 292, 100),
+      part('cut', 'scissors', 320, 460),
+      part('weight', 'steel_ball', 780, 160),
+      part('gate', 'trapdoor', 780, 220),
+      part('catch', 'basket', 1060, 600, { acceptBall: 'steel_ball' }),
+    ],
+    links: [{ id: 'stay', type: 'rope', fromId: 'hook', toId: 'float' }],
+    inventory: [{ type: 'rubber_ball', count: 1 }, { type: 'plank', count: 1, props: { width: 200 } }],
+    solutionParts: [
+      loose('push', 'rubber_ball', 280, 340),
+      loose('ramp', 'plank', 820, 400, { width: 200 }, 15),
+    ],
+    solutionLinks: [{ id: 'signal', type: 'wire', fromId: 'float', toId: 'gate' }],
+  },
+  {
+    id: 35, act: 6, title: 'UNDER TENSION', subtitle: 'Ropes & Gravity finale', icon: 'bucket',
+    goalDescription: 'Release the beam, wake the gerbil and pop the far balloon to deliver steel.',
+    hint: 'Route the bucket over both pulleys to lift the left end. Push the scissors from below to free the right. Belt the wheel to the gear and guide steel right.',
+    parts: [
+      part('pail', 'bucket', 120, 400),
+      part('near', 'pulley', 144, 140),
+      part('far', 'pulley', 348, 140),
+      part('beam', 'seesaw', 460, 360),
+      part('red', 'rubber_ball', 460, 314),
+      part('hook', 'eye_hook', 548, 160),
+      part('cut', 'scissors', 540, 220),
+      part('runner', 'gerbil', 680, 520),
+      part('gear', 'gear', 860, 140),
+      part('float', 'balloon', 860, 400),
+      part('weight', 'steel_ball', 1000, 160),
+      part('gate', 'trapdoor', 1000, 220),
+      part('catch', 'basket', 1180, 600, { acceptBall: 'steel_ball' }),
+    ],
+    links: [
+      { id: 'stay', type: 'rope', fromId: 'hook', toId: 'beam', toSide: 1 },
+      { id: 'signal', type: 'wire', fromId: 'float', toId: 'gate' },
+    ],
+    inventory: [{ type: 'balloon', count: 1 }, { type: 'plank', count: 1, props: { width: 160 } }],
+    solutionParts: [
+      loose('push', 'balloon', 500, 280),
+      loose('ramp', 'plank', 1020, 420, { width: 160 }, 15),
+    ],
+    solutionLinks: [
+      { id: 'lift', type: 'rope', fromId: 'pail', toId: 'beam', toSide: -1, viaIds: ['near', 'far'] },
+      { id: 'drive', type: 'belt', fromId: 'runner', toId: 'gear' },
+    ],
+  },
+];

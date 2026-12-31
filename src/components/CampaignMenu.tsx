@@ -1,0 +1,184 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Bell, Play, Wrench } from 'lucide-react';
+import { LevelDefinition } from '../types/game';
+import { paintCampaignBackdrop } from '../renderer/campaignBackdrop';
+import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
+import workshopMark from '../../assets/icon.svg';
+import { AudioControls } from './AudioControls';
+import { PartThumbnail } from './PartThumbnail';
+import './CampaignMenu.css';
+
+interface CampaignMenuProps {
+  levels: LevelDefinition[];
+  completedIds: Set<number>;
+  returnToId?: number;
+  onSelectLevel: (levelId: number) => void;
+  onOpenSandbox: () => void;
+}
+
+const ACTS: { act: LevelDefinition['act']; heading: string }[] = [
+  { act: 1, heading: 'Gravity & Motion' },
+  { act: 2, heading: 'Power & Forces' },
+  { act: 3, heading: 'Triggers & Precision' },
+  { act: 4, heading: 'Workshop Machines' },
+  { act: 5, heading: 'Master Inventor' },
+  { act: 6, heading: 'Ropes & Gravity' },
+  { act: 7, heading: 'Mechanical Mischief' },
+  { act: 8, heading: 'Power & Timing' },
+  { act: 9, heading: 'Sparks & Smoke' },
+  { act: 10, heading: 'Animal Antics' },
+  { act: 11, heading: 'Clockwork Chaos' },
+  { act: 'bonus', heading: 'Optional Challenges' },
+];
+
+const PAGES = Array.from({ length: Math.ceil(ACTS.length / 3) }, (_, i) => ACTS.slice(i * 3, i * 3 + 3));
+const padded = (n: number) => String(n).padStart(2, '0');
+
+function MenuBackdrop() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const canvas = ref.current!;
+    const paint = () => paintCampaignBackdrop(canvas);
+    const observer = new ResizeObserver(paint);
+    observer.observe(canvas);
+    const unsubscribe = subscribeSpriteLoad(paint);
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
+  }, []);
+  return <canvas ref={ref} aria-hidden="true" />;
+}
+
+export function CampaignMenu({ levels, completedIds, returnToId, onSelectLevel, onOpenSandbox }: CampaignMenuProps) {
+  const campaign = levels.filter(l => typeof l.act === 'number');
+  const solved = (group: LevelDefinition[]) => group.filter(l => completedIds.has(l.id)).length;
+  const nextLevel = levels.find(l => !completedIds.has(l.id));
+  const start = levels.find(l => l.id === returnToId) ?? nextLevel ?? levels[0];
+  const initialPage = PAGES.findIndex(page => page.some(group => group.act === start.act));
+  const [page, setPage] = useState(initialPage);
+  const picker = useRef<HTMLDivElement>(null);
+  const requestedPage = useRef({ index: initialPage, top: 0 });
+
+  function jumpTo(index: number, restoreAct?: LevelDefinition['act']) {
+    const list = picker.current!;
+    const group = list.children[index] as HTMLElement;
+    const target = restoreAct && group.offsetHeight > list.clientHeight
+      ? group.querySelector<HTMLElement>(`[data-act="${restoreAct}"]`)!
+      : group;
+    const top = target.offsetTop - Math.max(0, (list.clientHeight - target.offsetHeight) / 2);
+    // Both final ranges can fit at the same scroll offset on a tall phone.
+    requestedPage.current = { index, top: Math.max(0, Math.min(top, list.scrollHeight - list.clientHeight)) };
+    setPage(index);
+    list.scrollTo({ top, behavior: restoreAct ? 'instant' : 'auto' });
+  }
+
+  // The display order and persistent save IDs differ, particularly in the last act.
+  useLayoutEffect(() => jumpTo(initialPage, start.act), [initialPage, start.act]);
+
+  return (
+    <div className="game-shell menu-shell">
+      <div className="game-frame menu-frame">
+        <MenuBackdrop />
+        <div className="menu-content">
+          <header className="menu-header">
+            <div className="workshop-title">
+              <img src={workshopMark} alt="" />
+              <div>
+                <h1>The Indirect Method</h1>
+                <p>Workshop Puzzles</p>
+              </div>
+            </div>
+            <nav className="level-ranges frosted-pill" aria-label="Puzzle ranges">
+              {PAGES.map((groups, i) => {
+                const inRange = levels.filter(l => groups.some(group => group.act === l.act));
+                const first = levels.indexOf(inRange[0]) + 1;
+                return (
+                  <button
+                    key={first}
+                    aria-current={page === i ? 'page' : undefined}
+                    onClick={() => jumpTo(i)}
+                  >
+                    {padded(first)}–{padded(first + inRange.length - 1)}
+                  </button>
+                );
+              })}
+              <span className="campaign-progress" title={`${solved(campaign)} of ${campaign.length} campaign puzzles solved`}>
+                <Bell aria-hidden="true" /> {solved(campaign)} / {campaign.length}
+              </span>
+            </nav>
+            <div className="menu-tools">
+              <button onClick={onOpenSandbox} className="frosted-pill sandbox-open" aria-label="Sandbox Mode">
+                <Wrench aria-hidden="true" />
+                <span>Sandbox<span className="sandbox-suffix"> Mode</span></span>
+              </button>
+              <AudioControls menu />
+            </div>
+          </header>
+
+          <div
+            className="campaign-scroll"
+            ref={picker}
+            onScroll={event => {
+              const list = event.currentTarget;
+              if (Math.abs(list.scrollTop - requestedPage.current.top) <= 1) {
+                setPage(requestedPage.current.index);
+                return;
+              }
+              if (list.scrollTop + list.clientHeight >= list.scrollHeight - 1) {
+                setPage(PAGES.length - 1);
+                return;
+              }
+              const middle = list.scrollTop + list.clientHeight / 2;
+              const index = Array.from(list.children).findIndex(p => (p as HTMLElement).offsetTop > middle);
+              setPage(index < 0 ? PAGES.length - 1 : Math.max(0, index - 1));
+            }}
+          >
+            {PAGES.map(groups => (
+              <div key={groups[0].act} className="level-groups">
+                {groups.map(({ act, heading }) => {
+                  const extra = act === 'bonus';
+                  const actLevels = levels.filter(l => l.act === act);
+                  return (
+                    <section key={act} className="level-group frosted-pill" data-act={act}>
+                      <h2>
+                        {extra ? heading : `Act ${padded(act)} · ${heading}`}
+                        {extra && <span> · {solved(actLevels)} / {actLevels.length} solved</span>}
+                      </h2>
+                      <div className="level-tiles">
+                        {actLevels.map(lvl => {
+                          const done = completedIds.has(lvl.id);
+                          const isCurrent = lvl === nextLevel;
+                          const num = padded(levels.indexOf(lvl) + 1);
+                          const label = `${num} · ${lvl.title}`;
+                          return (
+                            <button
+                              key={lvl.id}
+                              onClick={() => onSelectLevel(lvl.id)}
+                              aria-label={`${label}${done ? ', completed' : ''}`}
+                              title={`${label} — ${lvl.goalDescription}`}
+                              aria-current={isCurrent ? 'step' : undefined}
+                            >
+                              {done && (
+                                <span className="level-complete" title="Completed">
+                                  <Bell aria-hidden="true" size="62%" fill="currentColor" />
+                                </span>
+                              )}
+                              {isCurrent && <Play aria-hidden="true" className="level-next" fill="currentColor" />}
+                              <span className="level-icon"><PartThumbnail type={lvl.icon} load={lvl.iconLoad} size={100} levelIcon /></span>
+                              <span className="level-number">{num}<span> · {lvl.title}</span></span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

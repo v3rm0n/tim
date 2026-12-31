@@ -1,0 +1,106 @@
+import { LevelDefinition } from '../types/game';
+import { loose, part } from './builders';
+
+export const MISCHIEF_LEVELS: LevelDefinition[] = [
+  {
+    id: 36, act: 7, title: 'THIRD TIME UP', subtitle: 'Growing rebounds', icon: 'trampoline',
+    goalDescription: 'Bounce steel high enough to cut the rope, then catch terracotta.',
+    hint: 'Put a level trampoline below steel. Give it room to land three times. Add a gentle slope beneath the suspended ball.',
+    parts: [
+      part('weight', 'steel_ball', 340, 420),
+      part('shears', 'scissors', 380, 180),
+      part('anchor', 'eye_hook', 400, 80),
+      part('red', 'rubber_ball', 400, 320),
+      part('goal', 'basket', 700, 600, { acceptBall: 'rubber_ball' }),
+    ],
+    links: [{ id: 'release', type: 'rope', fromId: 'anchor', toId: 'red' }],
+    inventory: [{ type: 'trampoline', count: 1 }, { type: 'plank', count: 1, props: { width: 240 } }],
+    solutionParts: [
+      loose('mat', 'trampoline', 340, 560),
+      loose('ramp', 'plank', 500, 480, { width: 240 }, 15),
+    ],
+  },
+  {
+    id: 37, act: 7, title: 'SECOND WIND', subtitle: 'Bellows & deflection', icon: 'bellows',
+    goalDescription: 'Puff terracotta off the shelf and bounce it up to the high bell.',
+    hint: 'Aim the bellows along the shelf. Float a balloon up into the gold handle. Tilt the trampoline slightly back toward the shelf.',
+    parts: [
+      part('red', 'rubber_ball', 460, 360),
+      part('shelf', 'plank', 500, 390, { width: 180 }),
+      part('goal', 'bell', 980, 160, { acceptBall: 'rubber_ball' }),
+    ],
+    links: [],
+    inventory: [{ type: 'bellows', count: 1 }, { type: 'balloon', count: 1 }, { type: 'trampoline', count: 1 }],
+    solutionParts: [
+      loose('pump', 'bellows', 340, 360),
+      loose('lift', 'balloon', 280, 540),
+      loose('mat', 'trampoline', 820, 500, undefined, -15),
+    ],
+  },
+  {
+    id: 38, act: 7, title: 'RIGHT HOOK', subtitle: 'Punch a pendulum', icon: 'boxing_glove',
+    goalDescription: 'Swing terracotta over the divider to ring the bell. The falling bucket can throw the punch.',
+    hint: 'Tie terracotta to an eye hook high above it. Put the gold button beneath the bucket and aim the glove at the hanging ball.',
+    parts: [
+      part('pail', 'bucket', 500, 160),
+      part('red', 'rubber_ball', 680, 420),
+      part('divider', 'plank', 860, 540, { width: 240 }, 90),
+      part('goal', 'bell', 920, 200, { acceptBall: 'rubber_ball' }),
+    ],
+    links: [],
+    inventory: [{ type: 'boxing_glove', count: 1 }, { type: 'eye_hook', count: 1 }],
+    solutionParts: [loose('punch', 'boxing_glove', 560, 420), loose('hook', 'eye_hook', 680, 180)],
+    solutionLinks: [{ id: 'swing', type: 'rope', fromId: 'hook', toId: 'red' }],
+  },
+  {
+    id: 39, act: 7, title: 'SPECIAL DELIVERY', subtitle: 'Impact drive', icon: 'domino',
+    goalDescription: 'Send a domino into the wheel and bounce terracotta back over the conveyor.',
+    hint: 'Drop steel on the rear button. Support the domino in front of the fist. Belt the wheel to the conveyor and tilt the mat left.',
+    parts: [
+      part('weight', 'steel_ball', 160, 140),
+      part('tile', 'domino', 340, 260),
+      part('runner', 'gerbil', 560, 260),
+      part('conveyor', 'conveyor', 760, 340, { width: 240 }),
+      part('red', 'rubber_ball', 700, 300),
+      part('goal', 'bell', 740, 240, { acceptBall: 'rubber_ball' }),
+    ],
+    links: [],
+    inventory: [{ type: 'boxing_glove', count: 1 }, { type: 'plank', count: 1, props: { width: 160 } }, { type: 'trampoline', count: 1 }],
+    solutionParts: [
+      loose('punch', 'boxing_glove', 220, 260),
+      loose('shelf', 'plank', 400, 300, { width: 160 }),
+      loose('mat', 'trampoline', 1060, 520, undefined, -30),
+    ],
+    solutionLinks: [{ id: 'belt', type: 'belt', fromId: 'runner', toId: 'conveyor' }],
+  },
+  {
+    id: 40, act: 7, title: 'ONE-TWO PUNCH', subtitle: 'Mechanical Mischief finale', icon: 'gerbil',
+    goalDescription: 'Start a chain of bounces, air and punches to carry steel left into the basket.',
+    hint: 'Bounce the left ball into the bellows from below. Blow rubber onto the glove button. Belt the wheel to the upper gear and bridge the gap.',
+    parts: [
+      part('starter', 'steel_ball', 180, 420),
+      part('red', 'rubber_ball', 380, 200),
+      part('shelf', 'plank', 420, 230, { width: 160 }),
+      part('wall', 'plank', 420, 490, { width: 400 }, 90),
+      part('runner', 'gerbil', 840, 260),
+      part('in', 'gear', 1020, 160),
+      part('out', 'gear', 1020, 400),
+      part('conveyor', 'conveyor', 920, 500, { width: 240 }),
+      part('cargo', 'steel_ball', 880, 440),
+      part('catch', 'basket', 620, 600, { acceptBall: 'steel_ball' }),
+    ],
+    links: [{ id: 'fixed', type: 'belt', fromId: 'out', toId: 'conveyor' }],
+    inventory: [
+      { type: 'trampoline', count: 1 }, { type: 'bellows', count: 1 },
+      { type: 'boxing_glove', count: 1 }, { type: 'gear', count: 2 },
+    ],
+    solutionParts: [
+      loose('mat', 'trampoline', 180, 560),
+      loose('pump', 'bellows', 240, 200),
+      loose('punch', 'boxing_glove', 660, 260),
+      loose('upper', 'gear', 1020, 240),
+      loose('lower', 'gear', 1020, 320),
+    ],
+    solutionLinks: [{ id: 'drive', type: 'belt', fromId: 'runner', toId: 'in' }],
+  },
+];

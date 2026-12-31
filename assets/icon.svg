@@ -1,4 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#dc2626"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#ffffff">T</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="enamel" x2=".7" y2="1">
+      <stop stop-color="#50898a"/><stop offset="1" stop-color="#215055"/>
+    </linearGradient>
+    <radialGradient id="ball" cx=".28" cy=".2" r=".82">
+      <stop stop-color="#ffd1a3"/><stop offset=".45" stop-color="#f0835e"/><stop offset="1" stop-color="#c05135"/>
+    </radialGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="url(#enamel)" stroke="#25484a" stroke-width="2"/>
+  <rect x="3" y="3" width="58" height="58" rx="12" stroke="#fff4cc" stroke-opacity=".33"/>
+  <path d="M12 27l28 8M52 40L20 50" stroke="#143d40" stroke-width="5" stroke-linecap="round"/>
+  <path d="M12 25l28 8M52 38L20 48" stroke="#ffedc8" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="23" cy="17" r="8" fill="url(#ball)"/>
 </svg>

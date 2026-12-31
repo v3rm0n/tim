@@ -1,0 +1,242 @@
+/* Compact screens keep the entire physics surface clear of controls. */
+@media (max-width: 1100px), (max-height: 560px) {
+  #root { height: 100dvh; }
+  .game-shell {
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .game-frame { width: 100%; height: 100%; aspect-ratio: auto; box-shadow: none; }
+
+  .workshop {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) 64px;
+    grid-template-rows: minmax(0, 1fr) 52px;
+    grid-template-areas: "controls field tray" "controls status tray";
+    gap: 5px 8px;
+    overflow: visible;
+  }
+  .workshop.sandbox { grid-template-columns: 50px minmax(0, 1fr) 160px; }
+  .playfield {
+    grid-area: field;
+    container-type: size;
+    display: grid;
+    place-items: center;
+  }
+  .playfield > canvas {
+    width: min(100cqw, 100cqh * 16 / 9);
+    aspect-ratio: 16 / 9;
+    height: auto;
+    border-radius: 8px;
+    box-shadow: 0 6px 15px #52371530;
+  }
+  .utility-panel, .transport-panel, .parts-tray, .board-message, .part-actions {
+    position: static;
+    transform: none;
+    scale: none;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 13px;
+  }
+  .board-controls, .utility-panel, .transport-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
+  }
+  .board-controls { grid-area: controls; gap: 10px; }
+  .utility-panel, .transport-panel { padding: 4px; }
+  .board-controls button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 !important;
+    min-height: min(44px, (100cqh - 46px) / 9);
+    width: 100% !important;
+  }
+  .sandbox .board-controls button { min-height: min(44px, (100cqh - 46px) / 10); }
+  .board-controls button, .workshop:not(.sandbox) .utility-panel button { border-radius: 9px; height: auto; }
+  .utility-panel button svg { width: 19px; height: 19px; }
+  .utility-panel > div, .utility-panel span, .level-caption { display: none; }
+  .transport-buttons { width: 100%; }
+  .transport-buttons button:disabled, .transport-buttons .speed-button svg { display: none; }
+  .transport-buttons button svg { width: 23px; height: 23px; }
+  .transport-buttons .speed-button span { display: inline; }
+  .transport-buttons button span { font-size: 15px; }
+  .parts-tray {
+    grid-area: tray;
+    align-self: center;
+    max-height: 100%;
+    gap: 5px;
+    padding: 5px;
+  }
+  .level-tray { width: 100%; align-items: center; }
+  .level-tray .tray-item { width: 52px; height: 59px; --thumbnail-size: 48px; }
+  .level-tray:has(.tray-item:nth-child(5)) .tray-item {
+    height: min(59px, (100cqh - 32px) / 5);
+    --thumbnail-size: min(48px, (100cqh - 62px) / 5);
+  }
+  .level-tray .tray-item > span { min-width: 20px !important; height: 20px !important; font-size: 11px !important; }
+  .parts-tray .tray-item { border-radius: 9px; }
+  .sandbox-tray { width: 100%; flex-direction: row; }
+  .tray-lock { display: none; }
+  .part-actions .mobile-lock, .part-actions:has(.mobile-lock:only-child) { display: flex; }
+  .tray-categories {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 0 4px 0 0;
+    border-bottom: none;
+    border-right: 1px solid var(--border-soft);
+    align-content: center;
+  }
+  .tray-categories button { width: 33px; height: clamp(32px, 12dvh, 42px); border-radius: 8px; }
+  .tray-categories svg { width: 18px; height: 18px; }
+  .tray-grid { align-content: center; flex: 1; min-width: 0; gap: 4px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (aspect-ratio > 5/4) {
+    .workshop { container-type: size; }
+    /* Fit the tallest category between the frame and the edit controls. */
+    .tray-grid { --rows: 5; --below-tray: 0px; }
+    .tray-grid:has(:nth-child(11)) { --rows: 6; }
+    .sandbox-tray .tray-grid .tray-item {
+      --row-height: min(65px, (100cqh - var(--below-tray) - 8px) / var(--rows) - 4px);
+      height: var(--row-height);
+      --thumbnail-size: min(44px, var(--row-height) - 12px);
+    }
+  }
+  .tray-label { display: block; font-size: 9px; font-weight: 600; color: var(--ink-muted); }
+  .board-message, .part-actions, .touch-tip, .mobile-caption {
+    grid-area: status;
+    align-self: center;
+    justify-self: center;
+  }
+  .board-message {
+    padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.25;
+    gap: 6px;
+  }
+  .part-actions { padding: 3px 5px; }
+  .part-actions button { min-width: 35px; min-height: 36px; }
+  .part-actions.with-length { width: min(100%, 465px); flex-wrap: nowrap; }
+  .part-actions > button { flex-shrink: 0; }
+  .part-actions.with-length .part-length { flex: 1; }
+  .part-length { border: none; padding: 0 0 0 6px; border-left: 1px solid var(--border-soft); }
+  .touch-tip, .mobile-caption, .rotate-note {
+    font-size: 12px;
+    font-weight: 600;
+    color: #615340;
+    text-align: center;
+  }
+  .mobile-caption, .sandbox .touch-tip { display: block; }
+  .mobile-caption { color: var(--teal-dark); letter-spacing: .04em; }
+  .workshop:has(.part-actions) .board-message,
+  .board-message ~ .mobile-caption, .part-actions ~ .mobile-caption,
+  .board-message ~ .touch-tip { display: none; }
+  .sandbox-examples {
+    left: 50%;
+    bottom: 50%;
+    transform: translate(-50%,50%);
+    padding: 9px;
+    border-radius: 12px;
+  }
+  .sandbox-examples h2 { font-size: 11px; margin: 0 0 6px; }
+  .sandbox-examples > div { gap: 4px; }
+  .sandbox-examples button { font-size: 10px; width: min(8.2cqw,96px); padding: 6px 0; --thumbnail-size: 34px; }
+  @container (max-width: 740px) {
+    .sandbox-examples > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .sandbox-examples button { width: min(21cqw, 111px); padding: 2px 0; --thumbnail-size: min(7cqw, 32px); }
+    .sandbox-examples button:last-child { grid-column: span 2; width: auto; }
+  }
+  @container (max-width: 370px) {
+    .sandbox-examples { padding: 5px 6px; }
+    .sandbox-examples h2 { margin-bottom: 4px; }
+    .sandbox-examples > div { gap: 2px; }
+    .sandbox-examples button { font-size: 9px; line-height: 1.05; --thumbnail-size: 6.6cqw; }
+  }
+  .victory { padding-top: 0; }
+
+}
+
+@media (max-width: 1100px) and (max-aspect-ratio: 5/4) {
+  .workshop-shell { overflow-y: auto; align-items: flex-start; }
+  .workshop, .workshop.sandbox {
+    width: min(100%, 850px);
+    height: auto;
+    min-height: 100%;
+    align-content: center;
+    grid-template-areas: "controls" "caption" "message" "field" "actions" "tray" "rotate";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(56px, auto) auto 48px auto auto;
+    row-gap: clamp(5px, 1.4dvh, 15px);
+  }
+  .workshop.sandbox {
+    grid-template-areas: "controls" "message" "field" "actions" "tray" "rotate";
+    grid-template-rows: auto minmax(68px, auto) auto 88px auto auto;
+  }
+  .board-controls, .utility-panel, .transport-buttons { flex-direction: row; }
+  .board-controls { justify-content: space-between; gap: 5px; }
+  .utility-panel, .transport-panel { padding: 3px; }
+  .board-controls button, .sandbox .board-controls button { min-width: min(46px, (100cqw - 54px) / 10); min-height: 40px; }
+  .board-controls .transport-buttons .speed-button { min-width: 41px; }
+  .transport-buttons button span { font-size: 13px; }
+  .playfield { aspect-ratio: 16 / 9; }
+  .board-message { grid-area: message; padding: 9px 13px; font-size: 13px; }
+  .mobile-caption, .board-message ~ .mobile-caption, .part-actions ~ .mobile-caption {
+    display: block;
+    grid-area: caption;
+    font-size: 15px;
+  }
+  .workshop:has(.part-actions) .board-message { display: flex; }
+  .touch-tip, .board-message ~ .touch-tip, .part-actions { grid-area: actions; }
+  .touch-tip, .board-message ~ .touch-tip { display: block; }
+  .part-actions button { min-width: 41px; min-height: 38px; }
+  .part-actions.with-length { width: min(100%, 315px); flex-wrap: wrap; }
+  .part-actions.with-length .part-length { border: none; padding: 0 5px; flex-basis: 100%; }
+  .parts-tray { justify-self: center; flex-direction: row; padding: 7px; }
+  .level-tray { width: auto; gap: 9px; }
+  .level-tray .tray-item { width: min(68px, (100vw - 62px) / 4); height: 66px; --thumbnail-size: 60px; }
+  .level-tray:has(.tray-item:nth-child(5)) { gap: 5px; }
+  .level-tray:has(.tray-item:nth-child(5)) .tray-item {
+    width: min(68px, (100vw - 56px) / 5);
+    height: 66px;
+    --thumbnail-size: min(60px, (100vw - 76px) / 5);
+  }
+  .sandbox-tray { flex-direction: column; width: min(100%, 510px); }
+  .tray-categories {
+    grid-template-columns: repeat(5, 1fr);
+    padding: 0 0 4px;
+    border: 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .tray-categories button { width: auto; height: 36px !important; }
+  .tray-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); flex: auto; }
+  .sandbox-tray .tray-item, .tray-grid:has(:nth-child(11)) .tray-item { height: 59px; --thumbnail-size: 44px; }
+  .tray-label { font-size: 10px; }
+  .rotate-note {
+    grid-area: rotate;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: var(--teal-dark);
+  }
+  .rotate-note svg { rotate: 65deg; }
+  .victory { position: fixed; }
+}
+
+@media (max-width: 710px) and (aspect-ratio > 5/4) {
+  .part-actions.with-length .part-length label,
+  .part-actions.with-length .piece-lock svg { display: none; }
+  .part-actions.with-length button { min-width: 30px; }
+  .workshop.sandbox { grid-template-columns: 46px minmax(0, 1fr) 150px; }
+  .sandbox-tray .tray-item span { font-size: 8px !important; }
+  .board-message { font-size: 11px; }
+}
+@media (max-width: 610px) and (aspect-ratio > 5/4) {
+  .part-actions.with-length { grid-column: 2 / -1; width: min(100%, 412px); }
+  .sandbox-tray { grid-row: 1; }
+  .tray-grid { --below-tray: 57px; }
+}
+@media (max-height: 560px) and (aspect-ratio > 5/4) {
+  .board-controls { gap: 5px; }
+}

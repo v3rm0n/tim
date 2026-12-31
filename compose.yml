@@ -1,0 +1,36 @@
+name: tim
+services:
+  funnel:
+    image: tailscale/tailscale:stable@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: tim
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_AUTH_ONCE: "true"
+      TS_USERSPACE: "true"
+      TS_ACCEPT_DNS: "false"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - state:/var/lib/tailscale
+      - ./deploy/tailscale:/config:ro
+  game:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    network_mode: service:funnel
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /data:uid=10001,gid=10001,mode=0700,size=4m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 10s
+      timeout: 4s
+volumes:
+  state:
+    external: true
+    name: tim_state

@@ -1,0 +1,208 @@
+import { PartInstance, PartLink, PartType } from '../types/game';
+
+interface SandboxExample {
+  name: string;
+  icon: PartType;
+  tip: string;
+  parts: PartInstance[];
+  links: PartLink[];
+}
+
+function piece(id: string, type: PartType, x: number, y: number, degrees = 0, width?: number): PartInstance {
+  return { id, type, x, y, angle: degrees * Math.PI / 180, locked: false, flipped: false, props: width ? { width } : undefined };
+}
+
+export const SANDBOX_EXAMPLES: SandboxExample[] = [
+  {
+    name: 'Wind power',
+    icon: 'windmill',
+    tip: 'Run the machine, then try moving the fan or flipping the windmill.',
+    parts: [
+      piece('fan', 'fan', 160, 240),
+      piece('mill', 'windmill', 380, 220),
+      piece('belt', 'conveyor', 500, 420, 0, 280),
+      piece('ball', 'steel_ball', 460, 300),
+      piece('goal', 'basket', 800, 580),
+    ],
+    links: [{ id: 'drive', type: 'belt', fromId: 'mill', toId: 'belt' }],
+  },
+  {
+    name: 'Reverse gears',
+    icon: 'gear',
+    tip: 'The second gear turns the other way. Try sliding it away from the first.',
+    parts: [
+      piece('motor', 'motor', 300, 240),
+      piece('input', 'gear', 520, 240),
+      piece('output', 'gear', 600, 240),
+      piece('belt', 'conveyor', 680, 420, 0, 280),
+      piece('ball', 'steel_ball', 620, 340),
+      piece('goal', 'basket', 380, 580),
+    ],
+    links: [
+      { id: 'drive', type: 'belt', fromId: 'motor', toId: 'input' },
+      { id: 'return', type: 'belt', fromId: 'output', toId: 'belt' },
+    ],
+  },
+  {
+    name: 'Cut the cord',
+    icon: 'scissors',
+    tip: 'Steel pushes the red handles. Try a balloon from below instead.',
+    parts: [
+      piece('weight', 'steel_ball', 640, 140),
+      piece('anchor', 'pulley', 700, 160),
+      piece('ball', 'rubber_ball', 700, 400),
+      piece('cut', 'scissors', 680, 280),
+      piece('goal', 'basket', 700, 600),
+    ],
+    links: [
+      { id: 'line', type: 'rope', fromId: 'anchor', toId: 'ball' },
+    ],
+  },
+  {
+    name: 'Wake up',
+    icon: 'gerbil',
+    tip: 'The falling ball wakes the gerbil. Move it away from the wheel and try again.',
+    parts: [
+      piece('starter', 'rubber_ball', 300, 120),
+      piece('runner', 'gerbil', 320, 340),
+      piece('belt', 'conveyor', 700, 420, 0, 280),
+      piece('ball', 'steel_ball', 640, 320),
+      piece('goal', 'basket', 1000, 580),
+    ],
+    links: [{ id: 'drive', type: 'belt', fromId: 'runner', toId: 'belt' }],
+  },
+  {
+    name: 'Air lift',
+    icon: 'balloon',
+    tip: 'The balloon lifts rubber into the bell. Try replacing the ball with steel.',
+    parts: [
+      piece('lift', 'balloon', 640, 240),
+      piece('load', 'rubber_ball', 640, 500),
+      { ...piece('bell', 'bell', 600, 360), props: { acceptBall: 'rubber_ball' } },
+    ],
+    links: [{ id: 'liftCord', type: 'rope', fromId: 'lift', toId: 'load' }],
+  },
+  {
+    name: 'Knock-on',
+    icon: 'boxing_glove',
+    tip: 'Follow the punch, puff and bounce. Try tilting the trampoline one notch.',
+    parts: [
+      piece('start', 'steel_ball', 200, 180),
+      piece('fist', 'boxing_glove', 260, 340),
+      piece('pump', 'bellows', 440, 360),
+      piece('red', 'rubber_ball', 560, 360),
+      piece('shelf', 'plank', 600, 390, 0, 180),
+      piece('mat', 'trampoline', 920, 500, -45),
+      { ...piece('target', 'bell', 480, 240), props: { acceptBall: 'rubber_ball' } },
+    ],
+    links: [],
+  },
+  {
+    name: 'Slow burn',
+    icon: 'candle',
+    tip: 'The gold lead supplies power. The fuse starts the laser. Try changing its length or flipping it.',
+    parts: [
+      piece('motor', 'motor', 220, 260),
+      piece('gen', 'generator', 440, 260),
+      piece('wax', 'candle', 280, 480),
+      piece('delay', 'fuse', 380, 440, 0, 160),
+      piece('laser', 'laser', 620, 360),
+      piece('sensor', 'sensor', 900, 360),
+      piece('bell', 'bell', 900, 540),
+    ],
+    links: [
+      { id: 'drive', type: 'belt', fromId: 'motor', toId: 'gen' },
+      { id: 'supply', type: 'power', fromId: 'gen', toId: 'laser' },
+      { id: 'signal', type: 'wire', fromId: 'delay', toId: 'laser' },
+      { id: 'goal', type: 'wire', fromId: 'sensor', toId: 'bell' },
+    ],
+  },
+  {
+    name: 'Sky show',
+    icon: 'rocket',
+    tip: 'Steel clicks the flashlight on. Slide the lens to put the focus on the rocket tail.',
+    parts: [
+      piece('steel', 'steel_ball', 180, 220),
+      piece('lamp', 'flashlight', 200, 500),
+      piece('glass', 'magnifier', 460, 500),
+      piece('rocket', 'rocket', 600, 460),
+      piece('wall', 'brick_wall', 600, 300),
+      piece('bell', 'bell', 600, 140),
+    ],
+    links: [],
+  },
+  {
+    name: 'Cat nap',
+    icon: 'cat',
+    tip: 'The mouse runs from the cat. Slide the fishbowl to the other side to change where the cat goes.',
+    parts: [
+      piece('bowl', 'fishbowl', 120, 340),
+      piece('cat', 'cat', 240, 342),
+      piece('mouse', 'mouse', 380, 354),
+      piece('start', 'plank', 260, 380, 0, 360),
+      piece('step', 'plank', 640, 440, 0, 220),
+      piece('ledge', 'plank', 900, 524, 0, 160),
+      piece('home', 'mouse_hole', 920, 480),
+    ],
+    links: [],
+  },
+  {
+    name: 'Night light',
+    icon: 'bulb',
+    tip: 'The pail pulls the bulb on. The solar panel powers a motor that winds the box. Flip the motor to launch left.',
+    parts: [
+      piece('load', 'steel_ball', 156, 240),
+      piece('guide', 'pulley', 180, 130),
+      piece('pail', 'bucket', 156, 460),
+      piece('bulb', 'bulb', 360, 220),
+      piece('panel', 'solar_panel', 500, 220),
+      { ...piece('motor', 'motor', 300, 560), props: { requiresPower: true } },
+      piece('box', 'jack_box', 520, 560),
+      piece('steel', 'steel_ball', 520, 430),
+      { ...piece('target', 'bell', 920, 380), props: { acceptBall: 'steel_ball' } },
+    ],
+    links: [
+      { id: 'pull', type: 'rope', fromId: 'pail', toId: 'bulb', viaIds: ['guide'] },
+      { id: 'supply', type: 'power', fromId: 'panel', toId: 'motor' },
+      { id: 'wind', type: 'belt', fromId: 'motor', toId: 'box' },
+    ],
+  },
+  {
+    // The two paths on the hero board meet at the conveyor. The switch
+    // starts the motor just as the ball bounces back from the spring.
+    name: 'Chain reaction',
+    icon: 'steel_ball',
+    tip: 'Watch the rubber ball bounce back onto the belt. The bucket pulls the gate open.',
+    parts: [
+      { ...piece('ramp', 'plank', 210, 200, 15, 260), locked: true },
+      piece('starter', 'steel_ball', 200, 158),
+      { ...piece('shelf', 'plank', 420, 240, 0, 180), locked: true },
+      ...[370, 410, 450, 490].map(x => piece(`domino-${x}`, 'domino', x, 198)),
+      { ...piece('switch', 'switch', 555, 265), locked: true },
+      { ...piece('motor', 'motor', 405, 470), locked: true },
+      piece('belt', 'conveyor', 600, 400, 0, 240),
+      { ...piece('fan', 'fan', 780, 255), locked: true, flipped: true },
+      piece('balloon', 'balloon', 660, 240),
+      piece('pin', 'pin', 590, 220),
+      piece('cargo', 'rubber_ball', 660, 330),
+      { ...piece('laser', 'laser', 450, 600, -30), locked: true },
+      piece('high', 'mirror', 625, 500, 30),
+      piece('low', 'mirror', 625, 600, 45),
+      piece('sensor', 'sensor', 755, 600),
+      piece('left', 'pulley', 870, 135),
+      piece('right', 'pulley', 980, 135),
+      piece('bucket', 'bucket', 846, 475),
+      piece('gate', 'trapdoor', 980, 335),
+      piece('final', 'steel_ball', 980, 296),
+      piece('goal', 'basket', 980, 580),
+      { ...piece('spring', 'spring', 240, 560, 30), locked: true },
+    ],
+    links: [
+      { id: 'start', type: 'wire', fromId: 'switch', toId: 'motor' },
+      { id: 'drive', type: 'belt', fromId: 'motor', toId: 'belt' },
+      { id: 'breeze', type: 'wire', fromId: 'sensor', toId: 'fan' },
+      { id: 'tether', type: 'rope', fromId: 'balloon', toId: 'cargo' },
+      { id: 'hoist', type: 'rope', fromId: 'bucket', toId: 'gate', viaIds: ['left', 'right'] },
+    ],
+  },
+];

@@ -1,0 +1,261 @@
+export type PartCategory = 'movers' | 'structure' | 'power' | 'forces' | 'goals';
+
+export type PartType =
+  | 'rubber_ball'
+  | 'steel_ball'
+  | 'domino'
+  | 'balloon'
+  | 'mouse'
+  | 'cat'
+  | 'fishbowl'
+  | 'mouse_hole'
+  | 'jack_box'
+  | 'bulb'
+  | 'solar_panel'
+  | 'pin'
+  | 'plank'
+  | 'chute'
+  | 'seesaw'
+  | 'spring'
+  | 'trampoline'
+  | 'bellows'
+  | 'boxing_glove'
+  | 'windmill'
+  | 'gear'
+  | 'scissors'
+  | 'generator'
+  | 'candle'
+  | 'fuse'
+  | 'flashlight'
+  | 'magnifier'
+  | 'rocket'
+  | 'brick_wall'
+  | 'motor'
+  | 'gerbil'
+  | 'conveyor'
+  | 'eye_hook'
+  | 'pulley'
+  | 'bucket'
+  | 'fan'
+  | 'magnet'
+  | 'switch'
+  | 'trapdoor'
+  | 'laser'
+  | 'mirror'
+  | 'sensor'
+  | 'basket'
+  | 'bell';
+
+export type LinkType = 'power' | 'wire' | 'belt' | 'rope';
+
+export interface PartProps {
+  width?: number;
+  powered?: boolean;
+  requiresPower?: boolean;
+  selfPowered?: boolean;
+  /** Default on/off when wire signal is absent */
+  initiallyPowered?: boolean;
+  /** For basket/bell/sensor: whether triggering this completes the level */
+  isGoal?: boolean;
+  /** For a basket or contact with a bell: restrict to a specific material */
+  acceptBall?: 'any' | 'rubber_ball' | 'steel_ball' | 'balloon';
+  /** Both marked baskets must hold their matching balls together. */
+  paired?: boolean;
+  /** Strength tuning */
+  power?: number;
+  /** Rope rest length or travel for bucket */
+  ropeDrop?: number;
+}
+
+export interface PartInstance {
+  id: string;
+  type: PartType;
+  x: number;
+  y: number;
+  /** Radians */
+  angle: number;
+  flipped: boolean;
+  locked: boolean;
+  props?: PartProps;
+}
+
+export interface PartLink {
+  id: string;
+  type: LinkType;
+  fromId: string;
+  toId: string;
+  /** Optional pulley anchor id for rope links */
+  viaId?: string;
+  /** Ordered guides. Older saves have a single viaId. */
+  viaIds?: string[];
+  fromSide?: -1 | 1;
+  toSide?: -1 | 1;
+}
+
+export interface InventoryItem {
+  type: PartType;
+  count: number;
+  props?: PartProps;
+}
+
+export type BoardEdge = 'top' | 'right' | 'bottom' | 'left';
+
+/** Targets refer to fixed puzzle IDs. Every condition must hold on the same tick. */
+export type Objective = {
+  label: string;
+  targets: string[];
+  /** Seconds the entire group must stay satisfied without interruption. */
+  holdFor?: number;
+} & (
+  | { kind: 'lit' | 'out' | 'popped' | 'intact' | 'launched' | 'released' | 'broken' | 'powered' | 'triggered' | 'filled' | 'rung' }
+  | { kind: 'exit'; edge: BoardEdge }
+);
+
+export interface LevelDefinition {
+  id: number;
+  act: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 'bonus';
+  title: string;
+  subtitle: string;
+  hint: string;
+  goalDescription: string;
+  /** Replaces automatic bell, basket, sensor and pin wins when specified. */
+  objectives?: Objective[];
+  /** Icon type shown on level select tile */
+  icon: PartType;
+  /** Optional rider shown with a machine on its campaign tile. */
+  iconLoad?: 'mouse' | 'steel_ball' | 'rubber_ball';
+  parts: PartInstance[];
+  links: PartLink[];
+  inventory: InventoryItem[];
+  /** Reference solution used by automated tests (never shown unless user requests) */
+  solutionParts?: PartInstance[];
+  solutionLinks?: PartLink[];
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface GhostTrail {
+  partId: string;
+  color: string;
+  points: Point[];
+}
+
+export interface LaserSegment {
+  startsBeam: boolean;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  hitReflect: boolean;
+  hitSensor: boolean;
+  warm?: boolean;
+  preview?: boolean;
+  focusing?: boolean;
+  focused?: boolean;
+}
+
+export interface RuntimePartState {
+  id: string;
+  type: PartType;
+  x: number;
+  y: number;
+  angle: number;
+  flipped: boolean;
+  locked: boolean;
+  props?: PartProps;
+  /** Dynamic visuals */
+  supplied?: boolean;
+  /** One of the lines attached to this part has been cut. */
+  released?: boolean;
+  /** A mouse inside a hole no longer collides, blocks light or attracts cats. */
+  sheltered?: boolean;
+  popped?: boolean;
+  broken?: boolean;
+  exited?: BoardEdge;
+  /** A spent rocket leaves a brief smoke burst at its last position. */
+  spent?: boolean;
+  burstAge?: number;
+  tethered?: boolean;
+  powered?: boolean;
+  triggered?: boolean;
+  /** 0..1 spring compression / switch press / trapdoor open / bucket pull / bell ring glow */
+  animProgress?: number;
+  /** Continuous rotation angle for gears, rollers, fan blades, pulleys */
+  spinAngle?: number;
+  /** Bellows stroke or remaining jack-in-the-box extension. */
+  puffProgress?: number;
+  /** Extra dynamic angle for seesaw beam */
+  beamAngle?: number;
+  /** Counterweight line at rest. Its winding stays fixed as the pail swings. */
+  ropeLength?: number;
+  winding?: 1 | -1;
+  /** Goal triggered timestamp */
+  goalTriggered?: boolean;
+}
+
+export type SimSoundEvent =
+  | { type: 'wood_hit'; intensity: number }
+  | { type: 'steel_hit'; intensity: number }
+  | { type: 'rubber_bounce'; intensity: number }
+  | { type: 'domino_tap'; intensity: number }
+  | { type: 'spring_boing' }
+  | { type: 'balloon_pop'; x: number; y: number }
+  | { type: 'snip' }
+  | { type: 'puff' }
+  | { type: 'punch' }
+  | { type: 'launch' | 'crumble' }
+  | { type: 'rebound'; speed: number }
+  | { type: 'switch_click' }
+  | { type: 'trapdoor_open' }
+  | { type: 'laser_sensor' }
+  | { type: 'bucket_drop' }
+  | { type: 'goal_win'; x: number; y: number };
+
+export interface BalloonShard {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  alpha: number;
+  life: number;
+  maxLife: number;
+  rotation: number;
+  vRot: number;
+}
+
+export interface PartSpec {
+  type: PartType;
+  name: string;
+  category: PartCategory;
+  width: number;
+  height: number;
+  shape: 'circle' | 'box';
+  radius?: number;
+  rotatable: boolean;
+  flippable: boolean;
+  /** Fine rotation step in degrees */
+  snapDegrees: number;
+  /** Can emit wire trigger */
+  wireSource?: boolean;
+  /** Can receive wire trigger */
+  wireTarget?: boolean;
+  /** Can drive belt */
+  beltSource?: boolean;
+  /** Can be driven by belt */
+  beltTarget?: boolean;
+  /** Can connect to pulley rope */
+  ropeNode?: boolean;
+  description: string;
+}
+
+export const BOARD_WIDTH = 1280;
+export const BOARD_HEIGHT = 720;
+export const FRAME_THICKNESS = 24;
+export const PLACEMENT_STEP = 20;
+export const PEG_SPACING = 26.4;
+export const PPM = 60; // Pixels per meter for Rapier2D

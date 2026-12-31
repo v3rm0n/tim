@@ -1,0 +1,1147 @@
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import {
+  FlipHorizontal2,
+  Trash2,
+  Cable,
+  RotateCw,
+  RotateCcw,
+  Link2Off,
+  Lightbulb,
+  Lock,
+  Unlock,
+  Smartphone,
+} from 'lucide-react';
+import {
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  GhostTrail,
+  LevelDefinition,
+  PartInstance,
+  PartLink,
+  PartProps,
+  PartType,
+  Point,
+  RuntimePartState,
+  BalloonShard,
+} from '../types/game';
+import { getValidLinkInfo, occupies, Side, tieRope, touches } from '../engine/linkTargets';
+import { buildReducer, initialBuild } from '../engine/buildHistory';
+import { PART_CATALOG } from '../engine/partCatalog';
+import {
+  clampToBoard,
+  partFits,
+  hasAdjustableLength,
+  needsClearance,
+  findOverlapPoint,
+  selectionFrame,
+  hitTestPart,
+  snapAngle,
+  snapToGrid,
+} from '../engine/geometry';
+import { resolveDrives } from '../engine/drives';
+import { computeLasers } from '../engine/laser';
+import { initRapier, PhysicsSimulation } from '../engine/simulation';
+import { Celebration, createCelebration } from '../renderer/celebration';
+import { renderScene, RenderSceneOptions } from '../renderer/sceneRenderer';
+import { soundEngine } from '../audio/soundEngine';
+import { SimSpeed, TopTransportBar } from './TopTransportBar';
+import { PartLength } from './PartLength';
+import { PartsTray } from './PartsTray';
+import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
+import { PartThumbnail } from './PartThumbnail';
+import { VictoryModal } from './VictoryModal';
+
+const sandboxTips = new Set<PartType>([
+  'mouse', 'cat', 'fishbowl', 'mouse_hole', 'jack_box', 'bulb', 'solar_panel',
+  'flashlight', 'magnifier', 'rocket', 'brick_wall', 'generator', 'candle', 'fuse',
+  'windmill', 'gear', 'pulley', 'bucket', 'gerbil', 'scissors', 'balloon', 'seesaw',
+  'eye_hook', 'trampoline', 'bellows', 'boxing_glove',
+]);
+
+interface WorkshopBoardProps {
+  level?: LevelDefinition;
+  levelNumber?: number;
+  isSandbox: boolean;
+  hasNextLevel?: boolean;
+  onBack: () => void;
+  onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => void;
+  onNextLevel?: () => void;
+}
+
+type PartDrag = { partId: string; overlapPoint: Point | null } & (
+  | { kind: 'rotate'; origAngle: number; grabAngle: number }
+  | {
+    kind: 'move';
+    offsetX: number;
+    offsetY: number;
+    startClientX: number;
+    startClientY: number;
+    moved: boolean;
+    fromInventory?: boolean;
+  }
+);
+
+const AUTO_RESET_KEY = 'tim_auto_reset';
+const AUTO_RESET_SECONDS = 15;
+
+function loadAutoReset(): boolean {
+  try {
+    return localStorage.getItem(AUTO_RESET_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+let uidCounter = 1;
+function nextId(prefix = 'p'): string {
+  uidCounter += 1;
+  return `${prefix}_${Date.now().toString(36)}_${uidCounter}`;
+}
+
+function placeFromTray(piece: PartInstance, others: PartInstance[]): PartInstance {
+  for (let i = 0; i < 15; i++) {
+    const position = { ...piece, x: 400 + (i % 5) * 80, y: 300 + Math.floor(i / 5) * 80 };
+    if (!findOverlapPoint(position, others)) return position;
+  }
+  return { ...piece, x: 560, y: 340 };
+}
+
+function actionPosition(part: PartInstance, withLength: boolean) {
+  const { halfWidth, halfHeight, side } = selectionFrame(part);
+  const offset = halfHeight + (withLength ? 54 : 34);
+  let x = part.x;
+  let y = part.y - offset;
+  if (y < (withLength ? 164 : 144)) {
+    if (part.y + offset < 640) y = part.y + offset;
+    else {
+      // A long upright plank has no room above or below the selection.
+      const direction = part.x < BOARD_WIDTH / 2 ? 1 : -1;
+      x += direction * (halfWidth + 120 + (side === direction ? 46 : 0));
+      y = part.y;
+    }
+  }
+  return {
+    left: `clamp(115px, ${x / BOARD_WIDTH * 100}%, 100% - 115px)`,
+    top: `${y / BOARD_HEIGHT * 100}%`,
+  };
+}
+
+export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
+  level,
+  levelNumber = level?.id ?? 0,
+  isSandbox,
+  hasNextLevel = false,
+  onBack,
+  onLevelComplete,
+  onNextLevel,
+}) => {
+  const [rapierLoaded, setRapierLoaded] = useState(false);
+  // App keys each workshop by level, so history belongs to this board only.
+  const [history, dispatch] = useReducer(buildReducer, level, initialBuild);
+  const { parts, links, inventory } = history.draft ?? history.present;
+  const editPart = useCallback((id: string, change: (part: PartInstance, board: PartInstance[]) => PartInstance, preview = false) => {
+    dispatch({
+      type: preview ? 'preview' : 'edit',
+      change: ({ parts }) => ({ parts: parts.map(p => p.id === id ? change(p, parts) : p) }),
+    });
+  }, []);
+
+  const [mode, setMode] = useState<'build' | 'play'>('build');
+  const [paused, setPaused] = useState(false);
+  const [simSpeed, setSimSpeed] = useState<SimSpeed>(1);
+  const [autoReset, setAutoReset] = useState(loadAutoReset);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showHint, setShowHint] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [progress, setProgress] = useState('');
+
+  const [wonInfo, setWonInfo] = useState<{ partsUsed: number; elapsed: number } | null>(null);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const simRef = useRef<PhysicsSimulation | null>(null);
+  const ghostTrailsRef = useRef<GhostTrail[]>([]);
+  const particlesRef = useRef<BalloonShard[]>([]);
+  const celebrationRef = useRef<Celebration | null>(null);
+  const partsRef = useRef<PartInstance[]>(parts);
+  const linksRef = useRef<PartLink[]>(links);
+  const modeRef = useRef<'build' | 'play'>(mode);
+  const pausedRef = useRef<boolean>(paused);
+  const simSpeedRef = useRef<SimSpeed>(simSpeed);
+  const autoResetRef = useRef(autoReset);
+  const selectedIdRef = useRef<string | null>(selectedId);
+
+  // Interactive pointer drag states stored in refs for 60fps zero-lag canvas rendering
+  const dragStateRef = useRef<PartDrag | null>(null);
+
+  const linkDraftRef = useRef<RenderSceneOptions['linkDraft']>(null);
+  const lengthPointer = useRef<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isLinking, setIsLinking] = useState(false);
+
+  partsRef.current = parts;
+  linksRef.current = links;
+  modeRef.current = mode;
+  pausedRef.current = paused;
+  simSpeedRef.current = simSpeed;
+  autoResetRef.current = autoReset;
+  selectedIdRef.current = selectedId;
+
+  useEffect(() => {
+    initRapier().then(() => setRapierLoaded(true));
+    return () => {
+      simRef.current?.destroy();
+      simRef.current = null;
+    };
+  }, []);
+
+  const stepHistory = useCallback((type: 'undo' | 'redo') => {
+    if (modeRef.current !== 'build' || dragStateRef.current) return;
+    linkDraftRef.current = null;
+    setIsLinking(false);
+    setToast(null);
+    dispatch({ type });
+  }, []);
+
+  const showToastMsg = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2400);
+  }, []);
+
+  const popBalloon = useCallback((x: number, y: number) => {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + Math.random() * 0.4;
+      const spd = 70 + Math.random() * 140;
+      particlesRef.current.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 30,
+        size: 4 + Math.random() * 4,
+        color: i % 2 === 0 ? '#EC7C67' : '#D95D48',
+        alpha: 1,
+        life: 0,
+        maxLife: 0.55 + Math.random() * 0.25,
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 14,
+      });
+    }
+  }, []);
+
+  // Start simulation
+  const handlePlay = useCallback(() => {
+    if (!rapierLoaded || dragStateRef.current || lengthPointer.current !== null) return;
+    soundEngine.playUiClick(620);
+    if (simRef.current) {
+      simRef.current.destroy();
+    }
+    particlesRef.current = [];
+    celebrationRef.current = null;
+    linkDraftRef.current = null;
+    setIsLinking(false);
+    setSelectedId(null);
+    setWonInfo(null);
+
+    simRef.current = new PhysicsSimulation(partsRef.current, linksRef.current, level?.objectives);
+    setProgress('');
+    if (level?.objectives) {
+      setShowHint(false);
+      setToast(null);
+    }
+    setMode('play');
+    setPaused(false);
+  }, [rapierLoaded, level]);
+
+  // Stop & Reset back to build mode (preserving last-run ghost trails!)
+  const handleReset = useCallback(() => {
+    soundEngine.playUiClick(440);
+    if (simRef.current) {
+      ghostTrailsRef.current = simRef.current.getGhostTrails();
+      simRef.current.destroy();
+      simRef.current = null;
+    }
+    particlesRef.current = [];
+    celebrationRef.current = null;
+    modeRef.current = 'build';
+    setMode('build');
+    setProgress('');
+    setPaused(false);
+    setWonInfo(null);
+  }, []);
+
+  function handleToggleAutoReset() {
+    const enabled = !autoReset;
+    setAutoReset(enabled);
+    try {
+      localStorage.setItem(AUTO_RESET_KEY, String(enabled));
+    } catch {
+      // The toggle still works for the open board when storage is unavailable.
+    }
+    showToastMsg(enabled
+      ? `Auto reset on after ${AUTO_RESET_SECONDS} simulation seconds without a win.`
+      : 'Auto reset off.');
+  }
+
+  const handleTogglePause = useCallback(() => {
+    if (modeRef.current !== 'play') return;
+    soundEngine.playUiClick(520);
+    setPaused((p) => !p);
+  }, []);
+
+  const handleCycleSpeed = useCallback(() => {
+    soundEngine.playUiClick(580);
+    setSimSpeed((s) => (s === 1 ? 0.25 : s === 0.25 ? 2 : 1));
+  }, []);
+
+  // Client pointer -> logical 1280x720 board coords
+  const clientToBoard = useCallback((clientX: number, clientY: number): Point => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: BOARD_WIDTH / 2, y: BOARD_HEIGHT / 2 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * BOARD_WIDTH,
+      y: ((clientY - rect.top) / rect.height) * BOARD_HEIGHT,
+    };
+  }, []);
+
+  // Spawn from tray via drag OR simple click/tap (places cleanly in center if tapped without dragging)
+  const handleStartSpawn = useCallback(
+    (type: PartType, props?: PartProps, pointer?: { clientX: number; clientY: number }) => {
+      if (modeRef.current !== 'build') return;
+      soundEngine.playUiClick(540);
+      linkDraftRef.current = null;
+      setIsLinking(false);
+      const { clientX, clientY } = pointer ?? { clientX: 0, clientY: 0 };
+      const pos = clientToBoard(clientX, clientY);
+      if (isSandbox && type === 'conveyor' && !props) props = { width: 200 };
+      const clamped = clampToBoard({
+        id: 'tmp',
+        type,
+        x: snapToGrid(pos.x),
+        y: snapToGrid(pos.y),
+        angle: 0,
+        flipped: false,
+        locked: false,
+        props,
+      }, isSandbox);
+
+      const newPart: PartInstance = {
+        id: nextId(type.slice(0, 3)),
+        type,
+        x: clamped.x,
+        y: clamped.y,
+        angle: 0,
+        flipped: false,
+        locked: false,
+        props: props ? { ...props } : undefined,
+      };
+
+      dispatch({
+        type: pointer ? 'preview' : 'edit',
+        change: ({ parts, inventory }) => {
+          const item = inventory.find(entry => entry.type === type && entry.count > 0);
+          if (!isSandbox && !item) return {};
+          return {
+            parts: [...parts, pointer ? newPart : placeFromTray(newPart, parts)],
+            inventory: item ? inventory.map(i => i === item ? { ...i, count: i.count - 1 } : i) : inventory,
+          };
+        },
+      });
+      setSelectedId(newPart.id);
+      if (!pointer) return;
+      setIsDragging(true);
+      dragStateRef.current = {
+        kind: 'move',
+        partId: newPart.id,
+        offsetX: 0,
+        offsetY: 0,
+        startClientX: clientX,
+        startClientY: clientY,
+        moved: false,
+        fromInventory: true,
+        overlapPoint: findOverlapPoint(newPart, partsRef.current),
+      };
+    },
+    [clientToBoard, isSandbox]
+  );
+
+  // Remove a player-placed part (returning it to campaign inventory)
+  const handleDeleteSelected = useCallback(() => {
+    const id = selectedIdRef.current;
+    if (!id || modeRef.current !== 'build') return;
+    const part = partsRef.current.find((p) => p.id === id);
+    if (!part || part.locked) return;
+
+    linkDraftRef.current = null;
+    setIsLinking(false);
+    soundEngine.playUiClick(360);
+    dispatch({ type: 'edit', change: ({ parts, links, inventory }) => ({
+      parts: parts.filter(p => p.id !== id),
+      links: links.filter(l => !touches(l, id)),
+      inventory: inventory.map(i => i.type === part.type ? { ...i, count: i.count + 1 } : i),
+    }) });
+    setSelectedId(null);
+  }, []);
+
+  const handleFlipSelected = useCallback(() => {
+    const id = selectedIdRef.current;
+    if (!id || modeRef.current !== 'build') return;
+    soundEngine.playUiClick(600);
+    editPart(id, p => p.locked || !PART_CATALOG[p.type].flippable ? p : { ...p, flipped: !p.flipped });
+  }, [editPart]);
+
+  const handleStepRotateSelected = useCallback(
+    (deltaDeg: number) => {
+      const id = selectedIdRef.current;
+      if (!id || modeRef.current !== 'build') return;
+      soundEngine.playUiClick(640);
+      editPart(id, (p, board) => {
+        if (p.locked || !PART_CATALOG[p.type].rotatable) return p;
+        const rotated = { ...p, angle: p.angle + deltaDeg * Math.PI / 180 };
+        if (needsClearance(p.type, isSandbox) && !partFits(rotated, board)) return p;
+        return rotated;
+      });
+    },
+    [editPart, isSandbox]
+  );
+
+  const handleStartLinkFromSelected = useCallback((fromSide?: Side, wire = false) => {
+    const id = selectedIdRef.current;
+    if (!id || modeRef.current !== 'build') return;
+    const part = partsRef.current.find((p) => p.id === id);
+    if (!part) return;
+    const info = getValidLinkInfo(part, partsRef.current, level?.links, fromSide, wire);
+    if (!info || info.targets.size === 0) {
+      showToastMsg('Place a compatible target part on the board first to link.');
+      return;
+    }
+    soundEngine.playUiClick(700);
+    linkDraftRef.current = {
+      type: info.type,
+      fromId: part.id,
+      fromSide, viaIds: [], fixed: level?.links ?? [],
+      cursorX: part.x,
+      cursorY: part.y,
+      validTargetIds: info.targets,
+    };
+    setIsLinking(true);
+  }, [showToastMsg, level]);
+
+  const handleClearLinksForSelected = useCallback(() => {
+    const id = selectedIdRef.current;
+    if (!id || modeRef.current !== 'build') return;
+    soundEngine.playUiClick(420);
+    dispatch({ type: 'edit', change: ({ links }) => ({
+      links: links.filter(l => !touches(l, id) || level?.links.some(f => f.id === l.id)),
+    }) });
+  }, [level]);
+
+  // Global pointer move & up listeners so dragging from tray or rotating works smoothly
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const pt = clientToBoard(e.clientX, e.clientY);
+
+      if (linkDraftRef.current) {
+        linkDraftRef.current.cursorX = pt.x;
+        linkDraftRef.current.cursorY = pt.y;
+        return;
+      }
+
+      const drag = dragStateRef.current;
+      if (!drag) return;
+
+      const part = partsRef.current.find(p => p.id === drag.partId);
+      if (!part) return;
+
+      if (drag.kind === 'move') {
+        if (!drag.moved && Math.hypot(e.clientX - drag.startClientX, e.clientY - drag.startClientY) > 8) {
+          drag.moved = true;
+        }
+        const rawX = pt.x - drag.offsetX;
+        const rawY = pt.y - drag.offsetY;
+        const snappedX = e.shiftKey ? rawX : snapToGrid(rawX);
+        const snappedY = e.shiftKey ? rawY : snapToGrid(rawY);
+
+        const position = clampToBoard({ ...part, x: snappedX, y: snappedY }, isSandbox);
+        // Pointer release can precede React's next render. Check the drop immediately.
+        drag.overlapPoint = findOverlapPoint({ ...part, ...position }, partsRef.current);
+        editPart(drag.partId, p => p.x === position.x && p.y === position.y ? p : { ...p, ...position }, true);
+      } else {
+        // A left-hand dial starts at the boundary between +π and −π.
+        const delta = Math.atan2(pt.y - part.y, pt.x - part.x) - drag.grabAngle;
+        const rawAngle = drag.origAngle + Math.atan2(Math.sin(delta), Math.cos(delta));
+        const finalAngle = e.shiftKey ? rawAngle : snapAngle(rawAngle, PART_CATALOG[part.type].snapDegrees);
+        if (needsClearance(part.type, isSandbox) && !partFits({ ...part, angle: finalAngle }, partsRef.current)) return;
+        editPart(drag.partId, p => p.angle === finalAngle ? p : { ...p, angle: finalAngle }, true);
+      }
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      // Let the browser handle its own range thumb, including dragging off the track.
+      if (event.pointerId === lengthPointer.current) {
+        lengthPointer.current = null;
+        dispatch({ type: event.type === 'pointercancel' ? 'cancel' : 'commit' });
+        return;
+      }
+      const drag = dragStateRef.current;
+      if (!drag) return;
+      setIsDragging(false);
+      dragStateRef.current = null;
+
+      const tapped = drag.kind === 'move' && drag.fromInventory && !drag.moved;
+      if (event.type === 'pointercancel' || (!tapped && drag.overlapPoint)) {
+        soundEngine.playUiClick(260);
+        dispatch({ type: 'cancel' });
+        if (drag.kind === 'move' && drag.fromInventory) setSelectedId(null);
+      } else if (tapped) {
+        soundEngine.playUiClick(560);
+        editPart(drag.partId, placeFromTray);
+      } else {
+        dispatch({ type: 'commit' });
+        soundEngine.playUiClick(490);
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [clientToBoard, editPart, isSandbox]);
+
+  // Canvas pointer down: select, drag, rotate handle, or complete link
+  const handleCanvasPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (modeRef.current !== 'build') return;
+      const pt = clientToBoard(e.clientX, e.clientY);
+
+      // Prefer a precise hit in dense builds, then allow a fingertip margin on small screens.
+      const touchPadding = e.pointerType === 'touch' ? 10 * BOARD_WIDTH / e.currentTarget.getBoundingClientRect().width : 0;
+      const frontFirst = [...partsRef.current].reverse();
+      function pick(padding: number, targets?: Set<string>) {
+        const at = (margin: number) => frontFirst.find(p =>
+          (!targets || targets.has(p.id)) && hitTestPart(pt.x, pt.y, p, margin));
+        return at(padding) ?? (touchPadding > padding ? at(touchPadding) : undefined);
+      }
+
+      // Complete active link draft
+      if (linkDraftRef.current) {
+        const draft = linkDraftRef.current;
+        const hitTarget = pick(14, draft.validTargetIds);
+        if (!hitTarget && draft.type === 'rope') {
+          const guide = pick(10);
+          if (guide?.type === 'pulley' && guide.id !== draft.fromId) {
+            const index = draft.viaIds.indexOf(guide.id);
+            if (index >= 0) draft.viaIds.splice(index);
+            else draft.viaIds.push(guide.id);
+            soundEngine.playUiClick(650);
+            return;
+          }
+        }
+        if (hitTarget) {
+          const toSide = hitTarget.type === 'seesaw' ? (pt.x < hitTarget.x ? -1 : 1) : undefined;
+          if (toSide && draft.fixed.some(l => occupies(l, hitTarget, toSide))) return;
+          soundEngine.playUiClick(740);
+          const link: PartLink = { id: nextId('lnk'), type: draft.type, fromId: draft.fromId, toId: hitTarget.id };
+          dispatch({ type: 'edit', change: ({ links }) => {
+            if (draft.type === 'rope') return { links: tieRope(frontFirst, links, draft.fixed,
+              { ...link, fromSide: draft.fromSide, toSide, viaIds: draft.viaIds }) };
+            const exists = links.find(l => l.fromId === link.fromId && l.toId === link.toId && l.type === link.type);
+            if (exists) return { links: links.filter(l => l !== exists) };
+            const retained = link.type === 'belt' || link.type === 'power'
+              ? links.filter(l => l.type !== link.type || l.toId !== link.toId)
+              : links;
+            return { links: [...retained, link] };
+          } });
+        }
+        linkDraftRef.current = null;
+        setIsLinking(false);
+        return;
+      }
+
+      // Check rotate handle of currently selected part first
+      if (selectedIdRef.current) {
+        const sel = partsRef.current.find((p) => p.id === selectedIdRef.current);
+        if (sel && !sel.locked && PART_CATALOG[sel.type].rotatable) {
+          const { handle } = selectionFrame(sel);
+          if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= Math.max(22, touchPadding)) {
+            soundEngine.playUiClick(610);
+            setIsDragging(true);
+            dragStateRef.current = {
+              kind: 'rotate',
+              partId: sel.id,
+              origAngle: sel.angle,
+              grabAngle: Math.atan2(pt.y - sel.y, pt.x - sel.x),
+              overlapPoint: null,
+            };
+            return;
+          }
+        }
+      }
+
+      // Check parts from top to bottom
+      const hit = pick(8);
+
+      if (!hit) {
+        setSelectedId(null);
+        return;
+      }
+
+      // Locked parts in campaign mode cannot be moved, but CAN be clicked to start a wire/belt link!
+      if (hit.locked && !isSandbox) {
+        // The balloon has two independent actions, a knot and a pop signal.
+        if (hit.type === 'balloon' && getValidLinkInfo(hit, frontFirst, level?.links)?.type === 'rope' &&
+          getValidLinkInfo(hit, frontFirst, level?.links, undefined, true)?.targets.size) {
+          setSelectedId(hit.id);
+          return;
+        }
+        const fromSide = hit.type === 'seesaw' ? (pt.x < hit.x ? -1 : 1) : undefined;
+        const linkInfo = getValidLinkInfo(hit, frontFirst, level?.links, fromSide);
+        if (linkInfo && linkInfo.targets.size > 0) {
+          soundEngine.playUiClick(680);
+          linkDraftRef.current = {
+            type: linkInfo.type,
+            fromId: hit.id,
+            fromSide, viaIds: [], fixed: level?.links ?? [],
+            cursorX: pt.x,
+            cursorY: pt.y,
+            validTargetIds: linkInfo.targets,
+          };
+          setIsLinking(true);
+        }
+        setSelectedId(null);
+        return;
+      }
+
+      soundEngine.playUiClick(520);
+      setSelectedId(hit.id);
+      if (hit.locked) return;
+      setIsDragging(true);
+      dragStateRef.current = {
+        kind: 'move',
+        partId: hit.id,
+        offsetX: pt.x - hit.x,
+        offsetY: pt.y - hit.y,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        moved: false,
+        overlapPoint: null,
+      };
+    },
+    [clientToBoard, isSandbox, level]
+  );
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.target instanceof HTMLInputElement && e.target.type !== 'range') ||
+        e.target instanceof HTMLTextAreaElement) return;
+      if (wonInfo) {
+        // Leave Enter and Space to the focused completion button.
+        if (e.key === 'Escape' || e.key.toLowerCase() === 'r') handleReset();
+        return;
+      }
+      if (dragStateRef.current || lengthPointer.current !== null) return;
+      if (e.ctrlKey || e.metaKey) {
+        const key = e.key.toLowerCase();
+        if (key === 'z' || key === 'y') {
+          e.preventDefault();
+          stepHistory(key === 'y' || e.shiftKey ? 'redo' : 'undo');
+        }
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (modeRef.current === 'build') handlePlay();
+        else handleTogglePause();
+      } else if (e.key === 'r' || e.key === 'R') {
+        if (modeRef.current === 'play') handleReset();
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        handleDeleteSelected();
+      } else if (e.key === 'q' || e.key === 'Q') {
+        handleStepRotateSelected(-15);
+      } else if (e.key === 'e' || e.key === 'E') {
+        handleStepRotateSelected(15);
+      } else if (e.key === 'f' || e.key === 'F') {
+        handleFlipSelected();
+      } else if (e.key === 'Escape') {
+        linkDraftRef.current = null;
+        setIsLinking(false);
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    wonInfo,
+    stepHistory,
+    handlePlay,
+    handleTogglePause,
+    handleReset,
+    handleDeleteSelected,
+    handleStepRotateSelected,
+    handleFlipSelected,
+  ]);
+
+  // Main 60fps Canvas + Fixed-Timestep Physics Loop
+  useEffect(() => {
+    let rafId = 0;
+    let lastTs = performance.now();
+    let accumulator = 0;
+    let popupTimer: number | undefined;
+
+    const tick = (now: number) => {
+      const frameDt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      // Step physics in play mode
+      const activeSim = simRef.current;
+      if (modeRef.current === 'play' && activeSim && !pausedRef.current) {
+        accumulator += frameDt * simSpeedRef.current;
+        const fixedDt = 1 / 60;
+        let steps = 0;
+        while (accumulator >= fixedDt && steps < 4) {
+          activeSim.step(fixedDt);
+          accumulator -= fixedDt;
+          steps++;
+        }
+
+        if (activeSim.objectives) setProgress(activeSim.objectives.status);
+
+        // Drain audio & VFX events
+        for (const ev of activeSim.drainSounds()) {
+          soundEngine.playSimEvent(ev);
+          if (ev.type === 'balloon_pop') {
+            popBalloon(ev.x, ev.y);
+          } else if (ev.type === 'goal_win') {
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            celebrationRef.current = createCelebration(ev, reduced);
+            if (level) {
+              const partsUsed = Math.max(0, partsRef.current.length - level.parts.length);
+              const elapsed = activeSim.getWinTime();
+              onLevelComplete?.(level.id, partsUsed, elapsed);
+              // Let the confetti open first. A reset during the burst cancels this result.
+              popupTimer = window.setTimeout(() => {
+                if (simRef.current === activeSim) setWonInfo({ partsUsed, elapsed });
+              }, 520);
+            }
+          }
+        }
+        if (level && autoResetRef.current && !activeSim.isWon() && activeSim.getElapsedSeconds() >= AUTO_RESET_SECONDS) {
+          accumulator = 0;
+          handleReset();
+          showToastMsg(`Goal missed after ${AUTO_RESET_SECONDS} simulation seconds. Back to Build.`);
+        }
+      }
+
+      // Step VFX particles & chime rings
+      for (let i = particlesRef.current.length - 1; i >= 0; i--) {
+        const p = particlesRef.current[i];
+        p.life += frameDt;
+        if (p.life >= p.maxLife) {
+          particlesRef.current.splice(i, 1);
+          continue;
+        }
+        p.vy += 260 * frameDt;
+        p.x += p.vx * frameDt;
+        p.y += p.vy * frameDt;
+        p.rotation += p.vRot * frameDt;
+        p.alpha = 1 - p.life / p.maxLife;
+      }
+      const burst = celebrationRef.current;
+      if (burst) {
+        burst.age += frameDt;
+        if (burst.age >= burst.duration) celebrationRef.current = null;
+      }
+
+      // Render canvas at EXACT physical Retina pixel resolution (1:1 CSS size * devicePixelRatio!)
+      const canvas = canvasRef.current;
+      const sim = simRef.current;
+      if (canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(3, window.devicePixelRatio || 1);
+        const targetW = Math.max(BOARD_WIDTH, Math.round(rect.width * dpr));
+        const targetH = Math.max(BOARD_HEIGHT, Math.round(rect.height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.save();
+          ctx.scale(canvas.width / BOARD_WIDTH, canvas.height / BOARD_HEIGHT);
+
+          let renderParts: RuntimePartState[];
+          let lasers;
+
+          if (modeRef.current === 'play' && sim) {
+            renderParts = sim.getStates();
+            lasers = sim.getLaserSegments();
+          } else {
+            renderParts = partsRef.current.map((p) => {
+              const hasIncomingWire = linksRef.current.some(
+                (l) => l.type === 'wire' && l.toId === p.id
+              );
+              const powered =
+                p.props?.initiallyPowered ??
+                (p.type === 'conveyor'
+                  ? Boolean(p.props?.selfPowered)
+                  : p.type === 'fan' || p.type === 'magnet' || p.type === 'motor' || p.type === 'laser' || p.type === 'candle'
+                    ? !hasIncomingWire
+                    : false);
+              return {
+                ...p,
+                powered,
+                triggered: false,
+                animProgress: 0,
+                spinAngle: 0,
+                beamAngle: 0,
+              };
+            });
+            resolveDrives(renderParts, linksRef.current, 0);
+            lasers = computeLasers(renderParts, true).segments;
+          }
+
+          renderScene(ctx, {
+            parts: renderParts,
+            objectives: level?.objectives,
+            links: linksRef.current,
+            ropes: sim?.getRopes(),
+            lasers,
+            ghostTrails: ghostTrailsRef.current,
+            particles: particlesRef.current,
+            celebration: celebrationRef.current,
+            mode: modeRef.current,
+            selectedId: selectedIdRef.current,
+            draggingId: dragStateRef.current?.kind === 'move' ? dragStateRef.current.partId : null,
+            rotating: dragStateRef.current?.kind === 'rotate',
+            overlapPoint: dragStateRef.current?.overlapPoint ?? null,
+            linkDraft: linkDraftRef.current,
+            timeSec: now / 1000,
+          });
+
+          ctx.restore();
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(popupTimer);
+    };
+  }, [level, onLevelComplete, popBalloon, handleReset, showToastMsg]);
+
+  // Sandbox JSON Save / Load / Clear
+  const handleSaveSandbox = useCallback(() => {
+    const payload = JSON.stringify({ parts: partsRef.current, links: linksRef.current }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'the-indirect-method.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToastMsg('Saved contraption JSON!');
+  }, [showToastMsg]);
+
+  const handleLoadSandbox = useCallback(() => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      file.text().then((text) => {
+        try {
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed.parts)) {
+            const loaded: PartInstance[] = parsed.parts;
+            const saved: PartLink[] = Array.isArray(parsed.links) ? parsed.links : [];
+            const blades = new Set(loaded.filter(p => p.type === 'scissors').map(p => p.id));
+            const compatible = saved.filter(l => l.type !== 'wire' || !blades.has(l.toId));
+            setSelectedId(null);
+            linkDraftRef.current = null;
+            setIsLinking(false);
+            if (modeRef.current === 'play') handleReset();
+            dispatch({ type: 'edit', change: () => ({ parts: loaded, links: compatible }) });
+            ghostTrailsRef.current = [];
+            showToastMsg(compatible.length === saved.length ? 'Loaded contraption!' : 'Scissor wires removed. Push the handles with a ball or balloon.');
+          }
+        } catch {
+          showToastMsg('Could not read JSON file.');
+        }
+      });
+    };
+    input.click();
+  }, [handleReset, showToastMsg]);
+
+  const handleClearSandbox = useCallback(() => {
+    handleReset();
+    dispatch({ type: 'edit', change: ({ parts, links }) => parts.length || links.length ? { parts: [], links: [] } : {} });
+    ghostTrailsRef.current = [];
+    setSelectedId(null);
+    linkDraftRef.current = null;
+    setIsLinking(false);
+    setToast(null);
+  }, [handleReset]);
+
+  // Compute floating contextual action pill above selected part (Pass 2B!)
+  const selectedPart = useMemo(
+    () => (mode === 'build' && selectedId ? parts.find((p) => p.id === selectedId) ?? null : null),
+    [mode, selectedId, parts]
+  );
+
+  const selectedLinkInfo = useMemo(
+    () => (selectedPart ? getValidLinkInfo(selectedPart, parts, level?.links) : null),
+    [selectedPart, parts, level]
+  );
+
+  const selectedHasLinks = useMemo(
+    () =>
+      selectedPart
+        ? links.some(l => touches(l, selectedPart.id) && !level?.links.some(f => f.id === l.id))
+        : false,
+    [selectedPart, links, level]
+  );
+
+  const showLength = (isSandbox || selectedPart?.type === 'fuse') && selectedPart && !selectedPart.locked && hasAdjustableLength(selectedPart.type);
+  function togglePieceLock() {
+    if (!selectedPart || !isSandbox) return;
+    soundEngine.playUiClick(540);
+    setToast(null);
+    editPart(selectedPart.id, p => ({ ...p, locked: !p.locked }));
+  }
+
+  const partTip = isSandbox && selectedPart && !isDragging
+    ? selectedPart.locked
+      ? 'This piece is locked in place. You can still connect it or run the machine.'
+      : showLength || sandboxTips.has(selectedPart.type)
+        ? PART_CATALOG[selectedPart.type].description
+        : undefined
+    : undefined;
+
+  const levelCaption = level
+    ? `LEVEL ${String(levelNumber).padStart(2, '0')} · ${level.title}`
+    : 'SANDBOX';
+
+  const messageOnRight = level?.parts.some(p => {
+    const { halfWidth, halfHeight } = selectionFrame(p);
+    return p.x - halfWidth < 565 && p.y + halfHeight > 654;
+  });
+
+  return (
+    <div className="game-shell workshop-shell">
+      <div ref={containerRef} className={`game-frame workshop${isSandbox ? ' sandbox' : ''}`}>
+        <div className="playfield">
+          <canvas
+            ref={canvasRef}
+            onPointerDown={handleCanvasPointerDown}
+            onClick={() => {
+              const sim = simRef.current;
+              if (modeRef.current === 'play' && sim && !sim.isWon()) handleReset();
+            }}
+            style={{ cursor: isLinking ? 'crosshair' : mode === 'play' && !wonInfo ? 'pointer' : 'default' }}
+          />
+          {isSandbox && mode === 'build' && !parts.length && (
+            <section aria-label="Example machines" className="sandbox-examples frosted-pill">
+              <h2>Try a machine</h2>
+              <div>
+                {SANDBOX_EXAMPLES.map(example => (
+                  <button key={example.name} onClick={() => {
+                    soundEngine.playUiClick(600);
+                    dispatch({ type: 'edit', change: () => ({ parts: example.parts, links: example.links }) });
+                    setSelectedId(null);
+                    ghostTrailsRef.current = [];
+                    showToastMsg(example.tip);
+                  }}>
+                    <PartThumbnail type={example.icon} size={46} />
+                    {example.name}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="rotate-note">
+          <Smartphone size={16} aria-hidden="true" /> Rotate for a bigger board
+        </div>
+        <TopTransportBar
+          mode={mode}
+          paused={paused}
+          simSpeed={simSpeed}
+          caption={levelCaption}
+          isSandbox={isSandbox}
+          onPlay={handlePlay}
+          onTogglePause={handleTogglePause}
+          onCycleSpeed={handleCycleSpeed}
+          onReset={handleReset}
+          canUndo={!history.draft && history.past.length > 0}
+          canRedo={!history.draft && history.future.length > 0}
+          onHistory={stepHistory}
+          autoReset={autoReset}
+          onToggleAutoReset={handleToggleAutoReset}
+          onBack={onBack}
+          showHint={showHint}
+          onToggleHint={level ? () => {
+            setShowHint(h => !h);
+            setSelectedId(null);
+          } : undefined}
+          onSaveSandbox={handleSaveSandbox}
+          onLoadSandbox={handleLoadSandbox}
+          onClearSandbox={handleClearSandbox}
+        />
+
+        {/* Right-Edge Parts Tray (Campaign narrow strip / Sandbox categorized drawer) */}
+        <PartsTray
+          isSandbox={isSandbox}
+          disabled={mode === 'play'}
+          inventory={inventory}
+          selected={isDragging || isLinking ? null : selectedPart}
+          onToggleLock={togglePieceLock}
+          onStartSpawn={handleStartSpawn}
+        />
+
+        {/* Position the toolbar below parts close to the transport controls. */}
+        {selectedPart && mode === 'build' && !isDragging && !isLinking && (
+          <div
+            className={`part-actions frosted-pill${showLength ? ' with-length' : ''}`}
+            style={actionPosition(selectedPart, Boolean(showLength))}
+          >
+            {!selectedPart.locked && PART_CATALOG[selectedPart.type].rotatable && (
+              <>
+                <button
+                  onClick={() => handleStepRotateSelected(-15)}
+                  title="Rotate Left (Q)"
+                  style={{ padding: 5, borderRadius: 7, color: 'var(--teal-dark)' }}
+                >
+                  <RotateCcw size={15} />
+                </button>
+                <button
+                  onClick={() => handleStepRotateSelected(15)}
+                  title="Rotate Right (E)"
+                  style={{ padding: 5, borderRadius: 7, color: 'var(--teal-dark)' }}
+                >
+                  <RotateCw size={15} />
+                </button>
+              </>
+            )}
+            {!selectedPart.locked && PART_CATALOG[selectedPart.type].flippable && (
+              <button
+                onClick={handleFlipSelected}
+                title="Flip Direction (F)"
+                style={{ padding: 5, borderRadius: 7, color: 'var(--teal-dark)' }}
+              >
+                <FlipHorizontal2 size={15} />
+              </button>
+            )}
+            {selectedPart.type === 'balloon' && selectedLinkInfo?.type !== 'wire' && (
+              <button className="piece-lock" onClick={() => handleStartLinkFromSelected(undefined, true)}>
+                <Cable size={14} /> Wire
+              </button>
+            )}
+            {selectedLinkInfo && (selectedPart.type === 'seesaw' ? [-1, 1] as const : [undefined]).map(side => (
+              <button
+                key={side ?? 0}
+                onClick={() => handleStartLinkFromSelected(side)}
+                title={side ? `Tie the ${side < 0 ? 'left' : 'right'} end` : `Connect ${selectedLinkInfo.type}`}
+                style={{
+                  padding: '5px 7px',
+                  borderRadius: 7,
+                  color: 'var(--teal)',
+                  background: isLinking ? 'var(--teal-soft)' : 'transparent',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  fontSize: 11,
+                  fontWeight: 700,
+                }}
+              >
+                <Cable size={14} />
+                <span style={{ textTransform: 'capitalize' }}>{side === -1 ? 'Left rope' : side === 1 ? 'Right rope' : selectedLinkInfo.type}</span>
+              </button>
+            ))}
+            {selectedHasLinks && (
+              <button
+                onClick={handleClearLinksForSelected}
+                title="Unlink connections"
+                style={{ padding: 5, borderRadius: 7, color: 'var(--ink-muted)' }}
+              >
+                <Link2Off size={15} />
+              </button>
+            )}
+            {isSandbox && !selectedPart.locked && selectedPart.type === 'candle' &&
+              !links.some(l => l.type === 'wire' && l.toId === selectedPart.id) && (
+              <button className="piece-lock" onClick={() => editPart(selectedPart.id, p => ({
+                ...p, props: { ...p.props, initiallyPowered: p.props?.initiallyPowered === false ? undefined : false },
+              }))}>
+                <Lightbulb size={14} /> {selectedPart.props?.initiallyPowered === false ? 'Start lit' : 'Start unlit'}
+              </button>
+            )}
+            {isSandbox && (
+              <button
+                className="piece-lock mobile-lock"
+                title={selectedPart.locked ? 'Unlock to edit this piece' : 'Protect this piece from moving or being deleted while building'}
+                onClick={togglePieceLock}
+              >
+                {selectedPart.locked ? <><Unlock size={14} /> Unlock</> : <><Lock size={14} /> Lock</>}
+              </button>
+            )}
+            {!selectedPart.locked && (
+              <button
+                onClick={handleDeleteSelected}
+                title="Remove part (Delete)"
+                style={{ padding: 5, borderRadius: 7, color: 'var(--terracotta)' }}
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
+            {showLength && (
+              <PartLength part={selectedPart} parts={parts}
+                onBeginDrag={pointerId => { lengthPointer.current = pointerId; }}
+                onChange={width => {
+                  editPart(selectedPart.id, p => ({ ...p, props: { ...p.props, width } }), lengthPointer.current !== null);
+                }} />
+            )}
+          </div>
+        )}
+
+        {(isLinking || showHint || toast || partTip || progress || (level && mode === 'build')) && (
+          <div className={`board-message frosted-pill${messageOnRight ? ' on-right' : ''}`}
+            data-progress={!!progress} data-failed={!!simRef.current?.objectives?.failure} role="status">
+            <Lightbulb size={15} color={isLinking ? 'var(--teal)' : 'var(--brass)'} />
+            <span>
+              {isLinking
+                ? linkDraftRef.current?.type === 'rope'
+                  ? 'Tap gold pulleys in order if needed, then a teal ring. Tap empty space to cancel.'
+                  : 'Select a highlighted part to connect. Tap empty space to cancel.'
+                : toast ?? partTip ?? (showHint && level ? `Hint: ${level.hint}` : progress || level?.goalDescription)}
+            </span>
+          </div>
+        )}
+        {level && <span className="mobile-caption">{levelNumber} · {level.title}</span>}
+        {mode === 'build' && !isLinking && !selectedPart && (
+          <span className="touch-tip">Drag a part onto the board. Tap it to edit.</span>
+        )}
+
+        {wonInfo && level && (
+          <VictoryModal
+            levelNumber={levelNumber}
+            levelTitle={level.title}
+            partsUsed={wonInfo.partsUsed}
+            elapsedSeconds={wonInfo.elapsed}
+            hasNextLevel={hasNextLevel}
+            onNextLevel={() => onNextLevel?.()}
+            onReplay={handleReset}
+          />
+        )}
+      </div>
+    </div>
+  );
+};

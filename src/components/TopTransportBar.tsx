@@ -1,0 +1,138 @@
+import {
+  Play,
+  Pause,
+  StepForward,
+  RotateCcw,
+  Undo2,
+  Redo2,
+  TimerReset,
+  ArrowLeft,
+  HelpCircle,
+  Download,
+  Upload,
+  Trash2,
+} from 'lucide-react';
+import { AudioControls } from './AudioControls';
+
+export type SimSpeed = 1 | 0.25 | 2;
+
+interface TopTransportBarProps {
+  mode: 'build' | 'play';
+  paused: boolean;
+  simSpeed: SimSpeed;
+  caption: string;
+  isSandbox: boolean;
+  onPlay: () => void;
+  onTogglePause: () => void;
+  onCycleSpeed: () => void;
+  onReset: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onHistory: (type: 'undo' | 'redo') => void;
+  autoReset: boolean;
+  onToggleAutoReset: () => void;
+  onBack: () => void;
+  showHint: boolean;
+  onToggleHint?: () => void;
+  onSaveSandbox: () => void;
+  onLoadSandbox: () => void;
+  onClearSandbox: () => void;
+}
+
+export function TopTransportBar({
+  mode,
+  paused,
+  simSpeed,
+  caption,
+  isSandbox,
+  onPlay,
+  onTogglePause,
+  onCycleSpeed,
+  onReset,
+  canUndo,
+  canRedo,
+  onHistory,
+  autoReset,
+  onToggleAutoReset,
+  onBack,
+  showHint,
+  onToggleHint,
+  onSaveSandbox,
+  onLoadSandbox,
+  onClearSandbox,
+}: TopTransportBarProps) {
+  const running = mode === 'play' && !paused;
+  const speed = simSpeed === 0.25 ? 'Slow-Mo' : simSpeed === 2 ? 'Fast' : 'Normal';
+  return (
+    <div className="board-controls">
+      <div className="frosted-pill utility-panel">
+        <button className="workshop-back" onClick={onBack} title="Back to Workshop Menu">
+          <ArrowLeft />
+          <span>{isSandbox ? 'Sandbox' : 'Levels'}</span>
+        </button>
+        <div className="utility-divider" />
+        {isSandbox ? (
+          <>
+            <button onClick={onSaveSandbox} title="Export contraption JSON"><Download /></button>
+            <button onClick={onLoadSandbox} title="Import contraption JSON"><Upload /></button>
+            <button onClick={onClearSandbox} title="Clear board"><Trash2 /></button>
+          </>
+        ) : (
+          <>
+            <button onClick={onToggleHint} title="Show puzzle hint" aria-pressed={showHint}>
+              <HelpCircle />
+            </button>
+            <button
+              className="auto-reset-toggle"
+              aria-label="Auto reset on failure"
+              aria-pressed={autoReset}
+              title="Auto reset on failure"
+              onClick={onToggleAutoReset}
+              onKeyDown={event => {
+                if (event.code === 'Space') event.stopPropagation();
+              }}
+            >
+              <TimerReset aria-hidden="true" />
+              <span>Auto</span>
+            </button>
+          </>
+        )}
+        <div className="utility-divider" />
+        <button title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled={mode !== 'build' || !canUndo}
+          onClick={() => onHistory('undo')}><Undo2 /></button>
+        <button title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled={mode !== 'build' || !canRedo}
+          onClick={() => onHistory('redo')}><Redo2 /></button>
+        <AudioControls />
+      </div>
+
+      <div className="frosted-pill transport-panel">
+        <div className="transport-buttons">
+          <button
+            className="run-button"
+            disabled={running}
+            onClick={mode === 'build' ? onPlay : onTogglePause}
+            title={mode === 'build' ? 'Run contraption (Space)' : 'Resume'}
+          >
+            <Play fill="currentColor" />
+          </button>
+          <button className="pause-button" disabled={!running} onClick={onTogglePause} title="Pause">
+            <Pause fill="currentColor" />
+          </button>
+          <button
+            className="speed-button"
+            data-adjusted={simSpeed !== 1}
+            onClick={onCycleSpeed}
+            title={`Speed: ${speed} (${simSpeed}x)`}
+          >
+            <StepForward fill="currentColor" />
+            <span>{simSpeed}×</span>
+          </button>
+          <button onClick={onReset} title="Stop & Reset (R)">
+            <RotateCcw />
+          </button>
+        </div>
+        {!isSandbox && <div className="level-caption">{caption}</div>}
+      </div>
+    </div>
+  );
+}

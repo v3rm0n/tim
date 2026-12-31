@@ -1,0 +1,95 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { part } from '../levels/builders';
+import { Objective, RuntimePartState } from '../types/game';
+import { ObjectiveTracker } from './objectives';
+import { initRapier, PhysicsSimulation } from './simulation';
+
+beforeAll(initRapier);
+
+describe('Objective groups', () => {
+  it('counts simultaneous targets and restarts the entire hold after a missed tick', () => {
+    const a = { ...part('a', 'candle', 200, 300), powered: true };
+    const b = { ...part('b', 'candle', 600, 300), powered: true };
+    const parts = new Map([[a.id, a], [b.id, b]]);
+    const goals = new ObjectiveTracker([{ kind: 'lit', label: 'Lit', targets: ['a', 'b'], holdFor: 1 }]);
+    expect(goals.step(parts, 0.9)).toBeUndefined();
+    a.powered = false;
+    expect(goals.step(parts, 0.1)).toBeUndefined();
+    expect(goals.status).toContain('Lit 1/2');
+    a.powered = true;
+    expect(goals.step(parts, 0.9)).toBeUndefined();
+    expect(goals.step(parts, 0.1)).toBe(b);
+  });
+
+  it('allows a continuous ten-second motor goal and rejects an empty or missing target', () => {
+    const p = { ...part('motor', 'motor', 400, 200), powered: true };
+    const parts = new Map([[p.id, p]]);
+    for (const targets of [[], ['missing'], ['motor']]) {
+      const goals = new ObjectiveTracker([{ kind: 'powered', label: 'Run', targets, holdFor: 10 }]);
+      for (let i = 0; i < 599; i++) expect(goals.step(parts, 1 / 60)).toBeUndefined();
+      expect(goals.step(parts, 1 / 60)).toBe(targets[0] === 'motor' ? p : undefined);
+    }
+  });
+
+  it('gives a broken protection rule priority over a simultaneous success in either order', () => {
+    const rules: Objective[] = [
+      { kind: 'out', targets: ['wax'], label: 'Out' },
+      { kind: 'intact', targets: ['air'], label: 'Safe' },
+    ];
+    const parts = [part('air', 'balloon', 400, 300), part('pin', 'pin', 400, 270),
+      part('wax', 'candle', 780, 400), part('fan', 'fan', 600, 360)];
+    for (const order of [rules, [...rules].reverse()]) {
+      const sim = new PhysicsSimulation(parts, [], order);
+      try {
+        sim.step();
+        expect(sim.objectives?.failure).toMatch(/balloon popped/);
+        expect(sim.getStates()[2].powered).toBe(false);
+        for (let n = 0; n < 180; n++) sim.step();
+        expect(sim.isWon()).toBe(false);
+        expect(sim.drainSounds().some(ev => ev.type === 'goal_win')).toBe(false);
+      } finally { sim.destroy(); }
+    }
+  });
+
+  it('does not let a bell or marked sensor bypass the basket, and celebrates only once', () => {
+    const parts = [part('lamp', 'laser', 100, 220), part('cell', 'sensor', 300, 220, { isGoal: true }),
+      part('bell', 'bell', 540, 220), part('ball', 'steel_ball', 860, 160), part('cup', 'basket', 860, 480)];
+    const sim = new PhysicsSimulation(parts, [{ id: 'w', type: 'wire', fromId: 'cell', toId: 'bell' }], [
+      { kind: 'rung', label: 'Bell', targets: ['bell'] },
+      { kind: 'triggered', label: 'Beam', targets: ['cell'] },
+      { kind: 'filled', label: 'Basket', targets: ['cup'] },
+    ]);
+    try {
+      sim.step();
+      sim.step();
+      expect(sim.getStates()[2].goalTriggered).toBe(true);
+      expect(sim.isWon()).toBe(false);
+      for (let i = 0; i < 180; i++) sim.step();
+      expect(sim.isWon()).toBe(true);
+      expect(sim.drainSounds().filter(ev => ev.type === 'goal_win')).toHaveLength(1);
+    } finally { sim.destroy(); }
+  });
+
+  it('only opens the chosen frame edge for the named mover', () => {
+    const parts = [part('a', 'steel_ball', 200, 200), part('b', 'steel_ball', 800, 200)];
+    for (const edge of ['left', 'bottom'] as const) {
+      const sim = new PhysicsSimulation(parts, [], [{ kind: 'exit', edge, targets: ['a'], label: 'Exit' }]);
+      try {
+        for (let i = 0; i < 160; i++) sim.step();
+        const [a, b] = sim.getStates();
+        expect(sim.isWon()).toBe(edge === 'bottom');
+        expect(a.exited).toBe(edge === 'bottom' ? edge : undefined);
+        expect(b.y).toBeLessThan(700);
+        expect(b.exited).toBeUndefined();
+      } finally { sim.destroy(); }
+    }
+  });
+
+  it('requires a duration or another task before protection alone can win', () => {
+    const p: RuntimePartState = part('wall', 'brick_wall', 440, 360);
+    const parts = new Map([[p.id, p]]);
+    const goal: Objective = { kind: 'intact', label: 'Protected', targets: ['wall'] };
+    expect(new ObjectiveTracker([goal]).step(parts, 1)).toBeUndefined();
+    expect(new ObjectiveTracker([{ ...goal, holdFor: 1 }]).step(parts, 1)).toBe(p);
+  });
+});

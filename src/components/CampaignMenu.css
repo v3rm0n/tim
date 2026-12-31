@@ -1,0 +1,308 @@
+.menu-frame > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.menu-content {
+  height: 100%;
+  position: relative;
+  display: grid;
+  grid-template-rows: 11cqw minmax(0, 1fr);
+  padding: 0 4.65cqw 2.85cqw;
+}
+.menu-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding-top: 2.4cqw;
+}
+/* Enamel plate with slotted brass screws on the same row of peg holes. */
+.workshop-title {
+  width: 39.6cqw;
+  height: 6.4cqw;
+  font-family: 'Space Grotesk', 'DM Sans', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.05cqw;
+  position: relative;
+  background: linear-gradient(155deg, #fffef6 5%, #fbf5e9 55%, #ece3d1);
+  border-radius: 0.95cqw;
+  box-shadow:
+    inset 0 0.1cqw 0 #fff, inset 0 -0.1cqw 0 #decfba,
+    0 0.19cqw 0 #ad9576, 0.08cqw 0.31cqw 0.25cqw #4e320f55,
+    0.6cqw 0.92cqw 1.05cqw #4c2b1045;
+}
+.workshop-title::before,
+.workshop-title::after {
+  content: '';
+  position: absolute;
+  width: 0.84cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.07cqw #8a642c, 0 0.08cqw 0.09cqw #52391399;
+  background:
+    linear-gradient(135deg, transparent 43%, #78552d 45% 52%, #ffefbf 56%, transparent 58%),
+    radial-gradient(circle at 30% 23%, #fff6cf, #dbb26b 45%, #936124 78%, #f9d496);
+}
+.workshop-title::before { left: 0.84cqw; }
+.workshop-title::after { right: 0.84cqw; rotate: 74deg; }
+.workshop-title img {
+  width: 4.5cqw;
+  height: 4.5cqw;
+  filter: drop-shadow(0 0.12cqw 0.08cqw #58321255);
+}
+.workshop-title h1 {
+  margin: 0;
+  font-size: 2.95cqw;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  color: #28393a;
+  white-space: nowrap;
+  text-shadow: 0 0.08cqw white;
+}
+.workshop-title p {
+  margin: 0.38cqw 0 0 0.17cqw;
+  color: #456b6c;
+  text-transform: uppercase;
+  font-size: 0.85cqw;
+  font-weight: 700;
+  letter-spacing: 0.21em;
+  line-height: 1;
+}
+.menu-tools, .sandbox-open, .level-ranges, .campaign-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.menu-tools {
+  justify-self: end;
+  gap: 1.15cqw;
+}
+.menu-tools .audio-trigger, .sandbox-open {
+  height: 3.7cqw;
+  border-radius: 99px;
+  color: var(--ink);
+}
+.menu-tools .audio-trigger { width: 3.7cqw; }
+.menu-tools svg { width: 1.85cqw; height: 1.85cqw; fill: #737e79; stroke-width: 1.5; color: #737e79; }
+.sandbox-open {
+  gap: .75cqw;
+  padding: 0 1.35cqw;
+  font-weight: 600;
+  font-size: 1.4cqw;
+  letter-spacing: -.02em;
+}
+.sandbox-open svg { fill: var(--teal); color: var(--teal); }
+.menu-tools button:hover { background-color: var(--frosted-strong); }
+.level-ranges {
+  justify-self: center;
+  padding: .3cqw;
+  border-radius: 99px;
+  gap: .18cqw;
+  font-size: 1.05cqw;
+  font-weight: 600;
+  color: #464d4b;
+  font-variant-numeric: tabular-nums;
+}
+.level-ranges button {
+  font: inherit;
+  padding: .68cqw .8cqw;
+  border-radius: 99px;
+}
+.level-ranges button[aria-current], .level-ranges button[aria-current]:hover {
+  background: #5a8082;
+  box-shadow: inset 0 1px 3px #29454640, 0 1px 1px white;
+  color: white;
+}
+.campaign-progress {
+  padding: 0 .92cqw 0 1cqw;
+  margin-left: .5cqw;
+  border-left: 1px solid #6f574c4a;
+  gap: .48cqw;
+}
+.campaign-progress svg { width: 1.3em; height: 1.3em; color: #946c36; fill: #ddb974; }
+.campaign-scroll {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.campaign-scroll::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-scroll { scroll-behavior: smooth; }
+}
+.level-groups {
+  width: 56.2cqw;
+  height: 100%;
+  margin: auto;
+  padding: .75cqw 0 1cqw;
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 1.26cqw;
+  scroll-snap-align: start;
+}
+.level-group {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .82cqw;
+  border-radius: 1.15cqw;
+  padding: 1.05cqw 1.35cqw 1.25cqw;
+  background: linear-gradient(130deg, #fffdf9b8, #faf5eaa1);
+  color: #363a3a;
+}
+.level-group h2 {
+  text-align: center;
+  text-transform: uppercase;
+  margin: 0;
+  font-size: 1.45cqw;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  font-weight: 600;
+}
+.level-group h2 span { color: #78552c; }
+.level-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.18cqw;
+}
+.level-tiles button {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 1.4cqw;
+  justify-items: center;
+  align-items: center;
+  padding: .42cqw .12cqw .38cqw;
+  border: 1px solid #fffef9;
+  border-radius: .91cqw;
+  background: linear-gradient(130deg, #fffcf6ef, #f8f6f1e0);
+  box-shadow: inset 0 1px 3px #fff, inset 0 -2px 4px #d8caba2e,
+    0 2px 3px #4e321d1c, .2cqw .49cqw .65cqw #54341936;
+}
+.level-icon { --thumbnail-size: 5.45cqw; filter: drop-shadow(.17cqw .25cqw .2cqw #55331530); }
+.level-number {
+  font-size: 1.17cqw;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.level-number span { display: none; }
+.level-tiles [aria-current], .level-tiles button:is(:hover, :focus-visible) {
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 .14cqw var(--teal), 0 2px 3px #4e321d26, .2cqw .49cqw .65cqw #54341936;
+}
+.level-tiles button:is(:hover, :focus-visible) { z-index: 1; background: #fffdf7; }
+.menu-header button:focus-visible, .level-tiles button:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
+.level-next, .level-complete { position: absolute; pointer-events: none; }
+.level-next { right: .72cqw; top: .72cqw; width: 1.38cqw; height: 1.38cqw; color: var(--teal); }
+.level-complete {
+  display: grid;
+  place-items: center;
+  right: -.5cqw;
+  top: -.5cqw;
+  width: 2.35cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 20%, #fff8cc, #dcb771 60%, #9d713b 84%, #fad28a);
+  border: 1px solid #977144;
+  color: #8d5f30;
+  box-shadow: inset 0 1px 1px #fffae7, .11cqw .22cqw .26cqw #57381544;
+}
+.level-complete svg { rotate: 14deg; filter: drop-shadow(0 1px #ffeba7); }
+@media (min-width: 1101px) and (min-height: 561px) {
+  .level-group:only-child { grid-row: 2; }
+  .level-tiles :is([aria-current], button:hover, button:focus-visible) .level-number {
+    font-size: .78cqw;
+    font-weight: 650;
+    letter-spacing: -.02em;
+    max-width: 8.6cqw;
+  }
+  .level-tiles :is([aria-current], button:hover, button:focus-visible) .level-number span { display: inline; }
+}
+@media (max-width: 1100px), (max-height: 560px) {
+  .menu-shell { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .menu-frame { --compact-menu: 1; }
+  .menu-content { padding: 18px 22px 15px; grid-template-rows: auto minmax(0, 1fr); }
+  .menu-header { padding: 0; gap: 6px; min-height: 58px; }
+  .workshop-title {
+    width: auto;
+    height: 60px;
+    padding: 0 24px;
+    border-radius: 10px;
+    gap: 10px;
+    box-shadow: inset 0 -2px 3px #d3bb974d, 0 2px 0 #ad9576, 3px 6px 9px #4c2b1045;
+  }
+  .workshop-title::before, .workshop-title::after { width: 7px; }
+  .workshop-title::before { left: 9px; }
+  .workshop-title::after { right: 9px; }
+  .workshop-title img { width: 36px; height: 36px; }
+  .workshop-title h1 { font-size: clamp(20px, 5.9cqw, 26px); }
+  .workshop-title p { font-size: 9px; margin-top: 3px; }
+  .menu-tools { gap: 9px; }
+  .menu-tools .audio-trigger, .sandbox-open { height: 40px; }
+  .menu-tools .audio-trigger { width: 40px; }
+  .menu-tools svg { width: 19px; height: 19px; }
+  .sandbox-open { font-size: 14px; padding: 0 14px; gap: 7px; }
+  .level-ranges { font-size: 14px; padding: 4px; gap: 3px; }
+  .level-ranges button { padding: 9px 9px; }
+  .campaign-progress { padding: 0 10px 0 13px; margin-left: 4px; gap: 6px; }
+  .campaign-scroll { scroll-snap-type: none; margin: 3px -7px 0; padding: 0 7px; }
+  .level-groups { width: min(100%, 735px); height: auto; grid-template-rows: none; gap: 14px; padding: 7px 0; }
+  .level-group { gap: 9px; border-radius: 12px; padding: 12px 14px 14px; }
+  .level-group h2 { font-size: clamp(14px, 3.55cqw, 18px); }
+  .level-tiles { gap: clamp(7px, 1.7cqw, 14px); }
+  .level-tiles button {
+    height: clamp(67px, 18.5cqw, 102px);
+    grid-template-rows: minmax(0, 1fr) 17px;
+    border-radius: 9px;
+    padding: 3px 0 5px;
+  }
+  .level-icon { --thumbnail-size: clamp(38px, 11.6cqw, 74px); }
+  .level-number { font-size: 15px; }
+  .level-next { width: 12px; height: 12px; top: 4px; right: 4px; }
+  .level-complete { width: 19px; top: -4px; right: -4px; }
+  @container (max-width: 960px) {
+    .menu-header { grid-template-columns: auto 1fr; gap: 11px; }
+    .level-ranges { grid-row: 2; grid-column: 1 / -1; font-size: 13px; }
+    .level-ranges button { padding: 8px 12px; }
+  }
+  @container (max-width: 775px) {
+    .level-group { padding: 10px; }
+    .menu-tools svg { width: 17px; height: 17px; }
+  }
+  @container (max-width: 580px) {
+    .menu-header { grid-template-columns: 1fr auto; gap: 10px 6px; }
+    .workshop-title { grid-column: 1 / -1; }
+    .level-ranges { grid-column: 1; justify-self: start; font-size: clamp(11px, 3cqw, 13px); padding: 3px; gap: 0; white-space: nowrap; }
+    .level-ranges button { padding: 9px clamp(4px, 1.15cqw, 7px); }
+    .campaign-progress { padding: 0 5px; gap: 3px; margin-left: 2px; }
+    .sandbox-open { font-size: 13px; padding: 0 10px; }
+    .menu-tools { gap: 6px; }
+  }
+  @container (max-width: 500px) {
+    .sandbox-open svg, .sandbox-suffix { display: none; }
+    .sandbox-open { padding: 0 7px; font-size: 12px; }
+  }
+  @container (max-width: 395px) {
+    .menu-content { padding-inline: 18px; }
+    .level-group { padding: 10px 8px; }
+  }
+  @container (max-width: 412px) {
+    .campaign-progress svg { display: none; }
+  }
+  @container (max-width: 375px) {
+    .menu-header { column-gap: 4px; }
+    .workshop-title { gap: 6px; }
+    .workshop-title img { width: 29px; height: 29px; }
+    .level-ranges button { padding-inline: 2px; }
+    .campaign-progress { font-size: 10px; padding: 0 3px; }
+    .menu-tools { gap: 4px; }
+    .sandbox-open { width: 40px; padding: 0; }
+    .sandbox-open svg { display: block; }
+    .sandbox-open span { display: none; }
+    .level-group h2 { font-size: 13px; }
+  }
+}
