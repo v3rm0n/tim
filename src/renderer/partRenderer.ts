@@ -1,5 +1,6 @@
 import { drawFuse } from './power';
 import { drawBurst } from './sparks';
+import { drawBulbGlow, drawFlashlightGlow } from './beams';
 import { drawCandleFire, drawExhaust, litRocket } from './fire';
 import { oval, screw } from './finishes';
 import { drawJackBody, drawJackTop } from './jackBox';
@@ -136,6 +137,7 @@ export function drawPart(
       }
       if (sp) sprite(sp, -dims.width / 2, -dims.height / 2, dims.width, dims.height,
         state.type === 'mouse_hole' ? 5 : state.type === 'solar_panel' ? 9 : 18);
+      if (details && state.type === 'bulb' && state.powered) drawBulbGlow(ctx);
       break;
     }
     case 'jack_box':
@@ -154,6 +156,7 @@ export function drawPart(
         else if (state.type === 'flashlight') sprite(sp, -48, -24, 96, 48, 16);
         else sprite(sp, -dims.width / 2, -dims.height / 2, dims.width, dims.height, 16);
       }
+      if (details && state.type === 'flashlight' && state.powered) drawFlashlightGlow(ctx);
       if (details && state.type === 'rocket' && state.powered) drawExhaust(ctx, state);
       break;
     }

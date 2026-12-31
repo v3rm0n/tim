@@ -1,3 +1,5 @@
+import { texture } from './finishes';
+
 // A wrapping field lets the gas travel down the jet continuously, including
 // across the loop seam. The smaller eddies break up the cooler outer edge.
 let seed = 193;
@@ -15,24 +17,6 @@ function noise(x: number, y: number) {
   const first = field[top + a] + (field[top + b] - field[top + a]) * blend;
   const last = field[bottom + a] + (field[bottom + b] - field[bottom + a]) * blend;
   return first + (last - first) * v * v * (3 - 2 * v);
-}
-
-function texture(width: number, height: number,
-  shade: (x: number, y: number, data: Uint8ClampedArray, index: number) => void) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const c = canvas.getContext('2d')!;
-  const pixels = c.createImageData(width, height);
-  let index = 0;
-  for (let j = 0; j < height; j++) {
-    for (let i = 0; i < width; i++) {
-      shade((i + 0.5) / width, (j + 0.5) / height, pixels.data, index);
-      index += 4;
-    }
-  }
-  c.putImageData(pixels, 0, 0);
-  return canvas;
 }
 
 // Bake one small frame on first use and share it across all burning parts.

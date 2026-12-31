@@ -17,6 +17,7 @@ interface RayHit {
   ny: number;
   partId: string | null;
   partType: string | null;
+  lens?: Point;
 }
 
 function raySegmentIntersect(
@@ -131,8 +132,9 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
   ];
 
   for (const emitter of parts) {
-    const warm = emitter.type === 'flashlight' || emitter.type === 'bulb';
-    if (!warm && emitter.type !== 'laser') continue;
+    const source = emitter.type;
+    if (source !== 'flashlight' && source !== 'bulb' && source !== 'laser') continue;
+    const warm = source !== 'laser';
     const isPowered = emitter.powered ?? emitter.props?.initiallyPowered ?? !warm;
     const preview = !isPowered && build && warm;
     if (!isPowered && !preview) continue;
@@ -144,11 +146,11 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
     dx /= len;
     dy /= len;
 
-    const offset = emitter.type === 'bulb' ? 44 : warm ? 48 : 38;
+    const offset = source === 'bulb' ? 44 : warm ? 48 : 38;
     let ox = emitter.x + dx * offset;
     let oy = emitter.y + dy * offset;
     let ignoreId: string | null = emitter.id;
-    let focusing = false;
+    let lens: Point | undefined;
 
     for (let bounce = 0; bounce < 7; bounce++) {
       let best: RayHit | null = null;
@@ -275,22 +277,24 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
             ny: hit.ny,
             partId: p.id,
             partType: p.type,
+            lens: p.type === 'magnifier' ? { x: p.x, y: p.y } : undefined,
           };
         }
       }
 
       if (!best) break;
 
-      const focused = focusing && best.t >= FOCAL_LENGTH - 0.001;
-      const hitReflect = !focusing && best.partType === 'mirror';
+      const focused = !!lens && best.t >= FOCAL_LENGTH - 0.001;
+      const hitReflect = !lens && best.partType === 'mirror';
       const hitSensor = !focused && (best.partType === 'sensor' || best.partType === 'solar_panel');
       const x2 = focused ? ox + dx * FOCAL_LENGTH : best.x;
       const y2 = focused ? oy + dy * FOCAL_LENGTH : best.y;
       segments.push({
+        source,
         startsBeam: bounce === 0,
         x1: ox,
         y1: oy,
-        x2, y2, warm, preview, focusing, focused,
+        x2, y2, preview, lens, focused,
         hitReflect,
         hitSensor,
       });
@@ -300,8 +304,8 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
         break;
       }
 
-      if (best.partType === 'magnifier') {
-        focusing = true;
+      if (best.lens) {
+        lens = best.lens;
         ox = best.x;
         oy = best.y;
         ignoreId = best.partId;
@@ -311,7 +315,7 @@ export function computeLasers(parts: RuntimePartState[], build = false): {
         if (!preview) litSensorIds.add(best.partId);
         break;
       }
-      if (focusing) break; // An obstruction ahead of the focus leaves no hot spot.
+      if (lens) break; // An obstruction ahead of the focus leaves no hot spot.
 
       if (hitReflect) {
         const dot = dx * best.nx + dy * best.ny;

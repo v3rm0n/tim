@@ -147,6 +147,7 @@ export interface GhostTrail {
 }
 
 export interface LaserSegment {
+  source: 'laser' | 'flashlight' | 'bulb';
   startsBeam: boolean;
   x1: number;
   y1: number;
@@ -154,9 +155,9 @@ export interface LaserSegment {
   y2: number;
   hitReflect: boolean;
   hitSensor: boolean;
-  warm?: boolean;
   preview?: boolean;
-  focusing?: boolean;
+  /** Center of the glass this segment leaves, even for an off-axis hit. */
+  lens?: Point;
   focused?: boolean;
 }
 

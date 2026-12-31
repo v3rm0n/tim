@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { RuntimePartState } from '../types/game';
-import { computeLasers } from './laser';
+import { computeLasers, FOCAL_LENGTH } from './laser';
 
 function part(id: string, type: RuntimePartState['type'], x: number, y: number, angle = 0): RuntimePartState {
   return { id, type, x, y, angle, flipped: false, locked: false };
 }
 
 describe('Laser paths', () => {
+  it.each(['flashlight', 'bulb', 'laser'] as const)('keeps the %s source and off-axis lens position through a reflection', type => {
+    const { segments, heat } = computeLasers([
+      { ...part('source', type, 120, 200), powered: true },
+      part('turn', 'mirror', 400, 200, Math.PI / 4),
+      part('glass', 'magnifier', 420, 360),
+    ]);
+    expect(segments.map(s => s.source)).toEqual([type, type, type]);
+    expect(segments[1].lens).toBeUndefined();
+    expect(segments[2].lens).toEqual({ x: 420, y: 360 });
+    expect(heat[0].x).toBeCloseTo(400);
+    expect(heat[0].y).toBeCloseTo(360 + FOCAL_LENGTH);
+  });
+
   it('joins both turns exactly and starts a fresh path for a second emitter', () => {
     const { segments, litSensorIds } = computeLasers([
       part('source', 'laser', 120, 400),

@@ -10,6 +10,24 @@ export function paint(w: number, h: number, draw: (ctx: Pen) => void) {
   return canvas;
 }
 
+export function texture(width: number, height: number,
+  shade: (x: number, y: number, data: Uint8ClampedArray, index: number) => void) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const c = canvas.getContext('2d')!;
+  const pixels = c.createImageData(width, height);
+  let index = 0;
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      shade((i + 0.5) / width, (j + 0.5) / height, pixels.data, index);
+      index += 4;
+    }
+  }
+  c.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 export function sheen(gradient: CanvasGradient, colors: string[]) {
   colors.forEach((value, i) => gradient.addColorStop(i / (colors.length - 1), value));
   return gradient;

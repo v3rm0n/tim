@@ -1,6 +1,6 @@
-import { BOARD_HEIGHT, BOARD_WIDTH, BoardEdge, FRAME_THICKNESS, LaserSegment, RuntimePartState } from '../types/game';
-import { oval, Pen, rect, screw, sheen } from './finishes';
-import { drawExhaust, glow, smoke } from './fire';
+import { BOARD_HEIGHT, BOARD_WIDTH, BoardEdge, FRAME_THICKNESS, RuntimePartState } from '../types/game';
+import { Pen, rect, screw, sheen } from './finishes';
+import { drawExhaust, smoke } from './fire';
 import { getSprite } from './spriteAtlas';
 
 export function drawExit(c: Pen, target: RuntimePartState, edge: BoardEdge) {
@@ -102,45 +102,4 @@ export function drawBalloonBurst(c: Pen, p: RuntimePartState) {
     c.fill();
     c.restore();
   }
-}
-
-export function drawLightBeam(c: Pen, segment: LaserSegment, time: number) {
-  const { x1, x2, y1, y2, preview, focusing, focused } = segment;
-  const length = Math.hypot(x2 - x1, y2 - y1);
-  c.save();
-  c.translate(x1, y1);
-  c.rotate(Math.atan2(y2 - y1, x2 - x1));
-  const width = focusing ? 18 : 10;
-  const end = focusing ? (focused ? 1 : 7) : 14;
-  c.fillStyle = sheen(c.createLinearGradient(0, -width, 0, width),
-    ['#ffda5d22', '#ffe780a8', '#fffadbe0', '#ffe780a8', '#ffda5d22']);
-  if (preview) c.globalAlpha = 0.43;
-  c.beginPath();
-  c.moveTo(0, -width);
-  c.lineTo(length, -end);
-  c.lineTo(length, end);
-  c.lineTo(0, width);
-  c.fill();
-  c.globalAlpha = 1;
-  if (preview) c.setLineDash([6, 6]);
-  c.strokeStyle = preview ? '#965720ba' : '#fffce1';
-  c.lineWidth = preview ? 1.8 : 2.5;
-  c.beginPath();
-  c.moveTo(0, 0);
-  c.lineTo(length, 0);
-  c.stroke();
-  if (focused && preview) {
-    c.setLineDash([]);
-    c.lineWidth = 2.5;
-    c.strokeStyle = '#c76229';
-    c.beginPath();
-    c.arc(length, 0, 9, 0, Math.PI * 2);
-    c.stroke();
-    oval(c, length, 0, 3.5, 3.5, '#ce5621');
-  } else if (focused) {
-    glow(c, length, 0, 23 + Math.sin(time * 17) * 2);
-    const spot = c.createRadialGradient(length, 0, 0.5, length, 0, 6);
-    oval(c, length, 0, 6, 6, sheen(spot, ['#ffffff', '#ffffea', '#ffdd6dda', '#ff840000']));
-  }
-  c.restore();
 }

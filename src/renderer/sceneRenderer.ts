@@ -11,12 +11,13 @@ import {
   RuntimePartState,
 } from '../types/game';
 import { drawBelt } from './belt';
+import { drawLightHighlights, drawLightShafts } from './beams';
 import { drawCable } from './cable';
 import { beltLoop, cableCurve, cablePath, shaft } from './linkGeometry';
 import { drawRunner } from './gerbil';
 import { drawJackTop } from './jackBox';
 import { drawSockets } from './power';
-import { drawBalloonBurst, drawExit, drawLightBeam } from './sparks';
+import { drawBalloonBurst, drawExit } from './sparks';
 import { getLinkPortPos, hitTestPart, selectionFrame } from '../engine/geometry';
 import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCatalog';
 import { getPegboardBackdrop } from './boardBackdrop';
@@ -126,6 +127,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   for (const p of parts) {
     if (p.id !== draggingId) drawPart(ctx, p, { pass: 'cast' });
   }
+  drawLightShafts(ctx, lasers, timeSec);
   ctx.restore();
 
   // 3. Hang the twine and cast shadows from cables and drive belts.
@@ -192,7 +194,8 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   // The beam stays visible on the glass even while a mirror is being positioned.
   const draggingOptics = draggedPart && ['mirror', 'laser', 'flashlight', 'bulb', 'solar_panel', 'magnifier'].includes(draggedPart.type);
   if (draggedPart && draggingOptics) drawPart(ctx, draggedPart, { elevated: true });
-  drawLasers(ctx, lasers, timeSec);
+  drawLasers(ctx, lasers);
+  drawLightHighlights(ctx, lasers, timeSec);
   for (const p of fgParts) if (p.popped) drawBalloonBurst(ctx, p);
   if (celebration) drawCelebration(ctx, celebration);
 
@@ -375,12 +378,9 @@ function drawForceFields(
   }
 }
 
-function drawLasers(ctx: CanvasRenderingContext2D, lasers: LaserSegment[], timeSec: number): void {
+function drawLasers(ctx: CanvasRenderingContext2D, lasers: LaserSegment[]): void {
   if (lasers.length === 0) return;
-  for (const seg of lasers) {
-    if (seg.warm || seg.focusing) drawLightBeam(ctx, seg, timeSec);
-  }
-  lasers = lasers.filter(s => !s.warm && !s.focusing);
+  lasers = lasers.filter(s => s.source === 'laser' && !s.lens);
   if (!lasers.length) return;
   ctx.save();
   ctx.lineCap = 'round';
