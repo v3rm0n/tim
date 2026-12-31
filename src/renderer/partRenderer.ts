@@ -183,6 +183,7 @@ export function drawPart(
       ctx.rotate(state.angle);
       const sp = getSprite('domino');
       if (sp) {
+        if (!isIcon) ctx.imageSmoothingQuality = 'medium';
         const dw = dims.width + 2;
         const dh = dims.height;
         sprite(sp, -dw / 2, -dh / 2, dw, dh, 28);
@@ -374,23 +375,24 @@ export function drawPart(
     }
 
     case 'fan': {
-      ctx.rotate(state.angle);
-      if (state.flipped) ctx.scale(-1, 1);
       const body = getSprite('fan');
       const rotor = getSprite('fanRotor');
       const guard = getSprite('fanGuard');
-      if (body && rotor && guard) {
-        ctx.translate(-36, -58);
-        sprite(body, 0, 0, 76, 94);
-        // Rotate in the rotor's plane before projecting it into the side view.
-        ctx.save();
-        ctx.translate(52, 34);
-        ctx.scale(0.44, 1);
-        ctx.rotate(state.spinAngle ?? 0);
-        sprite(rotor, -29, -29, 58, 58);
-        ctx.restore();
-        sprite(guard, 0, 0, 76, 94);
-      }
+      if (!body || !rotor || !guard) break;
+      if (!isIcon) ctx.imageSmoothingQuality = 'medium';
+      ctx.rotate(state.angle);
+      if (state.flipped) ctx.scale(-1, 1);
+      // Register all three layers at the spindle. Only the blades turn,
+      // in their own plane before projection into the side view.
+      ctx.translate(16, -24);
+      sprite(body, -54, -19, 54, 78);
+      ctx.save();
+      ctx.scale(0.44, 1);
+      // Stagger the resting blades against the guard wires at tray size.
+      ctx.rotate((state.spinAngle ?? 0) + Math.PI / 6);
+      sprite(rotor, -27, -27, 54, 54);
+      ctx.restore();
+      sprite(guard, -17, -33, 40, 68);
       break;
     }
 
@@ -476,6 +478,7 @@ export function drawPart(
       const h = dims.height;
       const sp = getSprite('basket');
       if (sp) {
+        if (!isIcon) ctx.imageSmoothingQuality = 'medium';
         sprite(sp, -w / 2, -h / 2, w, h);
       }
       if (state.goalTriggered && details) {
@@ -612,12 +615,11 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, siz
     type === 'conveyor' || type === 'gerbil' || type === 'motor' || type === 'seesaw' || type === 'fan' || type === 'scissors') {
     const props = type === 'fuse' ? { width: 66 } : type === 'conveyor' ? { width: 108 } : undefined;
     const dims = getPartDimensions(type, props);
-    const maxDim = type === 'candle' ? 88 : type === 'fan' ? 94 : Math.max(dims.width, dims.height, 50);
+    const maxDim = type === 'candle' ? 88 : type === 'fan' ? 92 : Math.max(dims.width, dims.height, 50);
     const scale = Math.min(1, (size * 0.78) / maxDim);
     ctx.translate(size / 2, size / 2 + (type === 'seesaw' ? 4 : 1));
     ctx.scale(scale, scale);
-    if (type === 'candle') ctx.translate(0, 11);
-    if (type === 'fan') ctx.translate(-2, 10);
+    if (type === 'candle' || type === 'fan') ctx.translate(0, 11);
     drawPart(
       ctx,
       {

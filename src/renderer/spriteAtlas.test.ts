@@ -18,8 +18,11 @@ it('ships every sprite requested by the atlas, including secondary poses', () =>
 
   preloadSprites();
   expect(isSpriteAtlasReady()).toBe(true);
-  for (const pose of ['catStride', 'mouseTuck', 'occupied', 'bulbOn', 'jackSheet', 'bound'] as const) {
-    expect(requests.has(`/sprites/${pose}.webp`)).toBe(true);
-    expect(getSprite(pose)).toBeTruthy();
+  for (const name of [
+    'catStride', 'mouseTuck', 'occupied', 'bulbOn', 'jackSheet', 'bound',
+    'fan', 'fanRotor', 'fanGuard', 'domino', 'basket', 'basketBack',
+  ] as const) {
+    expect(requests.has(`/sprites/${name}.webp`)).toBe(true);
+    expect(getSprite(name)).toBeTruthy();
   }
 });

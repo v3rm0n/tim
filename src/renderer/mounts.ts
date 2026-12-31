@@ -204,7 +204,11 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
         }
       }
       const back = getSprite('basketBack');
-      if (back)
+      if (back) {
+        ctx.save();
+        // Keep the rear ribs distinct from the mesh drawn over a caught ball.
+        ctx.globalAlpha *= 0.62;
+        ctx.imageSmoothingQuality = 'medium';
         paintSprite(
           ctx,
           back,
@@ -216,6 +220,8 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
           12,
           elevated
         );
+        ctx.restore();
+      }
       break;
     }
   }

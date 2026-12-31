@@ -22,6 +22,9 @@ The study covers all eleven new parts from Acts 9–11, the gerbil wheel and fou
 | [Gerbil wheel](wheel.webp) | Three-spoke wheel, sleeping pose and two running poses |
 | [Clockwork](clockwork.webp) | Box, separate head, pull-cord bulb and solar panel |
 | [Earlier hardware](hardware.webp) | Laser, sensor, magnet and bell |
+| [Desk fan](fan-layers.webp) | Motor and stand, rotor and guard, added after the original review |
+| [Catcher basket](basket-domino.webp) | Front grille, rear hoop and first maple domino study |
+| [Domino](domino.webp) | Selected ivory finish with a shaded maple edge and inset brass pin |
 
 The game uses individual transparent [WebP sprites](../../../public/sprites/) cropped from these sheets. Only the game sprites ship with the build. The [paired views](proofs/studies.webp), [board layouts](proofs/board.webp), [tray comparisons](proofs/tray.webp) and [original inventory](proofs/catalog.webp) are snapshots for the review. The board layouts use the game renderer with staged positions and poses. Close-ups shorten both sets of cast shadows to keep adjacent samples clear.
 
@@ -33,10 +36,61 @@ Each frame uses four source pixels per board unit. Keep clear edges for the shad
 - The magnifier has a 30-unit lens radius with its center at (30, 30) in the 76 × 76 frame. The bulb pin is 28 units behind and 28 above center. Keep the unlit and lit sockets aligned.
 - The winding screw is centered at (192, 152) in the jack’s 384 × 304 image. The gerbil wheel rotates around (244, 244) in the 488 × 488 rim. Draw the belt between the rim and the upright runner.
 - The running toys cycle through extension, landing, a standing step and a crouch. Align all four frames at the lowest paw and advance by distance traveled. The right stud of the empty and occupied arches takes the signal wire 25 units right and 16 below center.
+- The desk fan's spindle is 16 board units right of center and 24 above. Align the right edge of the [motor and stand](../../../public/sprites/fan.webp) with the spindle. Spin the [rotor](../../../public/sprites/fanRotor.webp) about pixel (108, 108) before scaling its width to 44%. The [guard](../../../public/sprites/fanGuard.webp) stays in front of the blades.
+- The [rear hoop](../../../public/sprites/basketBack.webp) and [front grille](../../../public/sprites/basket.webp) share a 104 × 76 frame. Keep the two top corner posts aligned. On the board, the rear hoop sits behind the ball at reduced opacity. The front grille and any goal badge go over the ball.
+- The [domino](../../../public/sprites/domino.webp) rotates around the center of its 20 × 64 frame. Its bevel extends one unit past each side of the 18 × 64 physics body. Keep the bottom edge flush with the shelf.
 
 ## Image prompts
 
 The built-in image generation tool produced the sheets with transparent backgrounds. The prompts below include the initial lighting study used for the selected rocket. The saved WebP sheets retain the generated alpha channel at the original pixel dimensions.
+
+<details>
+<summary>Desk fan</summary>
+
+The source crops use pixel coordinates measured from the top left of the sheet.
+
+| Layer | Origin | Source size | Sprite size |
+| --- | --- | --- | --- |
+| Motor and stand | (110, 12) | 520 × 698 | 216 × 312 |
+| Rotor | (782, 0) | 692 × 692 | 216 × 216 |
+| Guard | (1634, 2) | 384 × 708 | 160 × 272 |
+
+```text
+Use case: stylized-concept. A production sprite sheet for a miniature Nordic workshop puzzle game. Landscape, three fully separate photographic cutouts side by side in one row on transparent alpha. An exquisite 1950s ivory tabletop electric fan disassembled neatly into precisely THREE parts for animation. All parts equally tall, none touching, with a clear transparent margin all around and between each one. Bright soft window light from upper left, warm bounce, realistic crevice shadows and distinct specular edges. Beautiful period industrial design, rounded cast enamel, satin turned brass, a touch of honest wear. Bold silhouettes that read at small size. Sharp macro product photography throughout, no line art or outlines.
+LEFT: stationary motor and pedestal as ONE piece, viewed exactly from the SIDE. A streamlined horizontal warm ivory enamel capsule, rounded left end, a few dark curved air slots near the back, tiny brass oscillation knob on top, narrow brass collar and a short bare straight spindle pointing to the RIGHT. The capsule sits on a small pivot with one visible slotted brass bolt, a gracefully tapering swan neck spreading into a broad low domed ivory foot with a small brass button and thin dark rubber sole. The flat bottom of the base is horizontal. The assembled pedestal is about 1.5 times taller than wide and the horizontal shaft is one quarter down from the top. No blades or cage attached.
+CENTER: the detached fan propeller ONLY, in perfectly straight-on FRONT view with a true circular sweep. Precisely FOUR identical broad, rounded, gently cupped fan blades at even 90 degree intervals around a small central turned brass hub, forming a symmetrical four leaf clover. Painted satin deep muted blue-green petrol teal metal blades with rolled edges, beautiful curved reflections and distinct gaps between blades. No ring, no guard, no stand, no movement blur.
+RIGHT: ONLY the empty round brass wire safety guard in three-quarter SIDE VIEW facing RIGHT. A tall, narrow, upright ellipse, half as wide as tall. Light open construction with TWO hoops, eight widely spaced slender curved spokes arching forward from the rim to a small plain brass center cap near the right edge, very open and airy, fully transparent through the gaps. No backing, no blades, no motor or pedestal.
+Exactly three isolated pieces, each fully visible. Nothing else. No floor, no shadow outside any part, no cords, lettering, badges, arrows, lines, labels or logo.
+```
+
+</details>
+
+<details>
+<summary>Catcher basket and domino</summary>
+
+The two basket layers come from the same sheet. The domino uses the second image, which retains the double four and shows more of the side bevel.
+
+| Layer | Origin | Source size | Sprite size |
+| --- | --- | --- | --- |
+| Front grille | (12, 12) | 916 × 670 | 416 × 304 |
+| Rear hoop | (964, 22) | 888 × 702 | 416 × 304 |
+| Ivory domino | (10, 56) | 704 × 2054 | 80 × 256 |
+
+```text
+Use case: stylized-concept. A wide landscape production sprite sheet for a tactile Nordic workshop puzzle game. THREE separate cutouts in a single horizontal row, isolated on transparent alpha. Two matching brass grille panels from the SAME miniature wire catcher basket and one ivory wooden domino. All three are the same height, entirely in frame, 4% transparent margin around them, no overlap. Photorealistic macro product photography of real midcentury tabletop toys with exquisite material detail, precise machined edges, tiny natural marks and beautiful dimensional shading. Warm studio softbox from upper left, rich bronze shadows in crevices, warm reflected light, clear pale glints along metal edges. Crisp orthographic front elevation, level camera. Every hole and gap truly transparent. No text, floor, ground shadow, background, labels or extra hardware.
+LEFT: ONLY the FRONT HALF of an open golden brass wire wastebasket, the far half has been removed. Think of one curved trapezoidal wire panel bowing gently toward us. It is wider than tall, ratio 1.45 to 1. Mouth at the top, base at the bottom, gently tapered. Beautiful substantial rounded burnished brass rolled upper rail, dipping in a shallow smile towards the center. A matching slightly narrower brass rail at the bottom about 75% of the width. One simple graceful grid, exactly EIGHT spacious open columns and FIVE rows of near-square holes, slender round golden rods, one layer thick. The two outer uprights have small turned collars at each end. The grid glints as exquisitely finished jewelry, mechanical simplicity at tiny scale. No handle, no solid bottom, no rear wires, no second rim, nothing behind this single grille. We see directly through the large openings.
+MIDDLE: Matching detached REAR HALF of the same basket, identical trapezoid dimensions, aligned to the same height and same size as the first panel. Here we see only one thin brass upper rail gently arcing UP in the middle like a frown, a matching shorter bottom rail, the side rods, and just four evenly spaced slender vertical ribs. NO horizontal wires in between. Slightly darker antique brass. Again just a single transparent open panel, no handle, no bottom surface, no second rim. There is a generous transparent gutter between the two panels.
+FAR RIGHT: A single upright, tall, slim double-four DOMINO tile. Three times taller than wide. Perfectly vertical, flush square bottom and top edges, straight sides with softly rounded corners and a small visible honey-colored right side bevel. Aged ivory blonde maple, subtle real vertical silky grain, clean softly polished edges, clear depth. Exactly FOUR deep circular dark espresso pips in the corners of the upper half, and exactly FOUR in the lower half. Large near-black pips, defined shadows and catchlights inside. A fine dark incised horizontal line divides the two halves with ONE small flush polished brass pin at its very center. No other motifs.
+Three items only. Transparent background everywhere, no illustrations, no strokes, no watermark.
+```
+
+The domino edit used the basket sheet as its reference.
+
+```text
+Use case: precise-object-edit. Make a production sprite of ONLY the upright double-four domino from the far RIGHT of this reference sheet. Omit both wire panels and everything else. Portrait canvas. Single isolated tile filling the height with 4 percent clear margin. Transparent alpha around the object. Preserve the same eight deeply recessed dark brown-black circular pips arranged as four on each end, slim dark center groove, one small polished golden brass pin perfectly in the center, softly rounded corners and precise hand-crafted detail. Keep the warm upper left studio light. Improve the tile's depth and lighten its face to PALE MILKY IVORY with a fine visible silky grain of whitewashed maple running vertically. Show a distinct right side plane of warm natural honey maple in shade, taking one fifth of the total width, with a bright rounded bevel catching the light where it meets the pale front face. The front face fills the other four fifths. A physical thick wooden toy, premium Nordic tabletop craftsmanship, realistic macro photography. Critically, keep the full silhouette a tall, straight rectangle, about 3.2 times as tall as wide, with absolutely vertical parallel sides. Strict orthographic elevation. No top face visible. The top and bottom edges are flat horizontal lines across the whole piece, no slant. Four large black circular pips, one in each corner of the TOP half. Four matching pips in the BOTTOM half. No other dots, marks, text, feet, floor, cast shadow, scenery, background, or other objects.
+```
+
+</details>
 
 <details>
 <summary>Animal toys</summary>
