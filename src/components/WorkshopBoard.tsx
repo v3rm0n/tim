@@ -193,6 +193,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const linkDraftRef = useRef<RenderSceneOptions['linkDraft']>(null);
   const lengthPointer = useRef<number | null>(null);
   const sandboxImport = useRef(0);
+  const cancelSandboxImport = useCallback(() => { sandboxImport.current++; }, []);
   const [isDragging, setIsDragging] = useState(false);
   const [isLinking, setIsLinking] = useState(false);
 
@@ -217,11 +218,11 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     });
     return () => {
       active = false;
-      sandboxImport.current++;
+      cancelSandboxImport();
       simRef.current?.destroy();
       simRef.current = null;
     };
-  }, []);
+  }, [cancelSandboxImport]);
 
   const cancelLink = useCallback(() => {
     linkDraftRef.current = null;
@@ -943,14 +944,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   }, [handleReset, showToastMsg, cancelLink]);
 
   const handleClearSandbox = useCallback(() => {
-    sandboxImport.current++;
+    cancelSandboxImport();
     handleReset();
     dispatch({ type: 'edit', change: ({ parts, links }) => parts.length || links.length ? { parts: [], links: [] } : {} });
     ghostTrailsRef.current = [];
     setSelectedId(null);
     cancelLink();
     setToast(null);
-  }, [handleReset, cancelLink]);
+  }, [handleReset, cancelLink, cancelSandboxImport]);
 
   // Compute floating contextual action pill above selected part (Pass 2B!)
   const selectedPart = useMemo(
