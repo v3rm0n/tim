@@ -6,7 +6,7 @@ const socket = { requiresPower: true };
 export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 56, act: 11, title: 'WIND IT BACK', subtitle: 'A spring with a memory', icon: 'jack_box',
-    goalDescription: 'Wind up the jack-in-the-box and launch steel over the divider to the bell.',
+    goalDescription: 'Ring the bell with the steel ball.',
     hint: 'Put the box low beneath the ball. A full turn fires the lid. Mesh another gear with the driven one, then belt it to the box to throw left.',
     objectives: [
       { kind: 'rung', label: 'Steel strike', targets: ['bell'] },
@@ -26,7 +26,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 57, act: 11, title: 'PULL FOR LIGHT', subtitle: 'An incandescent idea', icon: 'bulb',
-    goalDescription: 'Pull the bulb on with the bucket and keep the candle burning for two seconds.',
+    goalDescription: 'Turn on the bulb and keep the candle burning for two seconds.',
     hint: 'Rope the pail over the pulley to the bulb. Guide steel into the pail, turn the beam downward and place the lens one focal length above the wick.',
     objectives: [
       { kind: 'powered', label: 'Bulb', targets: ['bulb'] },
@@ -51,7 +51,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 58, act: 11, title: 'SUN MILL', subtitle: 'Light, wind and motion', icon: 'solar_panel',
-    goalDescription: 'Run the fan on solar power for two seconds and deliver steel to the basket.',
+    goalDescription: 'Keep the fan running for two seconds and catch the steel ball in the basket.',
     hint: 'Reflect the laser down and under the screen. Connect the panel to the fan with a gold lead. Catch the breeze and drive the conveyor.',
     objectives: [
       { kind: 'powered', label: 'Fan', targets: ['fan'], holdFor: 2 },
@@ -80,7 +80,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 59, act: 11, title: 'AIR MAIL', subtitle: 'A delivery by catapult', icon: 'rocket',
-    goalDescription: 'Throw steel into the pail, pull the bulb on and fire the rocket through the bricks.',
+    goalDescription: 'Light the bulb, break the roof and send the rocket out through the top of the board.',
     hint: 'Wind the box with the windmill. Adjust its height to land steel in the pail. Rope the pail over the pulley to the bulb and focus the beam on the red fuse tip.',
     objectives: [
       { kind: 'powered', label: 'Bulb', targets: ['bulb'] },
@@ -112,7 +112,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 60, act: 11, title: 'MIDNIGHT SPECIAL', subtitle: 'Clockwork Chaos finale', icon: 'jack_box', iconLoad: 'mouse',
-    goalDescription: 'Power the motor with light and send the mouse home while the cat watches the fish for two seconds.',
+    goalDescription: 'Get the mouse home, run the motor and keep the cat watching the fish for two seconds.',
     hint: 'Rope the pail over the pulley to the bulb. Reflect its beam down to the solar panel and power the motor. Wind a box beneath the mouse and put the fishbowl beside the cat.',
     objectives: [
       { kind: 'powered', label: 'Motor', targets: ['motor'] },

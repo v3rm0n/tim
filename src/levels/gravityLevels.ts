@@ -4,7 +4,7 @@ import { loose, part } from './builders';
 export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 31, act: 6, title: 'LIGHT TOUCH', subtitle: 'Balloon lift', icon: 'seesaw',
-    goalDescription: 'Lift one end of the seesaw and roll terracotta into the basket.',
+    goalDescription: 'Get the rubber ball into the basket.',
     hint: 'Put a balloon over the left end. Choose Rope and tap that end of the beam. Bridge the gap with a gentle slope.',
     parts: [
       part('beam', 'seesaw', 460, 300),
@@ -21,7 +21,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   },
   {
     id: 32, act: 6, title: 'WAKE-UP CALL', subtitle: 'Pendulum drive', icon: 'eye_hook',
-    goalDescription: 'Swing the bucket into the gerbil wheel and send terracotta to the bell.',
+    goalDescription: 'Ring the bell on the right with the rubber ball.',
     hint: 'Tie the bucket to an eye hook above the gap so it grazes the wheel. Belt the wheel to the conveyor.',
     parts: [
       part('weight', 'bucket', 140, 280),
@@ -40,7 +40,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   },
   {
     id: 33, act: 6, title: 'FREIGHT LIFT', subtitle: 'Multiple pulleys', icon: 'pulley',
-    goalDescription: 'Use steel to hoist the bucket carrying terracotta to the high bell.',
+    goalDescription: 'Get the rubber ball to ring the bell high above it.',
     hint: 'Place a pulley above each bucket. Tap the left bucket, both pulleys from left to right, then the right bucket. Keep the outside runs vertical.',
     parts: [
       part('pail', 'bucket', 220, 280),
@@ -57,7 +57,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   },
   {
     id: 34, act: 6, title: 'POINT TAKEN', subtitle: 'Handles & tips', icon: 'scissors',
-    goalDescription: 'Free the balloon, pop it on the upper tips and use the signal to drop steel into the basket.',
+    goalDescription: 'Catch the steel ball in the marked basket.',
     hint: 'Drop terracotta onto a lower red handle. Wire the balloon to the gate. Slope a plank down to the right.',
     parts: [
       part('hook', 'eye_hook', 340, 580),
@@ -78,7 +78,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   },
   {
     id: 35, act: 6, title: 'UNDER TENSION', subtitle: 'Ropes & Gravity finale', icon: 'bucket',
-    goalDescription: 'Release the beam, wake the gerbil and pop the far balloon to deliver steel.',
+    goalDescription: 'Catch the steel ball in the corner basket.',
     hint: 'Route the bucket over both pulleys to lift the left end. Push the scissors from below to free the right. Belt the wheel to the gear and guide steel right.',
     parts: [
       part('pail', 'bucket', 120, 400),

@@ -4,7 +4,7 @@ import { loose, part } from './builders';
 export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 36, act: 7, title: 'THIRD TIME UP', subtitle: 'Growing rebounds', icon: 'trampoline',
-    goalDescription: 'Bounce steel high enough to cut the bucket loose, then catch terracotta.',
+    goalDescription: 'Free the bucket and catch the rubber ball in the basket.',
     hint: 'Give steel room for three bounces on a level trampoline. Wire the switch below the bucket to the gate and slope a plank down to the right.',
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
@@ -30,7 +30,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   },
   {
     id: 37, act: 7, title: 'SECOND WIND', subtitle: 'Bellows & deflection', icon: 'bellows',
-    goalDescription: 'Puff terracotta off the shelf and bounce it up to the high bell.',
+    goalDescription: 'Ring the high bell with the rubber ball.',
     hint: 'Aim the bellows along the shelf. Float a balloon up into the gold handle. Tilt the trampoline slightly back toward the shelf.',
     parts: [
       part('red', 'rubber_ball', 460, 360),
@@ -47,7 +47,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   },
   {
     id: 38, act: 7, title: 'RIGHT HOOK', subtitle: 'Punch a pendulum', icon: 'boxing_glove',
-    goalDescription: 'Use the falling bucket to punch the other bucket over the divider and ring the bell.',
+    goalDescription: 'Ring the bell beyond the divider.',
     hint: 'Tie the right bucket to an eye hook high above it. Put the gold button beneath the left bucket and aim the glove at the hanging one.',
     parts: [
       part('pail', 'bucket', 500, 160),
@@ -62,7 +62,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   },
   {
     id: 39, act: 7, title: 'SPECIAL DELIVERY', subtitle: 'Impact drive', icon: 'domino',
-    goalDescription: 'Send a domino into the wheel and bounce terracotta back over the conveyor.',
+    goalDescription: 'Ring the bell with the rubber ball.',
     hint: 'Drop steel on the rear button. Support the domino in front of the fist. Belt the wheel to the conveyor and tilt the mat left.',
     parts: [
       part('weight', 'steel_ball', 160, 140),
@@ -83,7 +83,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   },
   {
     id: 40, act: 7, title: 'ONE-TWO PUNCH', subtitle: 'Mechanical Mischief finale', icon: 'gerbil',
-    goalDescription: 'Start a chain of bounces, air and punches to carry steel left into the basket.',
+    goalDescription: 'Catch a steel ball in the basket.',
     hint: 'Bounce the left ball into the bellows from below. Blow rubber onto the glove button. Belt the wheel to the upper gear and bridge the gap.',
     parts: [
       part('starter', 'steel_ball', 180, 420),

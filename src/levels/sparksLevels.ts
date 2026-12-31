@@ -6,7 +6,7 @@ const unlit = { initiallyPowered: false };
 export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 46, act: 9, title: 'IN FOCUS', subtitle: 'Light into heat', icon: 'magnifier',
-    goalDescription: 'Light the candle with the flashlight and keep it lit for one second.',
+    goalDescription: 'Keep the candle burning for one second.',
     hint: 'Turn the dashed beam down with a mirror. Slide the glass along the beam until the focus meets the wick. Steel presses the gold button.',
     objectives: [{ kind: 'lit', label: 'Lit', targets: ['wax'], holdFor: 1 }],
     parts: [
@@ -44,7 +44,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   },
   {
     id: 48, act: 9, title: 'AFTERBURN', subtitle: 'A moving flame', icon: 'rocket',
-    goalDescription: 'Break both walls and leave both candles on the right burning.',
+    goalDescription: 'Break both walls and leave the two rightmost candles lit.',
     hint: 'Place the rocket above the empty shelf and point it right. As the fuse burns up from the left candle, the rocket settles low enough for its exhaust to light both wicks.',
     objectives: [
       { kind: 'broken', label: 'Walls broken', targets: ['first', 'second'] },

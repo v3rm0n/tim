@@ -119,6 +119,7 @@ export interface LevelDefinition {
   title: string;
   subtitle: string;
   hint: string;
+  /** Describe the win conditions here. Save the solution steps for the hint. */
   goalDescription: string;
   /** Replaces automatic bell, basket, sensor and pin wins when specified. */
   objectives?: Objective[];

@@ -8,7 +8,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'LIGHT WORK',
     subtitle: 'Optics & Magnetism',
-    goalDescription: 'Fill both marked baskets at once. Use light to move steel off its ledge.',
+    goalDescription: 'Both balls must be in their matching baskets at the same time.',
     hint: 'Route the beam above the divider and wire the sensor to a magnet just beyond the ledge. Slope the ramps apart.',
     icon: 'mirror',
     parts: [
@@ -43,7 +43,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'POP GOES THE MOTOR',
     subtitle: 'Airflow & Motors',
-    goalDescription: 'Fly the balloon under the conveyor. Pop it to start the return trip for steel.',
+    goalDescription: 'Get the steel ball into the basket on the left.',
     hint: 'Use one fan below the shelf and angle another down to counter the lift. Wire the pin to the motor and reverse the belt.',
     icon: 'balloon',
     parts: [
@@ -76,7 +76,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'DOUBLE DUTY',
     subtitle: 'Shared Airflow',
-    goalDescription: 'Use one fan to move both balls. Drop terracotta through the gate into the basket.',
+    goalDescription: 'Catch the rubber ball in the marked basket.',
     hint: 'Catch the edge of the breeze with the windmill. Reverse its drive with gears. Route the bucket rope over the pulley to the gate.',
     icon: 'bucket',
     parts: [
@@ -118,7 +118,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       { kind: 'released', label: 'Bucket free', targets: ['l29_bucket'] },
       { kind: 'rung', label: 'Bell', targets: ['l29_goal'] },
     ],
-    goalDescription: 'Cut the swinging bucket free and send it back to knock terracotta into the bell.',
+    goalDescription: 'Free the bucket and ring the bell with the rubber ball.',
     hint: 'Roll steel down a short slope into the handles. Cut near the bottom of the swing and tilt the spring toward the ball on the shelf.',
     icon: 'scissors',
     parts: [
@@ -149,7 +149,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'THE WORKS',
     subtitle: 'Master Inventor',
-    goalDescription: 'Free the loaded seesaw, power the gear train and ring the bell with terracotta.',
+    goalDescription: 'Ring the bell on the far left with the rubber ball.',
     hint: 'Lift a handle beneath the seesaw. Complete the domino row, wire the fan, mesh the gears vertically and bounce the return shot under the shelf.',
     icon: 'bell',
     parts: [

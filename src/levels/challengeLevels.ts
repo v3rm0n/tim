@@ -8,7 +8,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'OUT OF REACH',
     subtitle: 'Airflow & Signals',
-    goalDescription: 'Wire the pin to the gate. Pop the balloon to release the steel ball into the basket.',
+    goalDescription: 'Catch the steel ball in the basket.',
     hint: 'Blow the balloon past the shelf. Tap the pin, then the trapdoor to wire them together.',
     icon: 'balloon',
     parts: [
@@ -36,7 +36,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'RETURN TRIP',
     subtitle: 'Gerbil Power',
-    goalDescription: 'Wake the gerbil with terracotta and send steel back to the basket.',
+    goalDescription: 'Get the steel ball into the basket on the left.',
     hint: 'Put the wheel under the terracotta ball. Flip it, belt it to the conveyor and build a return ramp.',
     icon: 'gerbil',
     parts: [
@@ -64,7 +64,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'LAST DOMINO',
     subtitle: 'Timing & Spacing',
-    goalDescription: 'Finish the domino row so the last tile presses the switch and releases the terracotta ball.',
+    goalDescription: 'Catch the rubber ball in the basket below it.',
     hint: 'Fill the gap in the middle first. Leave the last tile enough room to tip under the sloping cover.',
     icon: 'domino',
     parts: [
@@ -102,7 +102,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       { kind: 'filled', label: 'Terracotta', targets: ['l19_basket'] },
     ],
     subtitle: 'Airflow & Weight',
-    goalDescription: 'Send steel to the switch and the terracotta ball through the trapdoor into the basket.',
+    goalDescription: 'Open the trapdoor and get the rubber ball into the basket.',
     hint: 'Wire the switch to the gate. Blow the lighter ball right and give the heavier one a slope to the left.',
     icon: 'fan',
     parts: [
@@ -132,7 +132,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'THE LONG WAY HOME',
     subtitle: 'Counterweight & Rebound',
-    goalDescription: 'Load the bucket with steel, then launch the released terracotta ball into the marked bell.',
+    goalDescription: 'Ring the bell on the left with the rubber ball.',
     hint: 'Route the bucket rope over the pulley to the gate. Tilt a ramp toward the bucket and a spring toward the bell.',
     icon: 'spring',
     parts: [

@@ -21,7 +21,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'FIRST ROLL',
     subtitle: 'Gravity & Ramps',
-    goalDescription: 'Build a path to the basket. Use the curved arrows to tilt each plank.',
+    goalDescription: 'Get the steel ball into the basket.',
     hint: 'Match the slope of the starting ramp. Leave a small drop between the two planks.',
     icon: 'plank',
     parts: [
@@ -41,7 +41,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'DOMINO EFFECT',
     subtitle: 'Chain Momentum',
-    goalDescription: 'Topple the domino row to knock the terracotta ball into the basket.',
+    goalDescription: 'Catch the rubber ball in the basket.',
     hint: 'Bridge the steel ball onto the domino shelf using the birch plank.',
     icon: 'domino',
     parts: [
@@ -66,7 +66,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'SPRING FLING',
     subtitle: 'Elastic Rebound',
-    goalDescription: 'Bounce the rubber ball over the center wall into the basket.',
+    goalDescription: 'Get the rubber ball into the basket beyond the wall.',
     hint: 'Tilt the spring one step clockwise. Try moving it up or down to change the arc.',
     icon: 'spring',
     parts: [
@@ -88,7 +88,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'SEESAW LAUNCH',
     subtitle: 'Leverage & Impulse',
-    goalDescription: 'Launch the terracotta ball upward to ring the brass goal bell.',
+    goalDescription: 'Ring the high bell with the rubber ball.',
     hint: 'Drop the heavy steel bowling ball onto the left end of the seesaw to catapult the rubber ball.',
     icon: 'seesaw',
     parts: [
@@ -110,7 +110,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'CURVED DESCENT',
     subtitle: 'Smooth Redirection',
-    goalDescription: 'Redirect the falling steel ball cleanly into the basket on the right.',
+    goalDescription: 'Catch the falling steel ball in the basket.',
     hint: 'Catch the drop in the curve. Use the plank to bridge the gap from the lip to the long ramp.',
     icon: 'chute',
     parts: [
@@ -138,7 +138,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'BELT DRIVE',
     subtitle: 'Torque & Conveyors',
-    goalDescription: 'Drive the conveyor and bridge the gap to catch steel in the basket.',
+    goalDescription: 'Get the steel ball into the basket on the far right.',
     hint: 'Drop the motor below the conveyor. Tap Belt, then tap the conveyor. Place a gentle ramp just beyond its right roller.',
     icon: 'motor',
     parts: [
@@ -161,7 +161,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'UP & AWAY',
     subtitle: 'Airflow & Buoyancy',
-    goalDescription: 'Steer the rising coral balloon around the overhang to ring the brass bell.',
+    goalDescription: 'Ring the brass bell with the balloon.',
     hint: 'Place the desk fan on the left blowing right to push the rising balloon clear of the shelf.',
     icon: 'balloon',
     parts: [
@@ -183,7 +183,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'MAGNETIC SHIFT',
     subtitle: 'Selective Attraction',
-    goalDescription: 'Use magnetic attraction to guide the steel ball across the gap to the basket.',
+    goalDescription: 'Get the steel ball into the basket across the gap.',
     hint: 'Pull steel to the right from above. Try a level plank just beyond the chute to carry the ball over the gap.',
     icon: 'magnet',
     parts: [
@@ -206,7 +206,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'TRAPDOOR RELEASE',
     subtitle: 'Switches & Gates',
-    goalDescription: 'Wire the switch to the trapdoor. Use the rubber ball to release the steel ball.',
+    goalDescription: 'Catch the steel ball in the basket below.',
     hint: 'Tap the switch, then the trapdoor to connect them. A gentle rightward slope will carry the rubber ball across.',
     icon: 'switch',
     parts: [
@@ -232,7 +232,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'COUNTERWEIGHT',
     subtitle: 'Pulleys & Buckets',
-    goalDescription: 'Connect the bucket to the trapdoor. Use steel to release the terracotta ball.',
+    goalDescription: 'Get the rubber ball into the basket on the left.',
     hint: 'Tap the bucket, the pulley, then the trapdoor. Extend the ramp down to the left.',
     icon: 'bucket',
     parts: [
@@ -262,7 +262,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'LASER GATE',
     subtitle: 'Optical Power',
-    goalDescription: 'Use the laser to start a fan and blow the balloon past the shelf to the bell.',
+    goalDescription: 'Get the balloon to ring the high bell.',
     hint: 'Turn the beam down onto the sensor. Wire the sensor to your fan and aim below the shelf.',
     icon: 'sensor',
     parts: [
@@ -287,7 +287,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'LIGHT BOUNCE',
     subtitle: 'Optics & Mirrors',
-    goalDescription: 'Route the beam through both gaps and keep the sensor lit for one second.',
+    goalDescription: 'Ring the bell and keep the sensor lit for one second.',
     objectives: [
       { kind: 'triggered', label: 'Sensor', targets: ['l11_sensor'], holdFor: 1 },
       { kind: 'rung', label: 'Bell', targets: ['l11_bell'] },
@@ -316,7 +316,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'CHAIN REACTION',
     subtitle: 'Momentum & Power',
-    goalDescription: 'Start the conveyor with the domino row and deliver the terracotta ball to the basket.',
+    goalDescription: 'Catch the rubber ball in the basket on the left.',
     hint: 'Complete the upper ramp. Wire the switch to the motor, belt it to the conveyor and catch the ball on its way left.',
     icon: 'conveyor',
     parts: [
@@ -353,7 +353,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { kind: 'filled', label: 'Terracotta', targets: ['l13_basket'] },
     ],
     subtitle: 'Steel & Rubber',
-    goalDescription: 'Separate the balls. Use steel to release the gate and catch terracotta.',
+    goalDescription: 'Open the trapdoor and catch the rubber ball in the basket.',
     hint: 'Pull steel to the left, wire the switch to the gate and build a landing ramp.',
     icon: 'magnet',
     parts: [
@@ -382,7 +382,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'THE GRAND MACHINE',
     subtitle: 'Act III Finale',
-    goalDescription: 'Trigger the laser, release the counterweight and pull the bell rope.',
+    goalDescription: 'Ring the bell behind the barrier.',
     hint: 'Launch rubber onto the high switch and wire it to the laser. Turn the beam up, build a ramp to the bucket and rope it over the pulley to the bell.',
     icon: 'bell',
     parts: [

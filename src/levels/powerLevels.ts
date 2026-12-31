@@ -4,7 +4,7 @@ import { loose, part } from './builders';
 export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 41, act: 8, title: 'FIRST LIGHT', subtitle: 'A belt and a power lead', icon: 'generator',
-    goalDescription: 'Power the laser and turn its beam down onto the sensor.',
+    goalDescription: 'Ring the brass bell.',
     hint: 'Belt the wheel to a generator. Select the generator and use Power on the laser. A mirror tilted 45° can turn the beam down.',
     parts: [
       part('starter', 'steel_ball', 200, 140),
@@ -23,7 +23,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 42, act: 8, title: 'BURN AFTER READING', subtitle: 'A spark on a string', icon: 'candle',
-    goalDescription: 'Burn through the rope holding the seesaw and guide terracotta into the basket.',
+    goalDescription: 'Free the seesaw and get the rubber ball into the basket.',
     hint: 'Lay the fuse across the rope. Its red tip gets a teal ring near the candle flame. Tilt a plank under the ball.',
     objectives: [
       { kind: 'released', label: 'Beam free', targets: ['beam'] },
@@ -46,7 +46,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 43, act: 8, title: 'CROSS FIRE', subtitle: 'A moving target', icon: 'fuse',
-    goalDescription: 'Cut the swinging bucket free with a moving spark and land it on the switch.',
+    goalDescription: 'Free the bucket and activate the pressure switch.',
     hint: 'Flip the fuse so the red end sits on the right, by the flame. Meet the rope as it swings through the middle. Angle the plank to guide the falling bucket onto the switch.',
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
@@ -69,7 +69,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 44, act: 8, title: 'HOT START', subtitle: 'Fire, motion and wind', icon: 'windmill',
-    goalDescription: 'Start the windmill and carry steel left into the basket.',
+    goalDescription: 'Get the steel ball into the basket.',
     hint: 'Wire a fuse to the fan. Place a windmill in the breeze and belt it to a generator. Power both the laser and motor. Mesh a second gear to reverse the drive.',
     parts: [
       part('wax', 'candle', 200, 520),
@@ -103,7 +103,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 45, act: 8, title: 'CATCH THE DRAFT', subtitle: 'Power & Timing finale', icon: 'fan',
-    goalDescription: 'Power the fan and time the gust to carry the rising balloon to the bell.',
+    goalDescription: 'Ring the bell with the balloon.',
     hint: 'Punch the wheel to power the fan through a generator. Wire the fuse to the fan. If the balloon passes below the bell, lengthen the fuse.',
     parts: [
       part('starter', 'steel_ball', 120, 140),

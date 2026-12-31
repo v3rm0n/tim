@@ -8,7 +8,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'CATCH THE WIND',
     subtitle: 'Wind Power',
-    goalDescription: 'Harness the fan to send steel across the workshop into the basket.',
+    goalDescription: 'Deliver the steel ball to the basket across the workshop.',
     hint: 'Place the windmill in the breeze and belt it to the conveyor. Catch the drop in the chute and bridge the gap with a ramp.',
     icon: 'windmill',
     parts: [
@@ -37,7 +37,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'MISSING TEETH',
     subtitle: 'Gear Trains',
-    goalDescription: 'Reverse the conveyor and use steel to launch terracotta into the bell.',
+    goalDescription: 'Ring the bell on the left with the rubber ball.',
     hint: 'Each gear contact reverses the drive. Put the seesaw beside the short wall so steel lands on its right end.',
     icon: 'gear',
     parts: [
@@ -69,7 +69,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'SNIP & SPRING',
     subtitle: 'Cutting a Tether',
-    goalDescription: 'Cut the seesaw loose with the scissors and bounce terracotta over the wall.',
+    goalDescription: 'Free the seesaw and ring the bell with the rubber ball.',
     hint: 'Put the blades across the rope for a green dot. Drop steel on a red handle. Aim the spring where terracotta rolls off the beam.',
     objectives: [
       { kind: 'released', label: 'Beam free', targets: ['l23_beam'] },
@@ -102,7 +102,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'PERFECT TIMING',
     subtitle: 'Pendulum Release',
-    goalDescription: 'Cut the swinging bucket free and launch terracotta into the basket.',
+    goalDescription: 'Free the swinging bucket and get the rubber ball into the basket.',
     hint: 'Start the balloon below a red handle. Time the cut so the bucket hits the left end of the seesaw. Use the plank to stop an overshoot.',
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['l24_load'] },
@@ -134,7 +134,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'FULL CIRCLE',
     subtitle: 'Mechanical Finale',
-    goalDescription: 'Release the bucket, reverse the windmill drive and ring the bell with terracotta.',
+    goalDescription: 'Ring the brass bell with the rubber ball.',
     hint: 'Lift a handle from below. Wire the switch to the fan. Mesh a gear, belt it to the conveyor and bounce the ball back.',
     icon: 'gear',
     parts: [

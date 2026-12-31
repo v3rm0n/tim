@@ -4,7 +4,7 @@ import { loose, part } from './builders';
 export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 51, act: 10, title: 'HIDE & SQUEAK', subtitle: 'A running start', icon: 'mouse',
-    goalDescription: 'Startle the mouse into running across the gap and into its hole.',
+    goalDescription: 'Get the mouse safely into its hole.',
     hint: 'Put the cat close behind the mouse on the left shelf. A running mouse keeps its speed in the air. Make a middle step with the plank.',
     objectives: [{ kind: 'triggered', label: 'Home', targets: ['home'] }],
     parts: [
@@ -19,7 +19,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   },
   {
     id: 52, act: 10, title: 'GONE FISHING', subtitle: 'Paws on the switch', icon: 'fishbowl',
-    goalDescription: 'Keep the cat by the fish for one second, open the gate and catch steel.',
+    goalDescription: 'Open the gate and catch the steel ball in the basket. The cat must watch the fish for one second.',
     hint: 'Set the bowl on the step just past the button to lure the cat across. Wire the button to the gate and send steel down a left-facing ramp.',
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 1 },
@@ -42,7 +42,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   },
   {
     id: 53, act: 10, title: 'ROOM SERVICE', subtitle: 'A doorbell in reverse', icon: 'conveyor', iconLoad: 'steel_ball',
-    goalDescription: 'Get the mouse home, release the steel ball and ring the marked bell on the left.',
+    goalDescription: 'Get the mouse home and ring the bell with the steel ball.',
     hint: 'Start the mouse from the right and bridge the gap. A mouse hole sends a signal when occupied. Wire it to the gate and reverse the conveyor drive.',
     objectives: [
       { kind: 'triggered', label: 'Home', targets: ['home'] },
@@ -72,7 +72,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   },
   {
     id: 54, act: 10, title: 'CATAPULT', subtitle: 'A higher hideaway', icon: 'cat',
-    goalDescription: 'Send the mouse up to its hole while the cat watches the fish for two seconds.',
+    goalDescription: 'Get the mouse into its hole and keep the cat watching the fish for two seconds.',
     hint: 'Rest the bowl on the shelf behind the cat. Let the mouse run off the edge onto a spring. Catch the far side of the arc with a landing shelf.',
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },
@@ -92,7 +92,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   },
   {
     id: 55, act: 10, title: 'HOUSE GUESTS', subtitle: 'Animal Antics finale', icon: 'mouse_hole',
-    goalDescription: 'Fill both mouse holes and keep the upstairs cat watching the fish for two seconds.',
+    goalDescription: 'Get both mice home and keep the upstairs cat watching the fish for two seconds.',
     hint: 'Set the bowl on the top shelf to the right of the cat. Build a step for each crossing. Wire the first hole to the laser, then reflect its beam down to the sensor to release the second cat.',
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['tabby'], holdFor: 2 },
