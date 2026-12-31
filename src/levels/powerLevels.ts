@@ -5,7 +5,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 41, act: 8, title: 'FIRST LIGHT', slug: 'first-light', icon: 'generator',
     goalDescription: 'Ring the bell.',
-    hint: 'Belt the gerbil wheel to a generator. Select the generator and use Power on the laser. A mirror tilted 45° can turn the beam down.',
+    hint: 'The laser needs a power supply. Belt the gerbil wheel to a generator, then use Power to connect the generator to the laser. A mirror tilted 45° can turn the beam down.',
     parts: [
       part('starter', 'steel_ball', 200, 140),
       part('runner', 'gerbil', 220, 380),

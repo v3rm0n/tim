@@ -1,7 +1,7 @@
 import { LaserSegment, RuntimePartState } from '../types/game';
 import { interfaceColors } from '../interfaceColors';
 import { burnSeconds, flame, inReach, rocketTail } from '../engine/fire';
-import { fusePoint, getLinkPortPos } from '../engine/geometry';
+import { fusePoint, getLinkPortPos, selectionFrame } from '../engine/geometry';
 import { getPartDimensions, isSupply } from '../engine/partCatalog';
 import { brass, oval, Pen, rect, screw, sheen } from './finishes';
 import { drawSocket } from './cable';
@@ -68,8 +68,44 @@ export function drawFuse(c: Pen, p: RuntimePartState, icon: boolean, cast: boole
   c.fillText(Number(((1 - progress) * burnSeconds(width)).toFixed(2)) + ' s', 0, 21);
 }
 
+function drawMissingPower(c: Pen, part: RuntimePartState, pointAtPart: boolean) {
+  const { halfHeight } = selectionFrame(part);
+  const radius = pointAtPart ? 16 : 12;
+  c.save();
+  c.translate(part.x, Math.max(radius + 28, part.y - halfHeight - radius - 7));
+  c.fillStyle = '#fffaf0';
+  c.strokeStyle = interfaceColors.power;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(0, 0, radius, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  if (pointAtPart) {
+    c.beginPath();
+    c.moveTo(-6, radius - 1);
+    c.lineTo(0, radius + 9);
+    c.lineTo(6, radius - 1);
+    c.fillStyle = interfaceColors.power;
+    c.fill();
+  }
+  c.beginPath();
+  c.moveTo(2, -7);
+  c.lineTo(-5, 1);
+  c.lineTo(0, 1);
+  c.lineTo(-2, 7);
+  c.lineTo(5, -1);
+  c.lineTo(0, -1);
+  c.closePath();
+  c.stroke();
+  c.beginPath();
+  c.moveTo(-7, -7);
+  c.lineTo(7, 7);
+  c.stroke();
+  c.restore();
+}
+
 export function drawSockets(c: Pen, parts: RuntimePartState[], build: boolean, beams: LaserSegment[],
-  signals: ReadonlyMap<string, boolean>) {
+  signals: ReadonlyMap<string, boolean>, powerWarnings?: ReadonlySet<string>) {
   for (const p of parts) {
     if (build && (p.type === 'fuse' || p.type === 'rocket' || (p.type === 'candle' && !p.powered))) {
       const start = p.type === 'rocket' ? rocketTail(p) : p.type === 'candle' ? flame(p) : fusePoint(p, 0);
@@ -88,5 +124,6 @@ export function drawSockets(c: Pen, parts: RuntimePartState[], build: boolean, b
     if (!isSupply(p.type) && p.supplied === undefined && !p.props?.requiresPower) continue;
     const on = isSupply(p.type) ? p.powered : p.supplied;
     drawSocket(c, getLinkPortPos(p, 'power'), 'power', !!on);
+    if (p.props?.requiresPower && !p.supplied) drawMissingPower(c, p, powerWarnings?.has(p.id) ?? false);
   }
 }

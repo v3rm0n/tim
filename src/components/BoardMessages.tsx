@@ -1,4 +1,4 @@
-import { Cable, ChartNoAxesColumn, CircleAlert, Flag, Info, Lightbulb, Link2Off, Wrench } from 'lucide-react';
+import { Cable, ChartNoAxesColumn, CircleAlert, Flag, Info, Lightbulb, Link2Off, Wrench, Zap } from 'lucide-react';
 
 interface BoardMessagesProps {
   goal?: string;
@@ -6,19 +6,21 @@ interface BoardMessagesProps {
   progress?: string;
   failure?: string | null;
   tip?: string;
+  power?: string;
   toast?: string | null;
   connection?: { text: string; disconnect?: () => void };
   alignRight?: boolean;
 }
 
-export function BoardMessages({ goal, hint, progress, failure, tip, toast, connection, alignRight }: BoardMessagesProps) {
-  if (!goal && !hint && !progress && !failure && !tip && !toast && !connection) return null;
+export function BoardMessages({ goal, hint, progress, failure, tip, power, toast, connection, alignRight }: BoardMessagesProps) {
+  if (!goal && !hint && !progress && !failure && !tip && !power && !toast && !connection) return null;
   return (
     <div className={`board-messages${alignRight ? ' on-right' : ''}`}>
       {goal && <p className="board-message frosted-pill" data-kind="goal"><Flag aria-hidden="true" />{goal}</p>}
       {hint && <p className="board-message frosted-pill" data-kind="hint"><Lightbulb aria-hidden="true" />Hint: {hint}</p>}
       {progress && <p className="board-message frosted-pill" data-kind="progress"><ChartNoAxesColumn aria-hidden="true" />{progress}</p>}
       {failure && <p className="board-message frosted-pill" data-kind="failure" role="alert"><CircleAlert aria-hidden="true" />{failure}</p>}
+      {power && <p className="board-message frosted-pill" data-kind="power" role="status"><Zap aria-hidden="true" />{power}</p>}
       {tip && <p className="board-message frosted-pill" data-kind="tip"><Wrench aria-hidden="true" />{tip}</p>}
       {connection ? (
         <div className="board-message frosted-pill" data-kind="connection">

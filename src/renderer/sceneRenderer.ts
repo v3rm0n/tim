@@ -20,6 +20,7 @@ import { drawJackTop } from './jackBox';
 import { drawSockets } from './power';
 import { drawBalloonBurst, drawExit } from './sparks';
 import { getLinkPortPos, hitTestPart, selectionFrame } from '../engine/geometry';
+import { unconnectedPowerLoads } from '../engine/drives';
 import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCatalog';
 import { getPegboardBackdrop } from './boardBackdrop';
 import { Celebration, drawCelebration } from './celebration';
@@ -205,7 +206,9 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     if (overlapPoint) drawOverlapWarning(ctx, draggedPart, overlapPoint);
   }
 
-  drawSockets(ctx, parts, mode === 'build', lasers, signals);
+  const powerWarnings = mode === 'play' && timeSec < 2.5
+    ? new Set(unconnectedPowerLoads(parts, links).map(part => part.id)) : undefined;
+  drawSockets(ctx, parts, mode === 'build', lasers, signals, powerWarnings);
 
   // Build-mode selection bounding box, 15° rotate dial, and drag-link UX (Pass 2B)
   if (mode === 'build') {

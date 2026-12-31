@@ -1,10 +1,20 @@
-import { PartLink, Point, RuntimePartState } from '../types/game';
+import { PartInstance, PartLink, Point, RuntimePartState } from '../types/game';
 import { computeLasers } from './laser';
 import { isSupply } from './partCatalog';
 
 export const SHAFT_SPEED = 4.5;
 export const GEAR_TEETH = 16;
 export const GEAR_PITCH = 80;
+
+function powerSources<T extends PartInstance>(parts: T[], links: PartLink[]) {
+  const sources = new Map(parts.filter(part => isSupply(part.type)).map(part => [part.id, part]));
+  return new Map(links.filter(link => link.type === 'power').map(link => [link.toId, sources.get(link.fromId)]));
+}
+
+export function unconnectedPowerLoads<T extends PartInstance>(parts: T[], links: PartLink[]) {
+  const sources = powerSources(parts, links);
+  return parts.filter(part => part.props?.requiresPower && !sources.get(part.id));
+}
 
 export function airflow(fan: RuntimePartState, point: Point) {
   const sign = fan.flipped ? -1 : 1;
@@ -102,9 +112,9 @@ function resolveShafts(parts: RuntimePartState[], links: PartLink[], dt: number)
 // Rebuild from unpowered sockets each tick. A fan driving its own generator
 // through a windmill cannot start itself or keep running after an external puff.
 export function resolveDrives(parts: RuntimePartState[], links: PartLink[], dt: number) {
-  const supplies = new Map(links.filter(l => l.type === 'power').map(l => [l.toId, l.fromId]));
+  const supplies = powerSources(parts, links);
   const loads = parts.filter(p => p.props?.requiresPower || supplies.has(p.id)).map(load => {
-    const source = parts.find(p => p.id === supplies.get(load.id) && isSupply(p.type));
+    const source = supplies.get(load.id);
     const controls = links.filter(l => l.type === 'wire' && l.toId === load.id);
     const signal = controls.some(l => parts.some(p => p.id === l.fromId && p.triggered));
     const enabled = controls.length ? signal !== !!load.props?.initiallyPowered : (load.props?.initiallyPowered ?? true);

@@ -421,6 +421,7 @@ button:disabled {
 }
 .board-message svg { flex: none; width: 15px; height: 15px; color: var(--brass); }
 .board-message:is([data-kind='progress'], [data-kind='connection']) svg { color: var(--teal); }
+.board-message[data-kind='power'] svg { color: var(--power); }
 .board-message[data-kind='progress'] {
   font-variant-numeric: tabular-nums;
   font-weight: 650;

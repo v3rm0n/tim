@@ -40,7 +40,7 @@ import {
   snapAngle,
   snapToGrid,
 } from '../engine/geometry';
-import { resolveDrives } from '../engine/drives';
+import { resolveDrives, unconnectedPowerLoads } from '../engine/drives';
 import { computeLasers } from '../engine/laser';
 import type { PhysicsSimulation } from '../engine/simulation';
 import { Celebration, createCelebration } from '../renderer/celebration';
@@ -645,7 +645,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       if (hit.locked && !isSandbox) {
         const side = hit.type === 'seesaw' ? (pt.x < hit.x ? -1 : 1) : undefined;
         const options = linkOptions(hit, frontFirst, level?.links, side);
-        setSelectedId(options.length > 1 ? hit.id : null);
+        setSelectedId(options.length > 1 || hit.props?.requiresPower ? hit.id : null);
         if (options.length === 1) startLink(hit, options[0], pt);
         if (hit.type === 'pulley') {
           const lines = linksRef.current.filter(l => touches(l, hit.id) && !level?.links.some(f => f.id === l.id));
@@ -1038,6 +1038,16 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         : undefined
     : undefined;
 
+  const missingPower = useMemo(() => unconnectedPowerLoads(parts, links), [parts, links]);
+  let powerNotice: string | undefined;
+  if (mode === 'play' && missingPower.length) {
+    powerNotice = missingPower.length === 1
+      ? `${PART_CATALOG[missingPower[0].type].name} needs a power supply.`
+      : `${missingPower.length} devices need a power supply.`;
+  } else if (selectedPart?.props?.requiresPower && !isDragging) {
+    powerNotice = missingPower.includes(selectedPart) ? 'Needs a power supply.' : 'Power supply connected.';
+  }
+
   const puzzleNumber = level ? levelNumber(level.id) : 0;
   const levelCaption = level
     ? `LEVEL ${String(puzzleNumber).padStart(2, '0')} · ${level.title}`
@@ -1226,6 +1236,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           hint={showHint ? level?.hint : undefined}
           progress={mode === 'play' ? progress : undefined}
           failure={workshopError ?? runFailure}
+          power={powerNotice}
           tip={partTip}
           toast={toast}
           connection={draft ? { text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
