@@ -1135,14 +1135,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
                 <button
                   onClick={() => handleStepRotateSelected(-15)}
                   title="Rotate Left (Q)"
-                  style={{ padding: 5, borderRadius: 7, color: 'var(--teal-dark)' }}
+                  className="part-action"
                 >
                   <RotateCcw size={15} />
                 </button>
                 <button
                   onClick={() => handleStepRotateSelected(15)}
                   title="Rotate Right (E)"
-                  style={{ padding: 5, borderRadius: 7, color: 'var(--teal-dark)' }}
+                  className="part-action"
                 >
                   <RotateCw size={15} />
                 </button>
@@ -1152,7 +1152,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
               <button
                 onClick={handleFlipSelected}
                 title="Flip Direction (F)"
-                style={{ padding: 5, borderRadius: 7, color: 'var(--teal-dark)' }}
+                className="part-action"
               >
                 <FlipHorizontal2 size={15} />
               </button>
@@ -1163,6 +1163,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
                 onClick={() => startLink(selectedPart, option)}
                 title={option.fromSide ? `Tie the ${option.fromSide < 0 ? 'left' : 'right'} end` : `Connect ${option.type}`}
                 className="piece-lock link-tool"
+                data-link-type={option.type}
               >
                 <Cable size={14} />
                 {option.fromSide === -1 ? 'Left rope' : option.fromSide === 1 ? 'Right rope' : option.type}
@@ -1195,7 +1196,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
               <button
                 onClick={handleDeleteSelected}
                 title="Remove part (Delete)"
-                style={{ padding: 5, borderRadius: 7, color: 'var(--terracotta)' }}
+                className="part-action remove"
               >
                 <Trash2 size={15} />
               </button>

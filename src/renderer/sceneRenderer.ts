@@ -10,6 +10,7 @@ import {
   Point,
   RuntimePartState,
 } from '../types/game';
+import { interfaceColors } from '../interfaceColors';
 import { drawBelt } from './belt';
 import { drawLightHighlights, drawLightShafts } from './beams';
 import { drawCable } from './cable';
@@ -212,7 +213,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     if (line) {
       ctx.save();
       ctx.lineCap = ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#1f998d66';
+      ctx.strokeStyle = `${interfaceColors.tealDark}66`;
       ctx.lineWidth = 14;
       ctx.stroke(line);
       ctx.strokeStyle = '#e2fff9';
@@ -428,7 +429,7 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
   ctx.translate(part.x, part.y);
   ctx.lineWidth = 1.8;
   ctx.setLineDash([6, 4]);
-  ctx.strokeStyle = part.locked ? '#93682c' : '#507f80';
+  ctx.strokeStyle = part.locked ? interfaceColors.locked : interfaceColors.tealDark;
   ctx.strokeRect(-halfWidth, -halfHeight, halfWidth * 2, halfHeight * 2);
   if (part.locked) {
     ctx.restore();
@@ -442,9 +443,9 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
     ctx.setLineDash([3, 4]);
     ctx.beginPath();
     ctx.roundRect(PUNCH_REACH + 14, -19, 48, 38, 7);
-    ctx.fillStyle = '#d165471a';
+    ctx.fillStyle = `${interfaceColors.terracotta}1a`;
     ctx.fill();
-    ctx.strokeStyle = '#aa472c';
+    ctx.strokeStyle = interfaceColors.danger;
     ctx.stroke();
     ctx.restore();
   }
@@ -465,7 +466,7 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
   ctx.save();
   ctx.scale(side, 1);
   // A fixed-radius scale keeps the 15° divisions readable even on short parts.
-  ctx.strokeStyle = '#537f80';
+  ctx.strokeStyle = interfaceColors.tealDark;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(-25, 0, 62, -Math.PI / 4, Math.PI / 4);
@@ -496,13 +497,13 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
   ctx.stroke();
 
   if (rotating) {
-    ctx.fillStyle = '#355e5f';
+    ctx.fillStyle = interfaceColors.tealDark;
     ctx.font = 'bold 13px system-ui';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(Math.round(part.angle * 180 / Math.PI) % 360 + '°', 0, 0);
   } else {
-    ctx.strokeStyle = '#507b7d';
+    ctx.strokeStyle = interfaceColors.tealDark;
     ctx.lineWidth = 2.4;
     ctx.lineCap = ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -526,8 +527,8 @@ function drawOverlapWarning(
   ctx.save();
   ctx.translate(part.x, part.y);
   ctx.rotate(part.angle);
-  ctx.fillStyle = 'rgba(232, 92, 74, 0.16)';
-  ctx.strokeStyle = '#E05A47';
+  ctx.fillStyle = `${interfaceColors.terracotta}29`;
+  ctx.strokeStyle = interfaceColors.terracotta;
   ctx.lineWidth = 2;
   ctx.setLineDash([6, 5]);
   ctx.beginPath();
@@ -544,11 +545,11 @@ function drawOverlapWarning(
 
   // Crisp coral circular X badge at intersection (Pass 3C)
   ctx.save();
-  ctx.shadowColor = 'rgba(180, 48, 34, 0.35)';
+  ctx.shadowColor = `${interfaceColors.danger}59`;
   ctx.shadowBlur = 8;
   ctx.beginPath();
   ctx.arc(hit.x, hit.y, 13, 0, Math.PI * 2);
-  ctx.fillStyle = '#E25D4B';
+  ctx.fillStyle = interfaceColors.terracotta;
   ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.strokeStyle = '#FFFFFF';
@@ -574,7 +575,7 @@ function drawLinkDraftOverlay(
   const start = getLinkPortPos(fromPart, draft.type, draft.fromSide);
 
   const cursor = { x: draft.cursorX, y: draft.cursorY };
-  const accent = draft.type === 'power' ? '#b9791d' : '#358478';
+  const accent = draft.type === 'power' ? interfaceColors.power : interfaceColors.tealDark;
   ctx.save();
   const removals: Point[] = [];
   function targetRing(target: RuntimePartState, focus: boolean, side?: Side) {
@@ -585,12 +586,12 @@ function drawLinkDraftOverlay(
   function ring(p: Point, guide = false, focus = false) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, guide ? 24 : focus ? 11 : 14, 0, Math.PI * 2);
-    ctx.fillStyle = guide ? '#d5953126' : accent + '36';
+    ctx.fillStyle = `${guide ? interfaceColors.brass : accent}36`;
     ctx.fill();
     ctx.lineWidth = 5;
     ctx.strokeStyle = '#fffaf0db';
     ctx.stroke();
-    ctx.strokeStyle = guide ? '#c58323' : accent;
+    ctx.strokeStyle = guide ? interfaceColors.power : accent;
     ctx.lineWidth = 2.5;
     ctx.stroke();
     if (focus && draft.type === 'wire') {
@@ -679,7 +680,7 @@ function drawLinkDraftOverlay(
   for (const p of removals) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
-    ctx.fillStyle = '#b34e38';
+    ctx.fillStyle = interfaceColors.danger;
     ctx.fill();
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#fffaf0';

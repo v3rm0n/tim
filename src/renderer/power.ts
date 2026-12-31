@@ -1,4 +1,5 @@
 import { LaserSegment, RuntimePartState } from '../types/game';
+import { interfaceColors } from '../interfaceColors';
 import { burnSeconds, flame, inReach, rocketTail } from '../engine/fire';
 import { fusePoint, getLinkPortPos } from '../engine/geometry';
 import { getPartDimensions, isSupply } from '../engine/partCatalog';
@@ -77,7 +78,7 @@ export function drawSockets(c: Pen, parts: RuntimePartState[], build: boolean, b
         other !== p && other.type === 'fuse' && inReach(start, fusePoint(other, 1)))) {
         c.beginPath();
         c.arc(start.x, start.y, 13, 0, 2 * Math.PI);
-        c.strokeStyle = '#218374';
+        c.strokeStyle = interfaceColors.tealDark;
         c.lineWidth = 2.5;
         c.stroke();
       }

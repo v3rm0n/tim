@@ -1,4 +1,5 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, Point } from '../types/game';
+import { interfaceColors } from '../interfaceColors';
 
 // Sample the finished frame so the lens also shows sockets, beams and collisions.
 // The context uses board coordinates, but drawImage reads physical canvas pixels.
@@ -23,7 +24,7 @@ export function drawTouchLoupe(ctx: CanvasRenderingContext2D, cssWidth: number, 
   ctx.strokeStyle = '#fffaf0';
   ctx.lineWidth = 9 * unit;
   ctx.stroke();
-  ctx.strokeStyle = blocked ? '#c04834' : '#3d676d';
+  ctx.strokeStyle = blocked ? interfaceColors.danger : interfaceColors.tealDark;
   ctx.lineWidth = 5 * unit;
   ctx.stroke();
   ctx.restore();
