@@ -14,7 +14,7 @@ import {
   SimSoundEvent,
 } from '../types/game';
 import { acceptsWire, getPartDimensions, isStrikeOnlyBell } from './partCatalog';
-import { projectedHalfHeight, trapdoorPose, worldToLocal } from './geometry';
+import { projectedHalfHeight, trapdoorPose } from './geometry';
 import { advanceFire } from './fire';
 import { airflow, resolveDrives } from './drives';
 import { bladeTip, handlePosition } from './scissors';
@@ -25,7 +25,7 @@ import { computeLasers } from './laser';
 import { beyondEdge, edgeBits, ObjectiveTracker } from './objectives';
 import { enterHole, walk, windJack } from './workshopToys';
 import { Rocketry } from './rockets';
-import { partColliders } from './collisionGeometry';
+import { partColliders, triggerCollider } from './collisionGeometry';
 import { rapierCollider } from './rapierCollider';
 import { initialPartPower, poweredWithSignal, wireTogglesPower } from './wireControl';
 
@@ -56,6 +56,7 @@ export class PhysicsSimulation {
   private rocketry: Rocketry;
   private flashButtons = new Map<string, RAPIER.Collider>();
   private punchTargets = new Map<string, RAPIER.RigidBody>();
+  private triggerSensors = new Map<string, RAPIER.Collider>();
   private wheels = new Map<string, RAPIER.RigidBody>();
   private handles = new Map<string, RAPIER.RigidBody[]>();
   private dynamicBodies: Map<string, DynamicBodyEntry> = new Map();
@@ -184,6 +185,13 @@ export class PhysicsSimulation {
     const y = state.y / PPM;
     const shapes = partColliders(state, state.type === 'pulley' && this.links.some(l => routeIds(l).includes(state.id)));
     const shape = (index = 0, offset = true) => rapierCollider(shapes[index], offset);
+    const addTrigger = (body: RAPIER.RigidBody) => {
+      const geometry = triggerCollider(state.type, shapes);
+      if (geometry) {
+        const sensor = this.world.createCollider(rapierCollider(geometry).setSensor(true).setDensity(0), body);
+        this.triggerSensors.set(state.id, sensor);
+      }
+    };
 
     switch (state.type) {
       case 'cat':
@@ -371,6 +379,7 @@ export class PhysicsSimulation {
             .setFriction(0.3),
           body
         );
+        addTrigger(body);
         break;
       }
 
@@ -425,6 +434,7 @@ export class PhysicsSimulation {
         for (const wall of shapes) {
           this.world.createCollider(rapierCollider(wall).setDensity(8).setRestitution(0.08).setFriction(0.54), body);
         }
+        addTrigger(body);
         this.dynamicBodies.set(state.id, { partId: state.id, body, prevVx: 0, prevVy: 0 });
         break;
       }
@@ -463,6 +473,7 @@ export class PhysicsSimulation {
           body
         );
         this.punchTargets.set(state.id, body);
+        addTrigger(body);
         break;
       }
 
@@ -522,6 +533,7 @@ export class PhysicsSimulation {
         for (const side of sides) {
           this.world.createCollider(rapierCollider(side).setRestitution(0.25).setFriction(0.35), body);
         }
+        addTrigger(body);
         break;
       }
 
@@ -534,6 +546,7 @@ export class PhysicsSimulation {
           body
         );
         this.punchTargets.set(state.id, body);
+        addTrigger(body);
         break;
       }
 
@@ -555,6 +568,15 @@ export class PhysicsSimulation {
         // Non-solid interactive/visual parts
         break;
     }
+  }
+
+  private overlapsTrigger(id: string, body: RAPIER.RigidBody) {
+    const sensor = this.triggerSensors.get(id)!;
+    for (let i = 0; i < body.numColliders(); i++) {
+      const collider = body.collider(i);
+      if (!collider.isSensor() && this.world.intersectionPair(sensor, collider)) return true;
+    }
+    return false;
   }
 
   private emitSound(ev: SimSoundEvent, cooldownKey?: string, cooldownSteps = 8): void {
@@ -917,13 +939,7 @@ export class PhysicsSimulation {
           const dState = this.states.get(dynId);
           if (!dState || dState.popped || dState.type === 'balloon' || !entry.body.isDynamic()) continue;
 
-          const rx = dState.x - state.x;
-          const ry = dState.y - state.y;
-          const lx = rx * cos + ry * sin;
-          const ly = -rx * sin + ry * cos;
-          const r = projectedHalfHeight(dState, state.angle);
-
-          if (Math.abs(lx) <= 36 + r * 0.4 && ly <= 10 && ly >= -(30 + r)) {
+          if (this.overlapsTrigger(state.id, entry.body)) {
             const vel = entry.body.linvel();
             // Launch along spring up normal, keeping tangential velocity
             const launchSpeed = (dState.type === 'steel_ball' ? 7.4 : 11.4) * power;
@@ -1005,22 +1021,17 @@ export class PhysicsSimulation {
 
     // 3. Trip switches latch until the run resets.
     for (const sw of this.states.values()) {
-      if (sw.type !== 'switch') continue;
+      if (sw.type !== 'switch' || sw.triggered) continue;
       let pressed = this.mischief.punched.has(this.punchTargets.get(sw.id)!.handle);
       for (const [dynId, entry] of this.dynamicBodies) {
         const dState = this.states.get(dynId);
         if (!dState || dState.popped || dState.type === 'balloon' || !entry.body.isDynamic()) continue;
-        const r = projectedHalfHeight(dState);
-        if (
-          Math.abs(dState.x - sw.x) <= 30 + r * 0.5 &&
-          dState.y + r >= sw.y - 20 &&
-          dState.y - r <= sw.y + 10
-        ) {
+        if (this.overlapsTrigger(sw.id, entry.body)) {
           pressed = true;
           break;
         }
       }
-      if (pressed && !sw.triggered) {
+      if (pressed) {
         sw.triggered = true;
         sw.animProgress = 1;
         this.emitSound({ type: 'switch_click' }, `sw_${sw.id}`, 20);
@@ -1030,11 +1041,13 @@ export class PhysicsSimulation {
     // 4. Counterweight Buckets & Pulleys
     for (const bucket of this.states.values()) {
       if (bucket.type !== 'bucket' || bucket.triggered) continue;
+      const sensor = this.triggerSensors.get(bucket.id)!;
       for (const [dynId, entry] of this.dynamicBodies) {
         const dState = this.states.get(dynId);
         if (!dState || dState.popped || dState.type === 'balloon' || dState.type === 'bucket' || !entry.body.isDynamic()) continue;
-        const local = worldToLocal(dState.x, dState.y, bucket);
-        if (Math.abs(local.x) <= 31 && local.y >= -19 && local.y <= 25) {
+        // A load is inside when its center enters the bucket. Brushing a rim
+        // with the edge of a ball should not pull a counterweight line.
+        if (sensor.containsPoint(entry.body.translation())) {
           bucket.triggered = true;
           this.emitSound({ type: 'bucket_drop' }, `bkt_${bucket.id}`, 30);
           break;
@@ -1047,18 +1060,15 @@ export class PhysicsSimulation {
     for (const basket of this.states.values()) {
       if (basket.type !== 'basket') continue;
       const accept = basket.props?.acceptBall ?? 'any';
+      const sensor = this.triggerSensors.get(basket.id)!;
       let hasBall = false;
-      for (const [dynId] of this.dynamicBodies) {
+      for (const [dynId, entry] of this.dynamicBodies) {
         const dState = this.states.get(dynId);
         if (!dState || dState.popped) continue;
         if (dState.type !== 'rubber_ball' && dState.type !== 'steel_ball') continue;
         if (accept !== 'any' && dState.type !== accept) continue;
 
-        if (
-          Math.abs(dState.x - basket.x) <= 44 &&
-          dState.y >= basket.y - 32 &&
-          dState.y <= basket.y + 34
-        ) {
+        if (sensor.containsPoint(entry.body.translation())) {
           hasBall = true;
           break;
         }
@@ -1103,12 +1113,8 @@ export class PhysicsSimulation {
         const dState = this.states.get(dynId);
         if (!dState || dState.popped || !entry.body.isDynamic()) continue;
         if (accept !== 'any' && dState.type !== accept) continue;
-        // Keep the rim allowance for balls. A guessed radius on a box can
-        // ring the bell as it falls past, especially for a sideways rocket.
-        const { radius } = getPartDimensions(dState.type, dState.props);
-        const hit = radius === undefined
-          ? struck(this.world, target, entry.body)
-          : Math.hypot(dState.x - bell.x, dState.y - bell.y) <= 26 + radius + 4;
+        const roundMover = dState.type === 'steel_ball' || dState.type === 'rubber_ball' || dState.type === 'balloon';
+        const hit = roundMover ? this.overlapsTrigger(bell.id, entry.body) : struck(this.world, target, entry.body);
         if (hit) {
           this.markGoal(bell);
           break;

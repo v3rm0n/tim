@@ -29,6 +29,20 @@ it('keeps a trip switch latched and applies normal and inverted wires', () => {
   }
 });
 
+it('does not trip a switch when a ball rests beside the plunger', () => {
+  const sim = new PhysicsSimulation([
+    part('switch', 'switch', 320, 570),
+    part('shelf', 'plank', 390, 566, { width: 80 }),
+    part('ball', 'rubber_ball', 358, 534),
+  ], []);
+  try {
+    for (let frame = 0; frame < 60; frame++) sim.step();
+    expect(sim.getStates()[0].triggered).toBe(false);
+  } finally {
+    sim.destroy();
+  }
+});
+
 describe('Generator circuits', () => {
   it('keeps the control and power inputs separate even with a preinstalled lead', () => {
     const gen = part('gen', 'generator', 300, 240);

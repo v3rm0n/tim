@@ -98,6 +98,30 @@ export function partColliders(part: RuntimePartState, carriesRope = false): Coll
   }
 }
 
+/** Sensors follow their solid body and add no mass or physical obstruction. */
+export function triggerCollider(type: RuntimePartState['type'], shapes: ColliderGeometry[]): ColliderGeometry | undefined {
+  const [base, side] = shapes;
+  if (!base) return;
+  if (type === 'bell' && base.kind === 'circle') return circle(base.radius + 8);
+  if (base.kind !== 'box') return;
+  const top = base.y - base.halfHeight;
+  switch (type) {
+    case 'switch': return box(base.halfWidth - 8, 8, 0, top - 8);
+    case 'spring': return box(base.halfWidth - 6, 9, 0, top - 3);
+    case 'bucket': {
+      if (side?.kind !== 'box') return;
+      const rim = side.y - side.halfHeight - 1;
+      return box(Math.abs(side.x) - side.halfWidth + 1, (top - rim) / 2, 0, (top + rim) / 2);
+    }
+    case 'basket': {
+      if (side?.kind !== 'box') return;
+      const rim = side.y - side.halfHeight + base.halfHeight;
+      const floor = base.y + base.halfHeight - 4;
+      return box(Math.abs(side.x) - side.halfWidth + 4, (floor - rim) / 2, 0, (floor + rim) / 2);
+    }
+  }
+}
+
 export function placeCollider(shape: ColliderGeometry, position: Point, angle: number, flipX = false): ColliderGeometry {
   const x = flipX ? -shape.x : shape.x;
   const cos = Math.cos(angle), sin = Math.sin(angle);

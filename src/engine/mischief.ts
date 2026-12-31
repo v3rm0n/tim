@@ -112,7 +112,8 @@ export class Mischief {
         // stops extension and receives the punch instead of being crossed.
         const hit = this.world.castShape(start, part.angle,
           { x: end.x - start.x, y: end.y - start.y }, fist.collider(0).shape, 0, 1, false,
-          RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, fist);
+          RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined, undefined, fist);
         if (hit) {
           m.limit = next = previous + (next - previous) * hit.time_of_impact;
           const obstacle = hit.collider.parent();

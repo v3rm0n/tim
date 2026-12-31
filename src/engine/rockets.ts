@@ -40,7 +40,8 @@ export class Rocketry {
       const delta = { x: Math.sin(part.angle) * travel, y: -Math.cos(part.angle) * travel };
       const start = body.translation();
       const hit = this.world.castShape(start, part.angle, delta, hull.shape, 0, 1, false,
-        RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC, hull.collisionGroups(), undefined, body);
+        RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+        hull.collisionGroups(), undefined, body);
       if (hit) {
         const wall = this.walls.get(hit.collider.handle);
         if (wall) {

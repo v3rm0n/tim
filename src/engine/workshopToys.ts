@@ -12,7 +12,8 @@ function grounded(world: RAPIER.World, body: RAPIER.RigidBody, height: number) {
   const pos = body.translation();
   for (const foot of [0, -0.3, 0.3]) {
     const ray = new RAPIER.Ray({ x: pos.x + foot * height / PPM, y: pos.y }, { x: 0, y: 1 });
-    if (world.castRay(ray, (height / 2 + 3) / PPM, true, undefined, undefined, undefined, body)) return true;
+    if (world.castRay(ray, (height / 2 + 3) / PPM, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+      undefined, undefined, body)) return true;
   }
   return false;
 }
@@ -26,7 +27,7 @@ function nearest(world: RAPIER.World, animal: RuntimePartState, parts: RuntimePa
     // Targets move freely. Only partitions and closed gates interrupt sight.
     const sight = new RAPIER.Ray({ x: animal.x / PPM, y: animal.y / PPM },
       { x: (p.x - animal.x) / PPM, y: (p.y - animal.y) / PPM });
-    if (world.castRay(sight, 1, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC)) continue;
+    if (world.castRay(sight, 1, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC | RAPIER.QueryFilterFlags.EXCLUDE_SENSORS)) continue;
     target = p;
     reach = dx;
   }

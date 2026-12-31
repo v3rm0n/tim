@@ -139,7 +139,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     solutionParts: [
       loose('return-flight-solution-ramp', 'plank', 380, 160, { width: 120 }, 30),
       loose('return-flight-solution-timer', 'steel_ball', 400, 60),
-      loose('return-flight-solution-spring', 'spring', 480, 620, undefined, 45),
+      loose('return-flight-solution-spring', 'spring', 480, 600, undefined, 45),
       loose('return-flight-solution-blades', 'scissors', 520, 240),
     ],
   },
