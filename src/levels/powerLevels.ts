@@ -3,7 +3,7 @@ import { loose, part } from './builders';
 
 export const POWER_LEVELS: LevelDefinition[] = [
   {
-    id: 41, act: 8, title: 'FIRST LIGHT', subtitle: 'A belt and a power lead', icon: 'generator',
+    id: 41, act: 8, title: 'FIRST LIGHT', icon: 'generator',
     goalDescription: 'Ring the brass bell.',
     hint: 'Belt the wheel to a generator. Select the generator and use Power on the laser. A mirror tilted 45° can turn the beam down.',
     parts: [
@@ -22,7 +22,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     ],
   },
   {
-    id: 42, act: 8, title: 'BURN AFTER READING', subtitle: 'A spark on a string', icon: 'candle',
+    id: 42, act: 8, title: 'BURN AFTER READING', icon: 'candle',
     goalDescription: 'Free the seesaw and get the rubber ball into the basket.',
     hint: 'Lay the fuse across the rope. Its red tip gets a teal ring near the candle flame. Tilt a plank under the ball.',
     objectives: [
@@ -45,7 +45,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     ],
   },
   {
-    id: 43, act: 8, title: 'CROSS FIRE', subtitle: 'A moving target', icon: 'fuse',
+    id: 43, act: 8, title: 'CROSS FIRE', icon: 'fuse',
     goalDescription: 'Free the bucket and activate the pressure switch.',
     hint: 'Flip the fuse so the red end sits on the right, by the flame. Meet the rope as it swings through the middle. Angle the plank to guide the falling bucket onto the switch.',
     objectives: [
@@ -68,7 +68,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     ],
   },
   {
-    id: 44, act: 8, title: 'HOT START', subtitle: 'Fire, motion and wind', icon: 'windmill',
+    id: 44, act: 8, title: 'HOT START', icon: 'windmill',
     goalDescription: 'Get the steel ball into the basket.',
     hint: 'Wire a fuse to the fan. Place a windmill in the breeze and belt it to a generator. Power both the laser and motor. Mesh a second gear to reverse the drive.',
     parts: [
@@ -102,7 +102,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     ],
   },
   {
-    id: 45, act: 8, title: 'CATCH THE DRAFT', subtitle: 'Power & Timing finale', icon: 'fan',
+    id: 45, act: 8, title: 'CATCH THE DRAFT', icon: 'fan',
     goalDescription: 'Ring the bell with the balloon.',
     hint: 'Punch the wheel to power the fan through a generator. Wire the fuse to the fan. If the balloon passes below the bell, lengthen the fuse.',
     parts: [

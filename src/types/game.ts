@@ -117,7 +117,6 @@ export interface LevelDefinition {
   id: number;
   act: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 'bonus';
   title: string;
-  subtitle: string;
   hint: string;
   /** Describe the win conditions here. Save the solution steps for the hint. */
   goalDescription: string;
@@ -204,7 +203,6 @@ export interface RuntimePartState {
 }
 
 export type SimSoundEvent =
-  | { type: 'wood_hit'; intensity: number }
   | { type: 'steel_hit'; intensity: number }
   | { type: 'rubber_bounce'; intensity: number }
   | { type: 'domino_tap'; intensity: number }
@@ -224,7 +222,6 @@ export type SimSoundEvent =
 export interface PartSpec {
   type: PartType;
   name: string;
-  category: PartCategory;
   width: number;
   height: number;
   shape: 'circle' | 'box';

@@ -136,8 +136,7 @@ class SoundEngine {
         break;
       }
 
-      case 'domino_tap':
-      case 'wood_hit': {
+      case 'domino_tap': {
         const vol = 0.05 + ev.intensity * 0.11;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
