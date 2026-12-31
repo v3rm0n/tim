@@ -1,4 +1,4 @@
-export type PartCategory = 'movers' | 'structure' | 'power' | 'forces' | 'goals';
+export type PartCategory = 'movers' | 'structure' | 'drive' | 'ropes' | 'light' | 'forces' | 'goals';
 
 export type PartType =
   | 'rubber_ball'

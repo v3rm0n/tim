@@ -395,22 +395,32 @@ export const PART_CATEGORIES: { id: PartCategory; label: string; parts: PartType
   {
     id: 'movers',
     label: 'Movers',
-    parts: ['rubber_ball', 'steel_ball', 'domino', 'balloon', 'pin', 'rocket', 'mouse', 'cat', 'fishbowl'],
+    parts: ['rubber_ball', 'steel_ball', 'domino', 'balloon', 'rocket', 'mouse', 'cat', 'fishbowl'],
   },
   {
     id: 'structure',
     label: 'Structure',
-    parts: ['plank', 'chute', 'seesaw', 'spring', 'trampoline', 'brick_wall', 'eye_hook', 'jack_box'],
+    parts: ['plank', 'chute', 'seesaw', 'brick_wall', 'spring', 'trampoline'],
   },
   {
-    id: 'power',
-    label: 'Power',
-    parts: ['motor', 'conveyor', 'windmill', 'gear', 'pulley', 'bucket', 'scissors', 'gerbil', 'generator', 'flashlight', 'bulb', 'solar_panel'],
+    id: 'drive',
+    label: 'Drive',
+    parts: ['motor', 'generator', 'gerbil', 'windmill', 'gear', 'conveyor', 'jack_box'],
+  },
+  {
+    id: 'ropes',
+    label: 'Ropes',
+    parts: ['eye_hook', 'pulley', 'bucket', 'scissors'],
+  },
+  {
+    id: 'light',
+    label: 'Light & fire',
+    parts: ['laser', 'flashlight', 'bulb', 'mirror', 'magnifier', 'sensor', 'solar_panel', 'candle', 'fuse'],
   },
   {
     id: 'forces',
     label: 'Forces',
-    parts: ['fan', 'bellows', 'boxing_glove', 'magnet', 'switch', 'trapdoor', 'laser', 'mirror', 'sensor', 'candle', 'fuse', 'magnifier'],
+    parts: ['fan', 'bellows', 'boxing_glove', 'magnet', 'switch', 'trapdoor', 'pin'],
   },
   {
     id: 'goals',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleDot, Wrench, Settings, Zap, Bell, LockKeyhole } from 'lucide-react';
+import { Bell, CircleDot, Link, LockKeyhole, Settings, Sun, Wind, Wrench } from 'lucide-react';
 import { InventoryItem, PartCategory, PartInstance, PartProps, PartType } from '../types/game';
 import { PART_CATALOG, PART_CATEGORIES } from '../engine/partCatalog';
 import { PartThumbnail } from './PartThumbnail';
@@ -16,8 +16,10 @@ interface PartsTrayProps {
 const CATEGORY_ICONS = {
   movers: CircleDot,
   structure: Wrench,
-  power: Settings,
-  forces: Zap,
+  drive: Settings,
+  ropes: Link,
+  light: Sun,
+  forces: Wind,
   goals: Bell,
 };
 
@@ -75,7 +77,7 @@ export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLo
   const category = PART_CATEGORIES.find(c => c.id === activeCategory)!;
   return (
     <div className="frosted-pill parts-tray sandbox-tray">
-      <div className="tray-categories">
+      <div className="tray-categories" role="group" aria-label="Part categories">
         {PART_CATEGORIES.map(cat => {
           const Icon = CATEGORY_ICONS[cat.id];
           return (
@@ -83,9 +85,10 @@ export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLo
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
               title={cat.label}
+              aria-label={cat.label}
               aria-pressed={cat.id === activeCategory}
             >
-              <Icon />
+              <Icon aria-hidden="true" />
               <span className="category-label">{cat.label}</span>
             </button>
           );

@@ -98,10 +98,10 @@
   @media (aspect-ratio > 5/4) {
     .workshop { container-type: size; }
     /* Fit the tallest category between the frame and the edit controls. */
-    .tray-grid { --rows: 5; --below-tray: 0px; }
-    .tray-grid:has(:nth-child(11)) { --rows: 6; }
+    .sandbox-tray { --below-tray: 0px; }
+    .tray-categories button { height: min(42px, (100cqh - var(--below-tray) - 36px) / 7); }
     .sandbox-tray .tray-grid .tray-item {
-      --row-height: min(65px, (100cqh - var(--below-tray) - 8px) / var(--rows) - 4px);
+      --row-height: min(65px, (100cqh - var(--below-tray) - 8px) / 5 - 4px);
       height: var(--row-height);
       --thumbnail-size: min(44px, var(--row-height) - 12px);
     }
@@ -227,14 +227,19 @@
   .level-tray .tray-count { bottom: auto; top: 0; }
   .sandbox-tray { flex-direction: column; width: min(100%, 510px); }
   .tray-categories {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     padding: 0 0 4px;
     border: 0;
     border-bottom: 1px solid var(--border-soft);
   }
   .tray-categories button { width: auto; height: 44px; align-content: center; gap: 2px; }
-  .tray-categories .category-label { display: block; font-size: clamp(10px, 2.8cqw, 12px); font-weight: 600; }
-  /* Reserve the same space for all five categories to keep the canvas still. */
+  .tray-categories .category-label {
+    display: block;
+    font-size: clamp(9px, 2.45cqw, 12px);
+    font-weight: 600;
+    line-height: 1.05;
+  }
+  /* Reserve the same space for every category to keep the canvas still. */
   .tray-grid {
     --cell: clamp(49px, 7.3cqh, 68px);
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -243,7 +248,7 @@
     gap: var(--grid-gap, 4px);
     flex: auto;
   }
-  .sandbox-tray .tray-item, .tray-grid:has(:nth-child(11)) .tray-item {
+  .sandbox-tray .tray-item {
     height: 100%;
     --thumbnail-size: calc(var(--cell) - 15px);
   }
@@ -320,8 +325,7 @@
 }
 @media (max-width: 610px) and (aspect-ratio > 5/4) {
   .part-actions.with-length { grid-column: 2 / -1; width: min(100%, 412px); }
-  .sandbox-tray { grid-row: 1; }
-  .tray-grid { --below-tray: 57px; }
+  .sandbox-tray { grid-row: 1; --below-tray: 57px; }
 }
 @media (max-height: 560px) and (aspect-ratio > 5/4) {
   .board-controls { gap: 5px; }
