@@ -1,6 +1,5 @@
 import { LevelDefinition } from '../types/game';
-
-const deg = (d: number) => (d * Math.PI) / 180;
+import { loose, part } from './builders';
 
 export const CHALLENGE_LEVELS: LevelDefinition[] = [
   {
@@ -12,20 +11,20 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     hint: 'Blow the balloon past the shelf. Tap the pin, then the trapdoor to wire them together.',
     icon: 'balloon',
     parts: [
-      { id: 'l16_balloon', type: 'balloon', x: 280, y: 560, angle: 0, flipped: false, locked: true },
-      { id: 'l16_shelf', type: 'plank', x: 320, y: 340, angle: 0, flipped: false, locked: true, props: { width: 260 } },
-      { id: 'l16_pin', type: 'pin', x: 680, y: 200, angle: 0, flipped: false, locked: true },
-      { id: 'l16_steel', type: 'steel_ball', x: 900, y: 200, angle: 0, flipped: false, locked: true },
-      { id: 'l16_trap', type: 'trapdoor', x: 900, y: 240, angle: 0, flipped: false, locked: true },
-      { id: 'l16_ramp', type: 'plank', x: 840, y: 420, angle: deg(-15), flipped: false, locked: true, props: { width: 220 } },
-      { id: 'l16_basket', type: 'basket', x: 660, y: 560, angle: 0, flipped: false, locked: true },
+      part('l16_balloon', 'balloon', 280, 560),
+      part('l16_shelf', 'plank', 320, 340, { width: 260 }),
+      part('l16_pin', 'pin', 680, 200),
+      part('l16_steel', 'steel_ball', 900, 200),
+      part('l16_trap', 'trapdoor', 900, 240),
+      part('l16_ramp', 'plank', 840, 420, { width: 220 }, -15),
+      part('l16_basket', 'basket', 660, 560),
     ],
     links: [],
     inventory: [
       { type: 'fan', count: 1 },
     ],
     solutionParts: [
-      { id: 's16_fan', type: 'fan', x: 140, y: 460, angle: 0, flipped: false, locked: false },
+      loose('s16_fan', 'fan', 140, 460),
     ],
     solutionLinks: [
       { id: 's16_w', type: 'wire', fromId: 'l16_pin', toId: 'l16_trap' },
@@ -40,11 +39,11 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     hint: 'Put the wheel under the terracotta ball. Flip it, belt it to the conveyor and build a return ramp.',
     icon: 'gerbil',
     parts: [
-      { id: 'l17_start', type: 'rubber_ball', x: 1040, y: 140, angle: 0, flipped: false, locked: true },
-      { id: 'l17_steel', type: 'steel_ball', x: 410, y: 150, angle: 0, flipped: false, locked: true },
-      { id: 'l17_launch', type: 'plank', x: 520, y: 230, angle: deg(15), flipped: false, locked: true, props: { width: 300 } },
-      { id: 'l17_conv', type: 'conveyor', x: 840, y: 380, angle: 0, flipped: true, locked: true, props: { width: 280 } },
-      { id: 'l17_basket', type: 'basket', x: 300, y: 600, angle: 0, flipped: false, locked: true, props: { acceptBall: 'steel_ball' } },
+      part('l17_start', 'rubber_ball', 1040, 140),
+      part('l17_steel', 'steel_ball', 410, 150),
+      part('l17_launch', 'plank', 520, 230, { width: 300 }, 15),
+      { ...part('l17_conv', 'conveyor', 840, 380, { width: 280 }), flipped: true },
+      part('l17_basket', 'basket', 300, 600, { acceptBall: 'steel_ball' }),
     ],
     links: [],
     inventory: [
@@ -52,8 +51,8 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       { type: 'gerbil', count: 1 },
     ],
     solutionParts: [
-      { id: 's17_bridge', type: 'plank', x: 540, y: 440, angle: deg(-15), flipped: false, locked: false, props: { width: 200 } },
-      { id: 's17_motor', type: 'gerbil', x: 1040, y: 520, angle: 0, flipped: true, locked: false },
+      loose('s17_bridge', 'plank', 540, 440, { width: 200 }, -15),
+      { ...loose('s17_motor', 'gerbil', 1040, 520), flipped: true },
     ],
     solutionLinks: [
       { id: 's17_b', type: 'belt', fromId: 's17_motor', toId: 'l17_conv' },
@@ -68,19 +67,19 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     hint: 'Fill the gap in the middle first. Leave the last tile enough room to tip under the sloping cover.',
     icon: 'domino',
     parts: [
-      { id: 'l18_steel', type: 'steel_ball', x: 150, y: 170, angle: 0, flipped: false, locked: true },
-      { id: 'l18_launch', type: 'plank', x: 260, y: 240, angle: deg(15), flipped: false, locked: true, props: { width: 240 } },
-      { id: 'l18_shelf', type: 'plank', x: 580, y: 360, angle: 0, flipped: false, locked: true, props: { width: 360 } },
-      { id: 'l18_d0', type: 'domino', x: 460, y: 318, angle: 0, flipped: false, locked: true },
-      { id: 'l18_d1', type: 'domino', x: 500, y: 318, angle: 0, flipped: false, locked: true },
-      { id: 'l18_d2', type: 'domino', x: 540, y: 318, angle: 0, flipped: false, locked: true },
-      { id: 'l18_d3', type: 'domino', x: 620, y: 318, angle: 0, flipped: false, locked: true },
-      { id: 'l18_d4', type: 'domino', x: 660, y: 318, angle: 0, flipped: false, locked: true },
-      { id: 'l18_switch', type: 'switch', x: 790, y: 380, angle: 0, flipped: false, locked: true },
-      { id: 'l18_trap', type: 'trapdoor', x: 1000, y: 280, angle: 0, flipped: false, locked: true },
-      { id: 'l18_rubber', type: 'rubber_ball', x: 1000, y: 240, angle: 0, flipped: false, locked: true },
-      { id: 'l18_basket', type: 'basket', x: 1000, y: 560, angle: 0, flipped: false, locked: true, props: { acceptBall: 'rubber_ball' } },
-      { id: 'l18_roof', type: 'plank', x: 820, y: 310, angle: deg(30), flipped: false, locked: true, props: { width: 140 } },
+      part('l18_steel', 'steel_ball', 150, 170),
+      part('l18_launch', 'plank', 260, 240, { width: 240 }, 15),
+      part('l18_shelf', 'plank', 580, 360, { width: 360 }),
+      part('l18_d0', 'domino', 460, 318),
+      part('l18_d1', 'domino', 500, 318),
+      part('l18_d2', 'domino', 540, 318),
+      part('l18_d3', 'domino', 620, 318),
+      part('l18_d4', 'domino', 660, 318),
+      part('l18_switch', 'switch', 790, 380),
+      part('l18_trap', 'trapdoor', 1000, 280),
+      part('l18_rubber', 'rubber_ball', 1000, 240),
+      part('l18_basket', 'basket', 1000, 560, { acceptBall: 'rubber_ball' }),
+      part('l18_roof', 'plank', 820, 310, { width: 140 }, 30),
     ],
     links: [
       { id: 'l18_w', type: 'wire', fromId: 'l18_switch', toId: 'l18_trap' },
@@ -89,8 +88,8 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       { type: 'domino', count: 2 },
     ],
     solutionParts: [
-      { id: 's18_mid', type: 'domino', x: 580, y: 320, angle: 0, flipped: false, locked: false },
-      { id: 's18_end', type: 'domino', x: 720, y: 320, angle: 0, flipped: false, locked: false },
+      loose('s18_mid', 'domino', 580, 320),
+      loose('s18_end', 'domino', 720, 320),
     ],
   },
   {
@@ -106,13 +105,13 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     hint: 'Wire the switch to the gate. Blow the lighter ball right and give the heavier one a slope to the left.',
     icon: 'fan',
     parts: [
-      { id: 'l19_rubber', type: 'rubber_ball', x: 520, y: 260, angle: 0, flipped: false, locked: true },
-      { id: 'l19_steel', type: 'steel_ball', x: 520, y: 180, angle: 0, flipped: false, locked: true },
-      { id: 'l19_switch', type: 'switch', x: 420, y: 560, angle: 0, flipped: false, locked: true },
-      { id: 'l19_shelf', type: 'plank', x: 420, y: 590, angle: 0, flipped: false, locked: true, props: { width: 160 } },
-      { id: 'l19_trap', type: 'trapdoor', x: 780, y: 440, angle: 0, flipped: false, locked: true },
-      { id: 'l19_basket', type: 'basket', x: 780, y: 600, angle: 0, flipped: false, locked: true, props: { acceptBall: 'rubber_ball' } },
-      { id: 'l19_wall', type: 'plank', x: 850, y: 370, angle: deg(-90), flipped: false, locked: true, props: { width: 220 } },
+      part('l19_rubber', 'rubber_ball', 520, 260),
+      part('l19_steel', 'steel_ball', 520, 180),
+      part('l19_switch', 'switch', 420, 560),
+      part('l19_shelf', 'plank', 420, 590, { width: 160 }),
+      part('l19_trap', 'trapdoor', 780, 440),
+      part('l19_basket', 'basket', 780, 600, { acceptBall: 'rubber_ball' }),
+      part('l19_wall', 'plank', 850, 370, { width: 220 }, -90),
     ],
     links: [],
     inventory: [
@@ -120,8 +119,8 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 180 } },
     ],
     solutionParts: [
-      { id: 's19_fan', type: 'fan', x: 360, y: 340, angle: 0, flipped: false, locked: false },
-      { id: 's19_ramp', type: 'plank', x: 580, y: 420, angle: deg(-15), flipped: false, locked: false, props: { width: 180 } },
+      loose('s19_fan', 'fan', 360, 340),
+      loose('s19_ramp', 'plank', 580, 420, { width: 180 }, -15),
     ],
     solutionLinks: [
       { id: 's19_w', type: 'wire', fromId: 'l19_switch', toId: 'l19_trap' },
@@ -136,14 +135,14 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     hint: 'Route the bucket rope over the pulley to the gate. Tilt a ramp toward the bucket and a spring toward the bell.',
     icon: 'spring',
     parts: [
-      { id: 'l20_rubber', type: 'rubber_ball', x: 500, y: 240, angle: 0, flipped: false, locked: true },
-      { id: 'l20_trap', type: 'trapdoor', x: 500, y: 280, angle: 0, flipped: false, locked: true },
-      { id: 'l20_bucket', type: 'bucket', x: 780, y: 520, angle: 0, flipped: false, locked: true },
-      { id: 'l20_pulley', type: 'pulley', x: 756, y: 150, angle: 0, flipped: false, locked: true },
-      { id: 'l20_steel', type: 'steel_ball', x: 1040, y: 160, angle: 0, flipped: false, locked: true },
-      { id: 'l20_bell', type: 'bell', x: 220, y: 260, angle: 0, flipped: false, locked: true, props: { acceptBall: 'rubber_ball' } },
-      { id: 'l20_roof', type: 'plank', x: 220, y: 200, angle: 0, flipped: false, locked: true, props: { width: 200 } },
-      { id: 'l20_wall', type: 'plank', x: 660, y: 530, angle: deg(90), flipped: false, locked: true, props: { width: 220 } },
+      part('l20_rubber', 'rubber_ball', 500, 240),
+      part('l20_trap', 'trapdoor', 500, 280),
+      part('l20_bucket', 'bucket', 780, 520),
+      part('l20_pulley', 'pulley', 756, 150),
+      part('l20_steel', 'steel_ball', 1040, 160),
+      part('l20_bell', 'bell', 220, 260, { acceptBall: 'rubber_ball' }),
+      part('l20_roof', 'plank', 220, 200, { width: 200 }),
+      part('l20_wall', 'plank', 660, 530, { width: 220 }, 90),
     ],
     links: [],
     inventory: [
@@ -151,8 +150,8 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       { type: 'spring', count: 1 },
     ],
     solutionParts: [
-      { id: 's20_ramp', type: 'plank', x: 1000, y: 360, angle: deg(-15), flipped: false, locked: false, props: { width: 200 } },
-      { id: 's20_spring', type: 'spring', x: 500, y: 580, angle: deg(-15), flipped: false, locked: false },
+      loose('s20_ramp', 'plank', 1000, 360, { width: 200 }, -15),
+      loose('s20_spring', 'spring', 500, 580, undefined, -15),
     ],
     solutionLinks: [
       { id: 's20_r', type: 'rope', fromId: 'l20_bucket', toId: 'l20_trap', viaId: 'l20_pulley' },

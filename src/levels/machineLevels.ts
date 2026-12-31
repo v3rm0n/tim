@@ -1,6 +1,5 @@
 import { LevelDefinition } from '../types/game';
-
-const deg = (d: number) => (d * Math.PI) / 180;
+import { loose, part } from './builders';
 
 export const MACHINE_LEVELS: LevelDefinition[] = [
   {
@@ -12,10 +11,10 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     hint: 'Place the windmill in the breeze and belt it to the conveyor. Catch the drop in the chute and bridge the gap with a ramp.',
     icon: 'windmill',
     parts: [
-      { id: 'l21_fan', type: 'fan', x: 180, y: 220, angle: 0, flipped: false, locked: true },
-      { id: 'l21_belt', type: 'conveyor', x: 400, y: 300, angle: 0, flipped: false, locked: true, props: { width: 240 } },
-      { id: 'l21_ball', type: 'steel_ball', x: 440, y: 200, angle: 0, flipped: false, locked: true },
-      { id: 'l21_goal', type: 'basket', x: 1100, y: 600, angle: 0, flipped: false, locked: true },
+      part('l21_fan', 'fan', 180, 220),
+      part('l21_belt', 'conveyor', 400, 300, { width: 240 }),
+      part('l21_ball', 'steel_ball', 440, 200),
+      part('l21_goal', 'basket', 1100, 600),
     ],
     links: [],
     inventory: [
@@ -24,9 +23,9 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 200 } },
     ],
     solutionParts: [
-      { id: 's21_chute', type: 'chute', x: 660, y: 360, angle: 0, flipped: false, locked: false },
-      { id: 's21_ramp', type: 'plank', x: 860, y: 460, angle: deg(15), flipped: false, locked: false, props: { width: 200 } },
-      { id: 's21_mill', type: 'windmill', x: 320, y: 180, angle: 0, flipped: false, locked: false },
+      loose('s21_chute', 'chute', 660, 360),
+      loose('s21_ramp', 'plank', 860, 460, { width: 200 }, 15),
+      loose('s21_mill', 'windmill', 320, 180),
     ],
     solutionLinks: [
       { id: 's21_drive', type: 'belt', fromId: 's21_mill', toId: 'l21_belt' },
@@ -41,14 +40,14 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     hint: 'Each gear contact reverses the drive. Put the seesaw beside the short wall so steel lands on its right end.',
     icon: 'gear',
     parts: [
-      { id: 'l22_red', type: 'rubber_ball', x: 320, y: 460, angle: 0, flipped: false, locked: true },
-      { id: 'l22_stop', type: 'plank', x: 280, y: 600, angle: deg(90), flipped: false, locked: true, props: { width: 180 } },
-      { id: 'l22_driver', type: 'motor', x: 400, y: 200, angle: 0, flipped: false, locked: true },
-      { id: 'l22_in', type: 'gear', x: 660, y: 200, angle: 0, flipped: false, locked: true },
-      { id: 'l22_out', type: 'gear', x: 900, y: 200, angle: 0, flipped: false, locked: true },
-      { id: 'l22_belt', type: 'conveyor', x: 780, y: 360, angle: 0, flipped: false, locked: true, props: { width: 280 } },
-      { id: 'l22_ball', type: 'steel_ball', x: 720, y: 300, angle: 0, flipped: false, locked: true },
-      { id: 'l22_goal', type: 'bell', x: 280, y: 260, angle: 0, flipped: false, locked: true, props: { acceptBall: 'rubber_ball' } },
+      part('l22_red', 'rubber_ball', 320, 460),
+      part('l22_stop', 'plank', 280, 600, { width: 180 }, 90),
+      part('l22_driver', 'motor', 400, 200),
+      part('l22_in', 'gear', 660, 200),
+      part('l22_out', 'gear', 900, 200),
+      part('l22_belt', 'conveyor', 780, 360, { width: 280 }),
+      part('l22_ball', 'steel_ball', 720, 300),
+      part('l22_goal', 'bell', 280, 260, { acceptBall: 'rubber_ball' }),
     ],
     links: [
       { id: 'l22_input_belt', type: 'belt', fromId: 'l22_driver', toId: 'l22_in' },
@@ -59,9 +58,9 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { type: 'seesaw', count: 1 },
     ],
     solutionParts: [
-      { id: 's22_mid1', type: 'gear', x: 740, y: 200, angle: 0, flipped: false, locked: false },
-      { id: 's22_mid2', type: 'gear', x: 820, y: 200, angle: 0, flipped: false, locked: false },
-      { id: 's22_beam', type: 'seesaw', x: 400, y: 600, angle: 0, flipped: false, locked: false },
+      loose('s22_mid1', 'gear', 740, 200),
+      loose('s22_mid2', 'gear', 820, 200),
+      loose('s22_beam', 'seesaw', 400, 600),
     ],
   },
   {
@@ -77,11 +76,11 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     ],
     icon: 'scissors',
     parts: [
-      { id: 'l23_anchor', type: 'eye_hook', x: 260, y: 620, angle: 0, flipped: false, locked: true },
-      { id: 'l23_beam', type: 'seesaw', x: 348, y: 340, angle: 0, flipped: false, locked: true },
-      { id: 'l23_load', type: 'rubber_ball', x: 396, y: 294, angle: 0, flipped: false, locked: true },
-      { id: 'l23_wall', type: 'plank', x: 680, y: 500, angle: deg(90), flipped: false, locked: true, props: { width: 240 } },
-      { id: 'l23_goal', type: 'bell', x: 820, y: 340, angle: 0, flipped: false, locked: true, props: { acceptBall: 'rubber_ball' } },
+      part('l23_anchor', 'eye_hook', 260, 620),
+      part('l23_beam', 'seesaw', 348, 340),
+      part('l23_load', 'rubber_ball', 396, 294),
+      part('l23_wall', 'plank', 680, 500, { width: 240 }, 90),
+      part('l23_goal', 'bell', 820, 340, { acceptBall: 'rubber_ball' }),
     ],
     links: [
       { id: 'l23_rope', type: 'rope', fromId: 'l23_anchor', toId: 'l23_beam', toSide: -1 },
@@ -92,9 +91,9 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { type: 'spring', count: 1 },
     ],
     solutionParts: [
-      { id: 's23_push', type: 'steel_ball', x: 200, y: 240, angle: 0, flipped: false, locked: false },
-      { id: 's23_blades', type: 'scissors', x: 240, y: 460, angle: 0, flipped: false, locked: false },
-      { id: 's23_spring', type: 'spring', x: 500, y: 500, angle: deg(30), flipped: false, locked: false },
+      loose('s23_push', 'steel_ball', 200, 240),
+      loose('s23_blades', 'scissors', 240, 460),
+      loose('s23_spring', 'spring', 500, 500, undefined, 30),
     ],
   },
   {
@@ -110,12 +109,12 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     ],
     icon: 'eye_hook',
     parts: [
-      { id: 'l24_anchor', type: 'eye_hook', x: 720, y: 160, angle: 0, flipped: false, locked: true },
-      { id: 'l24_load', type: 'bucket', x: 480, y: 300, angle: 0, flipped: false, locked: true },
-      { id: 'l24_blades', type: 'scissors', x: 700, y: 220, angle: 0, flipped: false, locked: true },
-      { id: 'l24_beam', type: 'seesaw', x: 860, y: 580, angle: 0, flipped: false, locked: true },
-      { id: 'l24_ball', type: 'rubber_ball', x: 885, y: 534, angle: 0, flipped: false, locked: true },
-      { id: 'l24_goal', type: 'basket', x: 1040, y: 620, angle: 0, flipped: false, locked: true, props: { acceptBall: 'rubber_ball' } },
+      part('l24_anchor', 'eye_hook', 720, 160),
+      part('l24_load', 'bucket', 480, 300),
+      part('l24_blades', 'scissors', 700, 220),
+      part('l24_beam', 'seesaw', 860, 580),
+      part('l24_ball', 'rubber_ball', 885, 534),
+      part('l24_goal', 'basket', 1040, 620, { acceptBall: 'rubber_ball' }),
     ],
     links: [
       { id: 'l24_rope', type: 'rope', fromId: 'l24_anchor', toId: 'l24_load' },
@@ -125,8 +124,8 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 220 } },
     ],
     solutionParts: [
-      { id: 's24_timer', type: 'balloon', x: 660, y: 380, angle: 0, flipped: false, locked: false },
-      { id: 's24_stop', type: 'plank', x: 1100, y: 460, angle: deg(90), flipped: false, locked: false, props: { width: 220 } },
+      loose('s24_timer', 'balloon', 660, 380),
+      loose('s24_stop', 'plank', 1100, 460, { width: 220 }, 90),
     ],
   },
   {
@@ -138,16 +137,16 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     hint: 'Lift a handle from below. Wire the switch to the fan. Mesh a gear, belt it to the conveyor and bounce the ball back.',
     icon: 'gear',
     parts: [
-      { id: 'l25_anchor', type: 'eye_hook', x: 220, y: 160, angle: 0, flipped: false, locked: true },
-      { id: 'l25_load', type: 'bucket', x: 220, y: 340, angle: 0, flipped: false, locked: true },
-      { id: 'l25_switch', type: 'switch', x: 220, y: 540, angle: 0, flipped: false, locked: true },
-      { id: 'l25_shelf', type: 'plank', x: 220, y: 570, angle: 0, flipped: false, locked: true, props: { width: 160 } },
-      { id: 'l25_fan', type: 'fan', x: 440, y: 220, angle: 0, flipped: false, locked: true, props: { initiallyPowered: false } },
-      { id: 'l25_mill', type: 'windmill', x: 640, y: 200, angle: 0, flipped: false, locked: true },
-      { id: 'l25_in', type: 'gear', x: 880, y: 200, angle: 0, flipped: false, locked: true },
-      { id: 'l25_belt', type: 'conveyor', x: 820, y: 380, angle: 0, flipped: false, locked: true, props: { width: 320 } },
-      { id: 'l25_ball', type: 'rubber_ball', x: 900, y: 320, angle: 0, flipped: false, locked: true },
-      { id: 'l25_goal', type: 'bell', x: 340, y: 260, angle: 0, flipped: false, locked: true, props: { acceptBall: 'rubber_ball' } },
+      part('l25_anchor', 'eye_hook', 220, 160),
+      part('l25_load', 'bucket', 220, 340),
+      part('l25_switch', 'switch', 220, 540),
+      part('l25_shelf', 'plank', 220, 570, { width: 160 }),
+      part('l25_fan', 'fan', 440, 220, { initiallyPowered: false }),
+      part('l25_mill', 'windmill', 640, 200),
+      part('l25_in', 'gear', 880, 200),
+      part('l25_belt', 'conveyor', 820, 380, { width: 320 }),
+      part('l25_ball', 'rubber_ball', 900, 320),
+      part('l25_goal', 'bell', 340, 260, { acceptBall: 'rubber_ball' }),
     ],
     links: [
       { id: 'l25_rope', type: 'rope', fromId: 'l25_anchor', toId: 'l25_load' },
@@ -160,10 +159,10 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { type: 'gear', count: 1 },
     ],
     solutionParts: [
-      { id: 's25_push', type: 'balloon', x: 160, y: 420, angle: 0, flipped: false, locked: false },
-      { id: 's25_blades', type: 'scissors', x: 200, y: 240, angle: 0, flipped: false, locked: false },
-      { id: 's25_spring', type: 'spring', x: 480, y: 560, angle: 0, flipped: false, locked: false },
-      { id: 's25_out', type: 'gear', x: 960, y: 200, angle: 0, flipped: false, locked: false },
+      loose('s25_push', 'balloon', 160, 420),
+      loose('s25_blades', 'scissors', 200, 240),
+      loose('s25_spring', 'spring', 480, 560),
+      loose('s25_out', 'gear', 960, 200),
     ],
     solutionLinks: [
       { id: 's25_drive', type: 'belt', fromId: 's25_out', toId: 'l25_belt' },
