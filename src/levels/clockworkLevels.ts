@@ -7,9 +7,9 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 56, act: 11, title: 'WIND IT BACK', slug: 'wind-it-back', icon: 'jack_box',
     goalDescription: 'Ring the bell with the steel ball.',
-    hint: 'Put the box low beneath the ball. A full turn fires the lid. Mesh another gear with the driven one, then belt it to the box to throw left.',
+    hint: 'Put the jack-in-the-box low beneath the steel ball. A full turn fires the lid. Mesh another gear with the driven one, then belt it to the jack-in-the-box to throw left.',
     objectives: [
-      { kind: 'rung', label: 'Steel strike', targets: ['bell'] },
+      { kind: 'rung', label: 'Bell rung', targets: ['bell'] },
     ],
     parts: [
       part('starter', 'rubber_ball', 1020, 120),
@@ -26,11 +26,11 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 57, act: 11, title: 'PULL FOR LIGHT', slug: 'pull-for-light', icon: 'bulb',
-    goalDescription: 'Turn on the bulb and keep the candle burning for two seconds.',
-    hint: 'Rope the pail over the pulley to the bulb. Guide steel into the pail, turn the beam downward and place the lens one focal length above the wick.',
+    goalDescription: 'Turn on the pull-cord bulb and keep the candle burning for two seconds.',
+    hint: 'Rope the bucket over the pulley to the pull-cord bulb. Guide the steel ball into the bucket, turn the beam downward and place the magnifying glass one focal length above the wick.',
     objectives: [
-      { kind: 'powered', label: 'Bulb', targets: ['bulb'] },
-      { kind: 'lit', label: 'Wick', targets: ['wax'], holdFor: 2 },
+      { kind: 'powered', label: 'Pull-cord bulb', targets: ['bulb'] },
+      { kind: 'lit', label: 'Candle lit', targets: ['wax'], holdFor: 2 },
     ],
     parts: [
       part('steel', 'steel_ball', 140, 160),
@@ -52,10 +52,10 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 58, act: 11, title: 'SUN MILL', slug: 'sun-mill', icon: 'solar_panel',
     goalDescription: 'Keep the fan running for two seconds and catch the steel ball in the basket.',
-    hint: 'Reflect the laser down and under the screen. Connect the panel to the fan with a gold lead. Catch the breeze and drive the conveyor.',
+    hint: 'Reflect the laser down and under the screen. Connect the solar panel to the fan with a gold lead. Catch the breeze and drive the conveyor.',
     objectives: [
       { kind: 'powered', label: 'Fan', targets: ['fan'], holdFor: 2 },
-      { kind: 'filled', label: 'Steel', targets: ['basket'] },
+      { kind: 'filled', label: 'Steel ball', targets: ['basket'] },
     ],
     parts: [
       part('laser', 'laser', 140, 180),
@@ -80,10 +80,10 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 59, act: 11, title: 'AIR MAIL', slug: 'air-mail', icon: 'rocket',
-    goalDescription: 'Light the bulb, break the roof and send the rocket out through the top of the board.',
-    hint: 'Wind the box with the windmill. Adjust its height to land steel in the pail. Rope the pail over the pulley to the bulb and focus the beam on the red fuse tip.',
+    goalDescription: 'Light the pull-cord bulb, break the roof and send the rocket out through the top of the board.',
+    hint: 'Wind the jack-in-the-box with the windmill. Adjust its height to land the steel ball in the bucket. Rope the bucket over the pulley to the pull-cord bulb and focus the beam on the red fuse tip.',
     objectives: [
-      { kind: 'powered', label: 'Bulb', targets: ['bulb'] },
+      { kind: 'powered', label: 'Pull-cord bulb', targets: ['bulb'] },
       { kind: 'broken', label: 'Roof', targets: ['roof'] },
       { kind: 'exit', edge: 'top', label: 'Exit', targets: ['ship'] },
     ],
@@ -113,7 +113,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 60, act: 11, title: 'MIDNIGHT SPECIAL', slug: 'midnight-special', icon: 'jack_box', iconLoad: 'mouse',
     goalDescription: 'Get the mouse home, run the motor and keep the cat watching the fish for two seconds.',
-    hint: 'Rope the pail over the pulley to the bulb. Reflect its beam down to the solar panel and power the motor. Wind a box beneath the mouse and put the fishbowl beside the cat.',
+    hint: 'Rope the bucket over the pulley to the pull-cord bulb. Reflect its beam down to the solar panel and power the motor. Wind a jack-in-the-box beneath the mouse and put the fishbowl beside the cat.',
     objectives: [
       { kind: 'powered', label: 'Motor', targets: ['motor'] },
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },

@@ -37,7 +37,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'MISSING TEETH',
     slug: 'missing-teeth',
     goalDescription: 'Ring the bell on the left with the rubber ball.',
-    hint: 'Each gear contact reverses the drive. Put the seesaw beside the short wall so steel lands on its right end.',
+    hint: 'Each gear contact reverses the drive. Put the seesaw beside the short wall so the steel ball lands on its right end.',
     icon: 'gear',
     parts: [
       part('missing-teeth-red', 'rubber_ball', 320, 460),
@@ -69,9 +69,9 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'SNIP & SPRING',
     slug: 'snip-and-spring',
     goalDescription: 'Free the seesaw and ring the bell with the rubber ball.',
-    hint: 'Put the blades across the rope for a green dot. Drop steel on a red handle. Aim the spring where terracotta rolls off the beam.',
+    hint: 'Put the scissors across the rope for a green dot. Drop the steel ball on a red handle. Aim the spring where the rubber ball rolls off the seesaw.',
     objectives: [
-      { kind: 'released', label: 'Beam free', targets: ['snip-and-spring-beam'] },
+      { kind: 'released', label: 'Seesaw free', targets: ['snip-and-spring-beam'] },
       { kind: 'rung', label: 'Bell', targets: ['snip-and-spring-goal'] },
     ],
     icon: 'scissors',
@@ -133,8 +133,8 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'FULL CIRCLE',
     slug: 'full-circle',
-    goalDescription: 'Ring the brass bell with the rubber ball.',
-    hint: 'Lift a handle from below. Wire the switch to the fan. Mesh a gear, belt it to the conveyor and bounce the ball back.',
+    goalDescription: 'Ring the bell with the rubber ball.',
+    hint: 'Lift a handle from below. Wire the pressure switch to the fan. Mesh a gear, belt it to the conveyor and bounce the rubber ball back.',
     icon: 'gear',
     parts: [
       part('full-circle-anchor', 'eye_hook', 220, 160),

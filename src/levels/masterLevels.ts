@@ -8,7 +8,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     title: 'LIGHT WORK',
     slug: 'light-work',
     goalDescription: 'Both balls must be in their matching baskets at the same time.',
-    hint: 'Route the beam above the divider and wire the sensor to a magnet just beyond the ledge. Slope the ramps apart.',
+    hint: 'Route the beam above the divider and wire the light sensor to a magnet just beyond the ledge. Slope the ramps apart.',
     icon: 'mirror',
     parts: [
       part('light-work-red', 'rubber_ball', 720, 280),
@@ -76,7 +76,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     title: 'DOUBLE DUTY',
     slug: 'double-duty',
     goalDescription: 'Catch the rubber ball in the marked basket.',
-    hint: 'Catch the edge of the breeze with the windmill. Reverse its drive with gears. Route the bucket rope over the pulley to the gate.',
+    hint: 'Catch the edge of the breeze with the windmill. Reverse its drive with gears. Route the bucket rope over the pulley to the trapdoor.',
     icon: 'bucket',
     parts: [
       part('double-duty-gear', 'gear', 760, 160),
@@ -118,7 +118,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       { kind: 'rung', label: 'Bell', targets: ['return-flight-goal'] },
     ],
     goalDescription: 'Free the bucket and ring the bell with the rubber ball.',
-    hint: 'Roll steel down a short slope into the handles. Cut near the bottom of the swing and tilt the spring toward the ball on the shelf.',
+    hint: 'Roll the steel ball down a short slope into the handles. Cut near the bottom of the swing and tilt the spring toward the ball on the shelf.',
     icon: 'scissors',
     parts: [
       part('return-flight-anchor', 'eye_hook', 540, 160),

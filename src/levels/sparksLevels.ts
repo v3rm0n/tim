@@ -7,8 +7,8 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 46, act: 9, title: 'IN FOCUS', slug: 'in-focus', icon: 'magnifier',
     goalDescription: 'Keep the candle burning for one second.',
-    hint: 'Turn the dashed beam down with a mirror. Slide the glass along the beam until the focus meets the wick. Steel presses the gold button.',
-    objectives: [{ kind: 'lit', label: 'Lit', targets: ['wax'], holdFor: 1 }],
+    hint: 'Turn the dashed beam down with a mirror. Slide the magnifying glass along the beam until the focus meets the wick. The steel ball presses the flashlight’s gold button.',
+    objectives: [{ kind: 'lit', label: 'Candle lit', targets: ['wax'], holdFor: 1 }],
     parts: [
       part('steel', 'steel_ball', 180, 130),
       part('lamp', 'flashlight', 200, 260),
@@ -96,7 +96,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 50, act: 9, title: 'SMOKE SIGNALS', slug: 'smoke-signals', icon: 'brick_wall',
     goalDescription: 'Launch both rockets, break both brick sections and pop both balloons.',
-    hint: 'Bridge the flame to the first tail. Use the falling steel to switch on the flashlight. Turn its beam down and focus it on a second fuse.',
+    hint: 'Bridge the flame to the first tail. Use the falling steel ball to switch on the flashlight. Turn its beam down and focus it on a second fuse.',
     objectives: [
       { kind: 'launched', label: 'Rockets', targets: ['one', 'two'] },
       { kind: 'broken', label: 'Walls', targets: ['shelf', 'roof'] },

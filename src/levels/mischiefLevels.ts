@@ -5,7 +5,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 36, act: 7, title: 'THIRD TIME UP', slug: 'third-time-up', icon: 'trampoline',
     goalDescription: 'Free the bucket and catch the rubber ball in the basket.',
-    hint: 'Give steel room for three bounces on a level trampoline. Wire the switch below the bucket to the gate and slope a plank down to the right.',
+    hint: 'Give the steel ball room for three bounces on a level trampoline. Wire the pressure switch below the bucket to the trapdoor and slope a plank down to the right.',
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
       { kind: 'filled', label: 'Basket', targets: ['goal'] },
@@ -48,7 +48,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 38, act: 7, title: 'RIGHT HOOK', slug: 'right-hook', icon: 'boxing_glove',
     goalDescription: 'Ring the bell beyond the divider.',
-    hint: 'Tie the right bucket to an eye hook high above it. Put the gold button beneath the left bucket and aim the glove at the hanging one.',
+    hint: 'Tie the right bucket to an eye hook high above it. Place the boxing glove with its gold button beneath the left bucket and aim at the hanging one.',
     parts: [
       part('pail', 'bucket', 500, 160),
       part('load', 'bucket', 680, 420),
@@ -63,7 +63,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 39, act: 7, title: 'SPECIAL DELIVERY', slug: 'special-delivery', icon: 'domino',
     goalDescription: 'Ring the bell with the rubber ball.',
-    hint: 'Drop steel on the rear button. Support the domino in front of the fist. Belt the wheel to the conveyor and tilt the mat left.',
+    hint: 'Drop the steel ball on the boxing glove’s rear button. Support the domino in front of the boxing glove. Belt the gerbil wheel to the conveyor and tilt the trampoline left.',
     parts: [
       part('weight', 'steel_ball', 160, 140),
       part('tile', 'domino', 340, 260),
@@ -84,7 +84,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 40, act: 7, title: 'ONE-TWO PUNCH', slug: 'one-two-punch', icon: 'gerbil',
     goalDescription: 'Catch a steel ball in the basket.',
-    hint: 'Bounce the left ball into the bellows from below. Blow rubber onto the glove button. Belt the wheel to the upper gear and bridge the gap.',
+    hint: 'Bounce the left steel ball into the bellows from below. Blow the rubber ball onto the boxing glove button. Belt the gerbil wheel to the upper gear and bridge the gap.',
     parts: [
       part('starter', 'steel_ball', 180, 420),
       part('red', 'rubber_ball', 380, 200),

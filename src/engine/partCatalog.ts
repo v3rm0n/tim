@@ -108,7 +108,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   pin: {
     type: 'pin',
-    name: 'Brass Pin',
+    name: 'Pin',
     width: 28,
     height: 28,
     shape: 'circle',
@@ -121,7 +121,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   plank: {
     type: 'plank',
-    name: 'Birch Plank',
+    name: 'Plank',
     width: 180,
     height: 18,
     shape: 'box',
@@ -132,7 +132,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   chute: {
     type: 'chute',
-    name: 'Curved Chute',
+    name: 'Chute',
     width: 112,
     height: 112,
     shape: 'box',
@@ -155,7 +155,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   spring: {
     type: 'spring',
-    name: 'Spring Pad',
+    name: 'Spring',
     width: 72,
     height: 62,
     shape: 'box',
@@ -199,7 +199,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   motor: {
     type: 'motor',
-    name: 'Electric Motor',
+    name: 'Motor',
     width: 76,
     height: 76,
     shape: 'circle',
@@ -237,7 +237,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   conveyor: {
     type: 'conveyor',
-    name: 'Conveyor Belt',
+    name: 'Conveyor',
     width: 184,
     height: 36,
     shape: 'box',
@@ -256,7 +256,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   pulley: {
     type: 'pulley',
-    name: 'Brass Pulley',
+    name: 'Pulley',
     width: 48,
     height: 48,
     shape: 'circle',
@@ -281,7 +281,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   fan: {
     type: 'fan',
-    name: 'Desk Fan',
+    name: 'Fan',
     width: 68,
     height: 78,
     shape: 'box',
@@ -330,7 +330,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   laser: {
     type: 'laser',
-    name: 'Laser Emitter',
+    name: 'Laser',
     width: 72,
     height: 36,
     shape: 'box',
@@ -366,7 +366,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   basket: {
     type: 'basket',
-    name: 'Catcher Basket',
+    name: 'Basket',
     width: 104,
     height: 76,
     shape: 'box',
@@ -377,7 +377,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   },
   bell: {
     type: 'bell',
-    name: 'Brass Bell',
+    name: 'Bell',
     width: 56,
     height: 56,
     shape: 'circle',

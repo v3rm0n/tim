@@ -23,17 +23,6 @@ const CATEGORY_ICONS = {
   goals: Bell,
 };
 
-function shortName(type: PartType) {
-  if (type === 'jack_box') return 'Jack';
-  if (type === 'mouse_hole') return 'Hole';
-  if (type === 'bulb') return 'Bulb';
-  if (type === 'solar_panel') return 'Solar';
-  if (type === 'eye_hook') return 'Eye Hook';
-  if (type === 'boxing_glove') return 'Glove';
-  if (type === 'magnifier') return 'Lens';
-  return PART_CATALOG[type].name.replace(/^(Brass|Electric|Desk|Birch|Pressure|Curved|Light|Catcher) /, '').split(' ')[0];
-}
-
 export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLock, onStartSpawn }: PartsTrayProps) {
   const [activeCategory, setActiveCategory] = useState<PartCategory>('structure');
 
@@ -60,7 +49,7 @@ export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLo
         }}
       >
         <PartThumbnail type={type} size={80} />
-        <span className="tray-label">{shortName(type)}</span>
+        <span className="tray-label">{spec.name}</span>
         {count !== undefined && <span className="tray-count">×{count}</span>}
       </button>
     );

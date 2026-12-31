@@ -4,8 +4,8 @@ import { loose, part } from './builders';
 export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 41, act: 8, title: 'FIRST LIGHT', slug: 'first-light', icon: 'generator',
-    goalDescription: 'Ring the brass bell.',
-    hint: 'Belt the wheel to a generator. Select the generator and use Power on the laser. A mirror tilted 45° can turn the beam down.',
+    goalDescription: 'Ring the bell.',
+    hint: 'Belt the gerbil wheel to a generator. Select the generator and use Power on the laser. A mirror tilted 45° can turn the beam down.',
     parts: [
       part('starter', 'steel_ball', 200, 140),
       part('runner', 'gerbil', 220, 380),
@@ -24,9 +24,9 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 42, act: 8, title: 'BURN AFTER READING', slug: 'burn-after-reading', icon: 'candle',
     goalDescription: 'Free the seesaw and get the rubber ball into the basket.',
-    hint: 'Lay the fuse across the rope. Its red tip gets a teal ring near the candle flame. Tilt a plank under the ball.',
+    hint: 'Lay the fuse across the rope. Its red tip gets a teal ring near the candle flame. Tilt a plank under the rubber ball.',
     objectives: [
-      { kind: 'released', label: 'Beam free', targets: ['beam'] },
+      { kind: 'released', label: 'Seesaw free', targets: ['beam'] },
       { kind: 'filled', label: 'Basket', targets: ['catch'] },
     ],
     parts: [
@@ -47,10 +47,10 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 43, act: 8, title: 'CROSS FIRE', slug: 'cross-fire', icon: 'fuse',
     goalDescription: 'Free the bucket and activate the pressure switch.',
-    hint: 'Flip the fuse so the red end sits on the right, by the flame. Meet the rope as it swings through the middle. Angle the plank to guide the falling bucket onto the switch.',
+    hint: 'Flip the fuse so the red end sits on the right, by the flame. Meet the rope as it swings through the middle. Angle the plank to guide the falling bucket onto the pressure switch.',
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
-      { kind: 'triggered', label: 'Switch', targets: ['button'] },
+      { kind: 'triggered', label: 'Pressure switch', targets: ['button'] },
     ],
     parts: [
       part('wax', 'candle', 840, 260),
@@ -104,7 +104,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 45, act: 8, title: 'CATCH THE DRAFT', slug: 'catch-the-draft', icon: 'fan',
     goalDescription: 'Ring the bell with the balloon.',
-    hint: 'Punch the wheel to power the fan through a generator. Wire the fuse to the fan. If the balloon passes below the bell, lengthen the fuse.',
+    hint: 'Punch the gerbil wheel to power the fan through a generator. Wire the fuse to the fan. If the balloon passes below the bell, lengthen the fuse.',
     parts: [
       part('starter', 'steel_ball', 120, 140),
       part('runner', 'gerbil', 360, 300),

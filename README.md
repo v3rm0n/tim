@@ -56,8 +56,8 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - A short puff from the **Bellows** pushes a balloon, domino or rubber ball and briefly spins a windmill. Steel, buckets and fishbowls are too heavy.
 - Find **Trampoline** under Structure. Land a ball on the fabric side to gain height on each bounce. Leave it level for repeat jumps or tilt it to redirect a moving ball.
 - Airflow appears during Play when a fan has power. Wire a switch to the fan to delay the breeze.
-- Aim a desk fan at a windmill. Select the windmill, choose **Belt** and tap a gear or conveyor. Flip reverses the output.
-- Try **Wake up** to see a Gerbil Wheel in action. Belt the wheel to a conveyor or gear. A firm hit from a ball, domino, bucket or boxing glove starts the wheel until Reset. Flip changes the direction. The Electric Motor still works continuously or from a wire.
+- Aim a fan at a windmill. Select the windmill, choose **Belt** and tap a gear or conveyor. Flip reverses the output.
+- Try **Wake up** to see a Gerbil Wheel in action. Belt it to a conveyor or gear. A firm hit from a ball, domino, bucket or boxing glove starts the gerbil wheel until Reset. Flip changes the direction. The motor still works continuously or from a wire.
 - Place gear centers four grid steps apart. Touching gears mesh automatically. Connect a motor or windmill to the first gear and belt the last one to a conveyor. Each mesh reverses the direction. Opposing drives stall the train.
 - Choose **Air lift** to see a balloon tip a seesaw and roll a rubber ball toward a bell. Try tying the balloon to the other end. Pins, scissor tips and spinning gears pop balloons and release the rope. Choose **Wire** on a balloon to use its pop as a signal.
 - Find **Eye Hook** under Ropes. Choose **Rope** on an anchor, balloon or bucket, then tap a teal ring. Tap gold pulleys in order before the final ring to change the direction of pull. Tap a chosen pulley again to undo the route from there. Tap empty space to cancel.

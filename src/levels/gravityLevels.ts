@@ -5,7 +5,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 31, act: 6, title: 'LIGHT TOUCH', slug: 'light-touch', icon: 'seesaw',
     goalDescription: 'Get the rubber ball into the basket.',
-    hint: 'Put a balloon over the left end. Choose Rope and tap that end of the beam. Bridge the gap with a gentle slope.',
+    hint: 'Put a balloon over the left end of the seesaw. Choose Rope and tap that end. Bridge the gap with a gently sloped plank.',
     parts: [
       part('beam', 'seesaw', 460, 300),
       part('red', 'rubber_ball', 460, 254),
@@ -22,7 +22,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 32, act: 6, title: 'WAKE-UP CALL', slug: 'wake-up-call', icon: 'eye_hook',
     goalDescription: 'Ring the bell on the right with the rubber ball.',
-    hint: 'Tie the bucket to an eye hook above the gap so it grazes the wheel. Belt the wheel to the conveyor.',
+    hint: 'Tie the bucket to an eye hook above the gap so it grazes the gerbil wheel. Belt the gerbil wheel to the conveyor.',
     parts: [
       part('weight', 'bucket', 140, 280),
       part('runner', 'gerbil', 600, 360),
@@ -58,7 +58,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 34, act: 6, title: 'POINT TAKEN', slug: 'point-taken', icon: 'scissors',
     goalDescription: 'Catch the steel ball in the marked basket.',
-    hint: 'Drop terracotta onto a lower red handle. Wire the balloon to the gate. Slope a plank down to the right.',
+    hint: 'Drop the rubber ball onto a lower red handle of the scissors. Wire the balloon to the trapdoor. Slope a plank down to the right.',
     parts: [
       part('hook', 'eye_hook', 340, 580),
       part('float', 'balloon', 340, 300),
@@ -79,7 +79,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 35, act: 6, title: 'UNDER TENSION', slug: 'under-tension', icon: 'bucket',
     goalDescription: 'Catch the steel ball in the corner basket.',
-    hint: 'Route the bucket over both pulleys to lift the left end. Push the scissors from below to free the right. Belt the wheel to the gear and guide steel right.',
+    hint: 'Route the bucket over both pulleys to lift the left end. Push the scissors from below to free the right. Belt the gerbil wheel to the gear and guide the steel ball right.',
     parts: [
       part('pail', 'bucket', 120, 400),
       part('near', 'pulley', 144, 140),

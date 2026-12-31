@@ -107,10 +107,19 @@
     .sandbox-tray .tray-grid .tray-item {
       --row-height: min(65px, (100cqh - var(--below-tray) - 8px) / 5 - 4px);
       height: var(--row-height);
-      --thumbnail-size: min(44px, var(--row-height) - 12px);
+      --thumbnail-size: min(44px, var(--row-height) - 20px);
     }
   }
-  .tray-label { display: block; font-size: 9px; font-weight: 600; color: var(--ink-muted); }
+  .tray-label {
+    display: block;
+    max-width: 100%;
+    padding-inline: 1px;
+    color: var(--ink-muted);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
   .part-actions, .touch-tip, .mobile-caption {
     grid-area: status;
     align-self: center;
@@ -230,7 +239,7 @@
   .level-tray .tray-item, .level-tray:has(.tray-item:nth-child(5)) .tray-item {
     width: min(78px, (100cqw - 38px) / 5);
     height: 74px;
-    --thumbnail-size: min(58px, (100cqw - 38px) / 5);
+    --thumbnail-size: min(51px, (100cqw - 38px) / 5);
   }
   .level-tray .tray-label { display: block; font-size: clamp(9px, 2.7cqw, 12px); }
   .level-tray .tray-count { bottom: auto; top: 0; }
@@ -259,10 +268,7 @@
   }
   .sandbox-tray .tray-item {
     height: 100%;
-    --thumbnail-size: calc(var(--cell) - 15px);
-  }
-  .sandbox-tray .tray-grid:not(:has(:nth-child(9))) .tray-item {
-    --thumbnail-size: min(16cqw, var(--cell) * 1.2);
+    --thumbnail-size: min(16cqw, var(--cell) - 22px);
   }
   .tray-grid:not(:has(:nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tray-label { font-size: 11px; }
@@ -321,8 +327,7 @@
       --thumbnail-size: 40px;
     }
     .tray-grid { --cell: 33px; }
-    .tray-grid:has(:nth-child(9)) .tray-label { display: none; }
-    .tray-grid:has(:nth-child(9)) .tray-item { --thumbnail-size: 31px; }
+    .tray-grid .tray-label { font-size: 9px; }
   }
   .victory { position: fixed; }
 }

@@ -36,7 +36,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     title: 'RETURN TRIP',
     slug: 'return-trip',
     goalDescription: 'Get the steel ball into the basket on the left.',
-    hint: 'Put the wheel under the terracotta ball. Flip it, belt it to the conveyor and build a return ramp.',
+    hint: 'Put the gerbil wheel under the rubber ball. Flip it, belt it to the conveyor and build a return ramp.',
     icon: 'gerbil',
     parts: [
       part('return-trip-start', 'rubber_ball', 1040, 140),
@@ -64,7 +64,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     title: 'LAST DOMINO',
     slug: 'last-domino',
     goalDescription: 'Catch the rubber ball in the basket below it.',
-    hint: 'Fill the gap in the middle first. Leave the last tile enough room to tip under the sloping cover.',
+    hint: 'Fill the gap in the middle first. Leave the last domino enough room to tip under the sloping plank.',
     icon: 'domino',
     parts: [
       part('last-domino-steel', 'steel_ball', 150, 170),
@@ -98,11 +98,11 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     title: 'TWO OF A KIND',
     slug: 'two-of-a-kind',
     objectives: [
-      { kind: 'triggered', label: 'Gate open', targets: ['two-of-a-kind-trap'] },
-      { kind: 'filled', label: 'Terracotta', targets: ['two-of-a-kind-basket'] },
+      { kind: 'triggered', label: 'Trapdoor open', targets: ['two-of-a-kind-trap'] },
+      { kind: 'filled', label: 'Rubber ball', targets: ['two-of-a-kind-basket'] },
     ],
     goalDescription: 'Open the trapdoor and get the rubber ball into the basket.',
-    hint: 'Wire the switch to the gate. Blow the lighter ball right and give the heavier one a slope to the left.',
+    hint: 'Wire the pressure switch to the trapdoor. Blow the rubber ball right and give the steel ball a slope to the left.',
     icon: 'fan',
     parts: [
       part('two-of-a-kind-rubber', 'rubber_ball', 520, 260),
@@ -132,7 +132,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     title: 'THE LONG WAY HOME',
     slug: 'the-long-way-home',
     goalDescription: 'Ring the bell on the left with the rubber ball.',
-    hint: 'Route the bucket rope over the pulley to the gate. Tilt a ramp toward the bucket and a spring toward the bell.',
+    hint: 'Route the bucket rope over the pulley to the trapdoor. Tilt a ramp toward the bucket and a spring toward the bell.',
     icon: 'spring',
     parts: [
       part('the-long-way-home-rubber', 'rubber_ball', 500, 240),
