@@ -6,11 +6,11 @@ import {
   LaserSegment,
   Objective,
   PartLink,
-  LinkType,
   Point,
   RuntimePartState,
 } from '../types/game';
 import { interfaceColors } from '../interfaceColors';
+import type { LinkDraft } from '../engine/boardInteraction';
 import { drawBelt } from './belt';
 import { drawLightHighlights, drawLightShafts } from './beams';
 import { drawCable } from './cable';
@@ -46,16 +46,7 @@ export interface RenderSceneOptions {
   draggingId: string | null;
   rotating: boolean;
   overlapPoint: Point | null;
-  linkDraft: {
-    type: LinkType;
-    fromId: string;
-    cursorX: number;
-    cursorY: number;
-    validTargetIds: Set<string>;
-    fromSide?: Side;
-    viaIds: string[];
-    fixed: PartLink[];
-  } | null;
+  linkDraft: LinkDraft | null;
   timeSec: number;
 }
 

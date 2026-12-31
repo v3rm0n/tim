@@ -15,7 +15,7 @@ interface History {
   draft?: Build;
 }
 
-type Action =
+export type BuildAction =
   | { type: 'preview' | 'edit'; change: (board: Build) => Partial<Build> }
   | { type: 'commit' | 'cancel' | 'undo' | 'redo' };
 
@@ -28,7 +28,7 @@ export function initialBuild(level?: LevelDefinition): History {
   return { past: [], present, future: [] };
 }
 
-export function buildReducer(history: History, action: Action): History {
+export function buildReducer(history: History, action: BuildAction): History {
   const { past, present, future, draft } = history;
   switch (action.type) {
     case 'undo':

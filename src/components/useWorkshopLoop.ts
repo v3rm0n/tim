@@ -1,0 +1,239 @@
+import { useEffect, type RefObject } from 'react';
+import { BOARD_HEIGHT, BOARD_WIDTH, type GhostTrail, type LevelDefinition, type RuntimePartState } from '../types/game';
+import { isPartDrag, type BoardInteraction } from '../engine/boardInteraction';
+import { resolveDrives } from '../engine/drives';
+import { computeLasers } from '../engine/laser';
+import type { PhysicsSimulation } from '../engine/simulation';
+import { initialPartPower, wireResponse } from '../engine/wireControl';
+import { createCelebration, type Celebration } from '../renderer/celebration';
+import { renderScene } from '../renderer/sceneRenderer';
+import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
+import { drawTouchLoupe } from '../renderer/touchLoupe';
+import { soundEngine } from '../audio/soundEngine';
+import type { SimSpeed } from './TopTransportBar';
+import type { WorkshopBuild, WorkshopSelection } from './useWorkshopPointer';
+
+export type WorkshopRuntime = {
+  mode: 'build' | 'play';
+  sim: PhysicsSimulation | null;
+  ghostTrails: GhostTrail[];
+  celebration: Celebration | null;
+  paused: boolean;
+  speed: SimSpeed;
+  autoReset: boolean;
+};
+
+export type WinInfo = { partsUsed: number; elapsed: number };
+export const AUTO_RESET_SECONDS = 15;
+
+interface LoopOptions {
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  repaintRef: RefObject<(() => void) | null>;
+  runRef: RefObject<WorkshopRuntime>;
+  buildRef: RefObject<WorkshopBuild>;
+  interactionRef: RefObject<BoardInteraction>;
+  selectionRef: RefObject<WorkshopSelection>;
+  linkPaths: RefObject<Map<string, Path2D>>;
+  level?: LevelDefinition;
+  onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => void;
+  handleReset: () => void;
+  handleFrameError: (error: unknown) => void;
+  setProgress: (progress: string) => void;
+  setRunFailure: (failure: string | null) => void;
+  setWonInfo: (info: WinInfo) => void;
+}
+
+function previewParts(parts: WorkshopBuild['parts'], links: WorkshopBuild['links']): RuntimePartState[] {
+  const states = parts.map(part => {
+    const wired = links.some(link => link.type === 'wire' && link.toId === part.id);
+    const beltDriven = links.some(link => link.type === 'belt' && link.toId === part.id);
+    const response = wired ? wireResponse(part, links) : undefined;
+    return {
+      ...part,
+      powered: initialPartPower(part, wired, beltDriven),
+      awaitingSignal: response === 'on' || response === 'light',
+      triggered: false,
+      animProgress: 0,
+      spinAngle: 0,
+      beamAngle: 0,
+    };
+  });
+  resolveDrives(states, links, 0);
+  return states;
+}
+
+export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths,
+  level, onLevelComplete, handleReset, handleFrameError, setProgress, setRunFailure, setWonInfo }: LoopOptions) {
+  // Build repaints are scheduled by edits. Play keeps a fixed-timestep clock.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let rafId: number | null = null;
+    let lastTs: number | undefined;
+    let accumulator = 0;
+    let popupTimer: number | undefined;
+    let frameFailed = false;
+    let viewWidth = 0;
+    let targetW = BOARD_WIDTH;
+    let targetH = BOARD_HEIGHT;
+
+    const renderFrame = (now: number) => {
+      const frameDt = Math.min(0.05, (now - (lastTs ?? now)) / 1000);
+      lastTs = now;
+
+      // Step physics in play mode
+      const activeSim = runRef.current.sim;
+      if (runRef.current.mode === 'play' && activeSim && !runRef.current.paused) {
+        accumulator += frameDt * runRef.current.speed;
+        const fixedDt = 1 / 60;
+        let steps = 0;
+        while (accumulator >= fixedDt && steps < 4) {
+          activeSim.step(fixedDt);
+          accumulator -= fixedDt;
+          steps++;
+        }
+
+        if (activeSim.objectives) {
+          setProgress(activeSim.objectives.status);
+          const failure = activeSim.objectives.failure;
+          setRunFailure(failure ? `${failure} Tap the board to try again.` : null);
+        }
+
+        // Drain audio & VFX events
+        for (const ev of activeSim.drainSounds()) {
+          soundEngine.playSimEvent(ev);
+          if (ev.type === 'goal_win') {
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            runRef.current.celebration = createCelebration(ev, reduced);
+            if (level) {
+              const partsUsed = Math.max(0, buildRef.current.parts.length - level.parts.length);
+              const elapsed = activeSim.getWinTime();
+              onLevelComplete?.(level.id, partsUsed, elapsed);
+              // Let the confetti open first. A reset during the burst cancels this result.
+              popupTimer = window.setTimeout(() => {
+                if (runRef.current.sim === activeSim) setWonInfo({ partsUsed, elapsed });
+              }, 520);
+            }
+          }
+        }
+        if (level && runRef.current.autoReset && !activeSim.isWon() && activeSim.getElapsedSeconds() >= AUTO_RESET_SECONDS) {
+          accumulator = 0;
+          handleReset();
+          setRunFailure(`Goal missed after ${AUTO_RESET_SECONDS} simulation seconds. Back to Build.`);
+        }
+      }
+
+      const burst = runRef.current.celebration;
+      if (burst) {
+        burst.age += frameDt;
+        if (burst.age >= burst.duration) runRef.current.celebration = null;
+      }
+
+      const sim = runRef.current.sim;
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.save();
+        ctx.scale(canvas.width / BOARD_WIDTH, canvas.height / BOARD_HEIGHT);
+
+        let renderParts: RuntimePartState[];
+        let lasers;
+
+        if (runRef.current.mode === 'play' && sim) {
+          renderParts = sim.getStates();
+          lasers = sim.getLaserSegments();
+        } else {
+          const { parts, links } = buildRef.current;
+          renderParts = previewParts(parts, links);
+          lasers = computeLasers(renderParts, true, links).segments;
+        }
+
+        const current = interactionRef.current;
+        const drag = isPartDrag(current) ? current : null;
+        renderScene(ctx, {
+          parts: renderParts,
+          objectives: level?.objectives,
+          links: buildRef.current.links,
+          ropes: sim?.getRopes(),
+          lasers,
+          ghostTrails: runRef.current.ghostTrails,
+          celebration: runRef.current.celebration,
+          mode: runRef.current.mode,
+          selectedId: selectionRef.current.partId,
+          selectedLinkId: selectionRef.current.line?.link.id,
+          linkPaths: linkPaths.current,
+          draggingId: drag?.kind === 'move' ? drag.partId : null,
+          rotating: drag?.kind === 'rotate',
+          overlapPoint: drag?.overlapPoint ?? null,
+          linkDraft: current.kind === 'connect' ? current.draft : null,
+          timeSec: sim?.getElapsedSeconds() ?? 0,
+        });
+
+        if (drag?.finger && viewWidth > 0 && viewWidth <= 850) {
+          drawTouchLoupe(ctx, viewWidth, drag.finger, !!drag.overlapPoint);
+        }
+        ctx.restore();
+      }
+    };
+
+    const tick = (now: number) => {
+      rafId = null;
+      try {
+        renderFrame(now);
+        frameFailed = false;
+      } catch (error) {
+        // A renderer can throw after saving canvas state. Reset the entire
+        // context so the next frame starts with a clean transform and clip.
+        const { width } = canvas;
+        canvas.width = width;
+        if (!frameFailed || runRef.current.sim) {
+          window.clearTimeout(popupTimer);
+          accumulator = 0;
+          handleFrameError(error);
+          schedule();
+        }
+        frameFailed = true;
+      } finally {
+        if (runRef.current.mode === 'play' || runRef.current.celebration) schedule();
+        else {
+          lastTs = undefined;
+          accumulator = 0;
+        }
+      }
+    };
+
+    function schedule() {
+      if (rafId === null) rafId = requestAnimationFrame(tick);
+    }
+
+    function updateSize({ width, height }: Pick<DOMRectReadOnly, 'width' | 'height'>) {
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      viewWidth = width;
+      targetW = Math.max(BOARD_WIDTH, Math.round(width * dpr));
+      targetH = Math.max(BOARD_HEIGHT, Math.round(height * dpr));
+      schedule();
+    }
+
+    const measure = () => updateSize(canvas.getBoundingClientRect());
+    const resize = new ResizeObserver(([entry]) => updateSize(entry.contentRect));
+    resize.observe(canvas);
+    window.addEventListener('resize', measure);
+    const unsubscribeSprites = subscribeSpriteLoad(schedule);
+    repaintRef.current = schedule;
+    measure();
+
+    return () => {
+      repaintRef.current = null;
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.clearTimeout(popupTimer);
+      resize.disconnect();
+      window.removeEventListener('resize', measure);
+      unsubscribeSprites();
+    };
+  }, [canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level,
+    onLevelComplete, handleReset, handleFrameError, setProgress, setRunFailure, setWonInfo]);
+
+}

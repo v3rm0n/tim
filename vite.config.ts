@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => ({
@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => ({
     exclude: ['@dimforge/rapier2d'],
   },
   test: {
+    exclude: [...configDefaults.exclude, 'browser/**'],
     server: {
       deps: { inline: ['@dimforge/rapier2d'] },
     },

@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function openPuzzle(page: Page, name: RegExp) {
+  await page.goto('/');
+  await page.locator('.level-tiles').getByRole('button', { name }).click();
+  await expect(page.locator('.playfield > canvas')).toBeVisible();
+}
+
+async function boardPoint(page: Page, x: number, y: number) {
+  const bounds = await page.locator('.playfield > canvas').boundingBox();
+  if (!bounds) throw new Error('The board canvas is unavailable');
+  return { x: bounds.x + x / 1280 * bounds.width, y: bounds.y + y / 720 * bounds.height };
+}
+
+async function dropPart(page: Page, name: RegExp, x: number, y: number) {
+  const part = page.locator('.parts-tray').getByRole('button', { name });
+  await expect(part).toBeVisible();
+  const bounds = await part.boundingBox();
+  if (!bounds) throw new Error('The tray part is unavailable');
+  const drop = await boardPoint(page, x, y);
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(drop.x, drop.y, { steps: 10 });
+  await page.mouse.up();
+}
+
+async function playToWin(page: Page, level: string) {
+  await page.getByTitle('Run contraption (Space)').click();
+  await expect(page.getByRole('dialog', { name: new RegExp(`Level ${level} complete`, 'i') })).toBeVisible({ timeout: 10000 });
+}
+
+test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
+  await openPuzzle(page, /first roll/i);
+  await dropPart(page, /plank, 2 remaining/i, 520, 340);
+  await expect(page.getByRole('button', { name: /plank, 1 remaining/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: /plank, 2 remaining/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(page.getByRole('button', { name: /plank, 1 remaining/i })).toBeVisible();
+
+  const pivot = await boardPoint(page, 520 + 122, 340);
+  const angle = Math.PI / 12;
+  const finish = await boardPoint(page, 520 + 122 * Math.cos(angle), 340 + 122 * Math.sin(angle));
+  await page.mouse.move(pivot.x, pivot.y);
+  await page.mouse.down();
+  await page.mouse.move(finish.x, finish.y, { steps: 5 });
+  await page.mouse.up();
+
+  await dropPart(page, /plank, 1 remaining/i, 700, 440);
+  await page.getByTitle('Rotate Right (E)').click();
+  await playToWin(page, '01');
+  await page.getByRole('button', { name: 'Replay' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /plank, 0 remaining/i })).toBeVisible();
+});
+
+test('connects a belt from the motor and runs the completed machine', async ({ page }) => {
+  await openPuzzle(page, /belt drive/i);
+  await dropPart(page, /motor, 1 remaining/i, 420, 500);
+  await page.getByTitle('Connect belt').click();
+  await expect(page.locator('[data-kind=connection]')).toBeVisible();
+  const conveyor = await boardPoint(page, 540, 360);
+  await page.mouse.click(conveyor.x, conveyor.y);
+  await expect(page.locator('[data-kind=connection]')).toHaveCount(0);
+  await expect(page.getByTitle('Disconnect belt')).toBeVisible();
+
+  await dropPart(page, /plank, 1 remaining/i, 780, 400);
+  await page.keyboard.press('e');
+  await playToWin(page, '06');
+});
+
+test('resizes a bonus-challenge plank and undoes the length edit', async ({ page }) => {
+  await openPuzzle(page, /split-second exchange/i);
+  await dropPart(page, /plank, 2 remaining/i, 300, 540);
+  const length = page.getByRole('slider', { name: 'Plank length' });
+  await expect(length).toHaveValue('120');
+  await length.press('ArrowRight');
+  await expect(length).toHaveValue('140');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(length).toHaveValue('120');
+});
