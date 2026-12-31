@@ -108,9 +108,9 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { kind: 'released', label: 'Bucket free', targets: ['l24_load'] },
       { kind: 'filled', label: 'Basket', targets: ['l24_goal'] },
     ],
-    icon: 'pulley',
+    icon: 'eye_hook',
     parts: [
-      { id: 'l24_anchor', type: 'pulley', x: 720, y: 140, angle: 0, flipped: false, locked: true },
+      { id: 'l24_anchor', type: 'eye_hook', x: 720, y: 160, angle: 0, flipped: false, locked: true },
       { id: 'l24_load', type: 'bucket', x: 480, y: 300, angle: 0, flipped: false, locked: true },
       { id: 'l24_blades', type: 'scissors', x: 700, y: 220, angle: 0, flipped: false, locked: true },
       { id: 'l24_beam', type: 'seesaw', x: 860, y: 580, angle: 0, flipped: false, locked: true },
@@ -138,7 +138,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     hint: 'Lift a handle from below. Wire the switch to the fan. Mesh a gear, belt it to the conveyor and bounce the ball back.',
     icon: 'gear',
     parts: [
-      { id: 'l25_anchor', type: 'pulley', x: 220, y: 140, angle: 0, flipped: false, locked: true },
+      { id: 'l25_anchor', type: 'eye_hook', x: 220, y: 160, angle: 0, flipped: false, locked: true },
       { id: 'l25_load', type: 'bucket', x: 220, y: 340, angle: 0, flipped: false, locked: true },
       { id: 'l25_switch', type: 'switch', x: 220, y: 540, angle: 0, flipped: false, locked: true },
       { id: 'l25_shelf', type: 'plank', x: 220, y: 570, angle: 0, flipped: false, locked: true, props: { width: 160 } },

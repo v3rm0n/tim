@@ -25,7 +25,7 @@ export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: Runt
   const active = type === 'wire' ? from.triggered : from.powered;
   const { width, off, on } = jacket[type];
   castCord(ctx, path, width, 9);
-  return () => {
+  const draw = () => {
     roundCord(ctx, path, width, active ? on : off);
     if (active) {
       // A glint travels beneath the sheen, leaving the jacket continuous.
@@ -45,6 +45,7 @@ export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: Runt
     sleeve(ctx, start, curve.first, type);
     sleeve(ctx, end, curve.last, type);
   };
+  return { path, draw };
 }
 
 function sleeve(ctx: Pen, port: Point, handle: Point, type: Lead) {

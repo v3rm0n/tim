@@ -6,6 +6,7 @@ import {
   RotateCw,
   RotateCcw,
   Link2Off,
+  X,
   Lightbulb,
   Lock,
   Unlock,
@@ -24,7 +25,7 @@ import {
   RuntimePartState,
   BalloonShard,
 } from '../types/game';
-import { compatibleLinks, getValidLinkInfo, occupies, Side, tieRope, touches } from '../engine/linkTargets';
+import { compatibleLinks, disconnect, LinkOption, linkOptions, occupies, toggleLink, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
 import { PART_CATALOG } from '../engine/partCatalog';
 import {
@@ -34,6 +35,7 @@ import {
   needsClearance,
   findOverlapPoint,
   selectionFrame,
+  getLinkPortPos,
   hitTestPart,
   snapAngle,
   snapToGrid,
@@ -42,6 +44,7 @@ import { resolveDrives } from '../engine/drives';
 import { computeLasers } from '../engine/laser';
 import { initRapier, PhysicsSimulation } from '../engine/simulation';
 import { Celebration, createCelebration } from '../renderer/celebration';
+import { pickLink } from '../renderer/linkGeometry';
 import { drawTouchLoupe } from '../renderer/touchLoupe';
 import { renderScene, RenderSceneOptions } from '../renderer/sceneRenderer';
 import { soundEngine } from '../audio/soundEngine';
@@ -126,8 +129,12 @@ function actionPosition(part: PartInstance, withLength: boolean) {
       y = part.y;
     }
   }
+  return toolbarPosition(x, y);
+}
+
+function toolbarPosition(x: number, y: number) {
   return {
-    left: `clamp(115px, ${x / BOARD_WIDTH * 100}%, 100% - 115px)`,
+    left: `clamp(var(--action-inset, 115px), ${x / BOARD_WIDTH * 100}%, 100% - var(--action-inset, 115px))`,
     top: `${y / BOARD_HEIGHT * 100}%`,
   };
 }
@@ -157,6 +164,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [simSpeed, setSimSpeed] = useState<SimSpeed>(1);
   const [autoReset, setAutoReset] = useState(loadAutoReset);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedLine, setSelectedLine] = useState<{ link: PartLink; at: Point } | null>(null);
+  const selectedLineRef = useRef(selectedLine);
+  const linkPaths = useRef(new Map<string, Path2D>());
   const [showHint, setShowHint] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
@@ -192,6 +202,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   simSpeedRef.current = simSpeed;
   autoResetRef.current = autoReset;
   selectedIdRef.current = selectedId;
+  selectedLineRef.current = selectedLine;
 
   useEffect(() => {
     initRapier().then(() => setRapierLoaded(true));
@@ -201,13 +212,18 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     };
   }, []);
 
-  const stepHistory = useCallback((type: 'undo' | 'redo') => {
-    if (modeRef.current !== 'build' || dragStateRef.current) return;
+  const cancelLink = useCallback(() => {
     linkDraftRef.current = null;
     setIsLinking(false);
+    setSelectedLine(null);
+  }, []);
+
+  const stepHistory = useCallback((type: 'undo' | 'redo') => {
+    if (modeRef.current !== 'build' || dragStateRef.current) return;
+    cancelLink();
     setToast(null);
     dispatch({ type });
-  }, []);
+  }, [cancelLink]);
 
   const showToastMsg = useCallback((msg: string) => {
     setToast(msg);
@@ -243,8 +259,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     }
     particlesRef.current = [];
     celebrationRef.current = null;
-    linkDraftRef.current = null;
-    setIsLinking(false);
+    cancelLink();
     setSelectedId(null);
     setWonInfo(null);
 
@@ -256,7 +271,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     }
     setMode('play');
     setPaused(false);
-  }, [rapierLoaded, level]);
+  }, [rapierLoaded, level, cancelLink]);
 
   // Stop & Reset back to build mode (preserving last-run ghost trails!)
   const handleReset = useCallback(() => {
@@ -315,8 +330,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     (type: PartType, props?: PartProps, pointer?: React.PointerEvent<HTMLButtonElement>) => {
       if (modeRef.current !== 'build' || dragStateRef.current || lengthPointer.current !== null) return;
       soundEngine.playUiClick(540);
-      linkDraftRef.current = null;
-      setIsLinking(false);
+      cancelLink();
       const { clientX, clientY } = pointer ?? { clientX: 0, clientY: 0 };
       const pos = clientToBoard(clientX, clientY);
       if (isSandbox && type === 'conveyor' && !props) props = { width: 200 };
@@ -369,7 +383,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         overlapPoint: findOverlapPoint(newPart, partsRef.current),
       };
     },
-    [clientToBoard, isSandbox]
+    [clientToBoard, isSandbox, cancelLink]
   );
 
   // Remove a player-placed part (returning it to campaign inventory)
@@ -379,8 +393,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     const part = partsRef.current.find((p) => p.id === id);
     if (!part || part.locked) return;
 
-    linkDraftRef.current = null;
-    setIsLinking(false);
+    cancelLink();
     soundEngine.playUiClick(360);
     dispatch({ type: 'edit', change: ({ parts, links, inventory }) => ({
       parts: parts.filter(p => p.id !== id),
@@ -388,7 +401,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       inventory: inventory.map(i => i.type === part.type ? { ...i, count: i.count + 1 } : i),
     }) });
     setSelectedId(null);
-  }, []);
+  }, [cancelLink]);
 
   const handleFlipSelected = useCallback(() => {
     const id = selectedIdRef.current;
@@ -412,36 +425,26 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     [editPart, isSandbox]
   );
 
-  const handleStartLinkFromSelected = useCallback((fromSide?: Side, wire = false) => {
-    const id = selectedIdRef.current;
-    if (!id || modeRef.current !== 'build') return;
-    const part = partsRef.current.find((p) => p.id === id);
-    if (!part) return;
-    const info = getValidLinkInfo(part, partsRef.current, level?.links, fromSide, wire);
-    if (!info || info.targets.size === 0) {
-      showToastMsg('Place a compatible target part on the board first to link.');
-      return;
-    }
+  const startLink = useCallback((part: PartInstance, option: LinkOption, at: Point = part) => {
     soundEngine.playUiClick(700);
+    setToast(null);
+    setSelectedLine(null);
     linkDraftRef.current = {
-      type: info.type,
-      fromId: part.id,
-      fromSide, viaIds: [], fixed: level?.links ?? [],
-      cursorX: part.x,
-      cursorY: part.y,
-      validTargetIds: info.targets,
+      type: option.type, fromId: part.id, fromSide: option.fromSide,
+      viaIds: [], fixed: level?.links ?? [],
+      cursorX: at.x, cursorY: at.y, validTargetIds: option.targets,
     };
     setIsLinking(true);
-  }, [showToastMsg, level]);
+  }, [level]);
 
-  const handleClearLinksForSelected = useCallback(() => {
-    const id = selectedIdRef.current;
-    if (!id || modeRef.current !== 'build') return;
+  const removeLink = useCallback((link: PartLink) => {
     soundEngine.playUiClick(420);
     dispatch({ type: 'edit', change: ({ links }) => ({
-      links: links.filter(l => !touches(l, id) || level?.links.some(f => f.id === l.id)),
+      links: disconnect(links, level?.links ?? [], link.id),
     }) });
-  }, [level]);
+    cancelLink();
+    setSelectedId(null);
+  }, [level, cancelLink]);
 
   // Global pointer move & up listeners so dragging from tray or rotating works smoothly
   useEffect(() => {
@@ -455,6 +458,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       }
 
       const drag = dragStateRef.current;
+      if (!drag && modeRef.current === 'build' && e.pointerType === 'mouse' && e.target === canvasRef.current) {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d');
+        if (canvas && ctx) {
+          const line = pickLink(ctx, linkPaths.current, linksRef.current, pt, 0);
+          canvas.style.cursor = line && !level?.links.some(l => l.id === line.id) ? 'pointer' : 'default';
+        }
+      }
       if (!drag || e.pointerId !== drag.pointerId) return;
 
       // A few pixels of touch jitter can span an entire grid step on a phone.
@@ -522,7 +533,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
     };
-  }, [clientToBoard, editPart, isSandbox]);
+  }, [clientToBoard, editPart, isSandbox, level]);
 
   // Canvas pointer down: select, drag, rotate handle, or complete link
   const handleCanvasPointerDown = useCallback(
@@ -534,46 +545,45 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       const touchPadding = e.pointerType === 'touch' ? 10 * BOARD_WIDTH / e.currentTarget.getBoundingClientRect().width : 0;
       const frontFirst = [...partsRef.current].reverse();
       function pick(padding: number, targets?: Set<string>) {
-        const at = (margin: number) => frontFirst.find(p =>
-          (!targets || targets.has(p.id)) && hitTestPart(pt.x, pt.y, p, margin));
-        return at(padding) ?? (touchPadding > padding ? at(touchPadding) : undefined);
+        const at = (margin: number) => frontFirst.find(p => {
+          if (targets && !targets.has(p.id)) return false;
+          if (hitTestPart(pt.x, pt.y, p, margin)) return true;
+          // The rope knot sits above the bucket's body.
+          if (p.type !== 'bucket') return false;
+          const knot = getLinkPortPos(p, 'rope');
+          return Math.hypot(pt.x - knot.x, pt.y - knot.y) <= margin + 5;
+        });
+        return at(0) ?? at(padding) ?? (touchPadding > padding ? at(touchPadding) : undefined);
       }
 
-      // Complete active link draft
-      if (linkDraftRef.current) {
-        const draft = linkDraftRef.current;
-        const hitTarget = pick(14, draft.validTargetIds);
-        if (!hitTarget && draft.type === 'rope') {
-          const guide = pick(10);
-          if (guide?.type === 'pulley' && guide.id !== draft.fromId) {
-            const index = draft.viaIds.indexOf(guide.id);
-            if (index >= 0) draft.viaIds.splice(index);
-            else draft.viaIds.push(guide.id);
-            soundEngine.playUiClick(650);
-            return;
-          }
+      const draft = linkDraftRef.current;
+      if (draft) {
+        const hit = draft.type === 'rope' ? pick(10) : undefined;
+        if (hit?.type === 'pulley') {
+          const index = draft.viaIds.indexOf(hit.id);
+          if (index >= 0) draft.viaIds.splice(index);
+          else draft.viaIds.push(hit.id);
+          soundEngine.playUiClick(650);
+          return;
         }
-        if (hitTarget) {
-          const toSide = hitTarget.type === 'seesaw' ? (pt.x < hitTarget.x ? -1 : 1) : undefined;
-          if (toSide && draft.fixed.some(l => occupies(l, hitTarget, toSide))) return;
+        const target = pick(14, draft.validTargetIds);
+        if (target) {
+          const toSide = target.type === 'seesaw' ? (pt.x < target.x ? -1 : 1) : undefined;
+          if (toSide && draft.fixed.some(l => occupies(l, target, toSide))) return;
+          const link: PartLink = {
+            id: nextId('lnk'), type: draft.type, fromId: draft.fromId, toId: target.id,
+            ...(draft.type === 'rope' && { fromSide: draft.fromSide, toSide, viaIds: draft.viaIds }),
+          };
           soundEngine.playUiClick(740);
-          const link: PartLink = { id: nextId('lnk'), type: draft.type, fromId: draft.fromId, toId: hitTarget.id };
-          dispatch({ type: 'edit', change: ({ links }) => {
-            if (draft.type === 'rope') return { links: tieRope(frontFirst, links, draft.fixed,
-              { ...link, fromSide: draft.fromSide, toSide, viaIds: draft.viaIds }) };
-            const exists = links.find(l => l.fromId === link.fromId && l.toId === link.toId && l.type === link.type);
-            if (exists) return { links: links.filter(l => l !== exists) };
-            const retained = link.type === 'belt' || link.type === 'power'
-              ? links.filter(l => l.type !== link.type || l.toId !== link.toId)
-              : links;
-            return { links: [...retained, link] };
-          } });
+          dispatch({ type: 'edit', change: ({ parts, links }) => ({
+            links: toggleLink(parts, links, draft.fixed, link),
+          }) });
         }
-        linkDraftRef.current = null;
-        setIsLinking(false);
+        cancelLink();
         return;
       }
 
+      setSelectedLine(null);
       // Check rotate handle of currently selected part first
       if (selectedIdRef.current) {
         const sel = partsRef.current.find((p) => p.id === selectedIdRef.current);
@@ -598,37 +608,30 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         }
       }
 
-      // Check parts from top to bottom
       const hit = pick(8);
-
       if (!hit) {
         setSelectedId(null);
+        const ctx = e.currentTarget.getContext('2d');
+        const line = ctx && pickLink(ctx, linkPaths.current, linksRef.current, pt, touchPadding);
+        if (line) {
+          if (level?.links.some(l => l.id === line.id)) showToastMsg('This connection is fixed.');
+          else setSelectedLine({ link: line, at: pt });
+        }
         return;
       }
 
-      // Locked parts in campaign mode cannot be moved, but CAN be clicked to start a wire/belt link!
+      // Fixed campaign pieces need no move tool. Start immediately unless
+      // the player must choose between different sockets on the same piece.
       if (hit.locked && !isSandbox) {
-        // The balloon has two independent actions, a knot and a pop signal.
-        if (hit.type === 'balloon' && getValidLinkInfo(hit, frontFirst, level?.links)?.type === 'rope' &&
-          getValidLinkInfo(hit, frontFirst, level?.links, undefined, true)?.targets.size) {
-          setSelectedId(hit.id);
-          return;
+        const side = hit.type === 'seesaw' ? (pt.x < hit.x ? -1 : 1) : undefined;
+        const options = linkOptions(hit, frontFirst, level?.links, side);
+        setSelectedId(options.length > 1 ? hit.id : null);
+        if (options.length === 1) startLink(hit, options[0], pt);
+        if (hit.type === 'pulley') {
+          const lines = linksRef.current.filter(l => touches(l, hit.id) && !level?.links.some(f => f.id === l.id));
+          if (lines.length === 1) setSelectedLine({ link: lines[0], at: pt });
+          else showToastMsg('Start at a rope knot first.');
         }
-        const fromSide = hit.type === 'seesaw' ? (pt.x < hit.x ? -1 : 1) : undefined;
-        const linkInfo = getValidLinkInfo(hit, frontFirst, level?.links, fromSide);
-        if (linkInfo && linkInfo.targets.size > 0) {
-          soundEngine.playUiClick(680);
-          linkDraftRef.current = {
-            type: linkInfo.type,
-            fromId: hit.id,
-            fromSide, viaIds: [], fixed: level?.links ?? [],
-            cursorX: pt.x,
-            cursorY: pt.y,
-            validTargetIds: linkInfo.targets,
-          };
-          setIsLinking(true);
-        }
-        setSelectedId(null);
         return;
       }
 
@@ -648,7 +651,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         overlapPoint: null,
       };
     },
-    [clientToBoard, isSandbox, level]
+    [clientToBoard, isSandbox, level, cancelLink, startLink, showToastMsg]
   );
 
   // Keyboard shortcuts
@@ -677,7 +680,11 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       } else if (e.key === 'r' || e.key === 'R') {
         if (modeRef.current === 'play') handleReset();
       } else if (e.key === 'Backspace' || e.key === 'Delete') {
-        handleDeleteSelected();
+        if (selectedLine) {
+          e.preventDefault();
+          removeLink(selectedLine.link);
+        } else if (linkDraftRef.current) cancelLink();
+        else handleDeleteSelected();
       } else if (e.key === 'q' || e.key === 'Q') {
         handleStepRotateSelected(-15);
       } else if (e.key === 'e' || e.key === 'E') {
@@ -685,8 +692,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       } else if (e.key === 'f' || e.key === 'F') {
         handleFlipSelected();
       } else if (e.key === 'Escape') {
-        linkDraftRef.current = null;
-        setIsLinking(false);
+        cancelLink();
         setSelectedId(null);
       }
     };
@@ -699,6 +705,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     handleTogglePause,
     handleReset,
     handleDeleteSelected,
+    selectedLine, removeLink, cancelLink,
     handleStepRotateSelected,
     handleFlipSelected,
   ]);
@@ -833,6 +840,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             celebration: celebrationRef.current,
             mode: modeRef.current,
             selectedId: selectedIdRef.current,
+            selectedLinkId: selectedLineRef.current?.link.id,
+            linkPaths: linkPaths.current,
             draggingId: dragStateRef.current?.kind === 'move' ? dragStateRef.current.partId : null,
             rotating: dragStateRef.current?.kind === 'rotate',
             overlapPoint: dragStateRef.current?.overlapPoint ?? null,
@@ -886,8 +895,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             const saved: PartLink[] = Array.isArray(parsed.links) ? parsed.links : [];
             const compatible = compatibleLinks(loaded, saved);
             setSelectedId(null);
-            linkDraftRef.current = null;
-            setIsLinking(false);
+            cancelLink();
             if (modeRef.current === 'play') handleReset();
             dispatch({ type: 'edit', change: () => ({ parts: loaded, links: compatible }) });
             ghostTrailsRef.current = [];
@@ -905,17 +913,16 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       });
     };
     input.click();
-  }, [handleReset, showToastMsg]);
+  }, [handleReset, showToastMsg, cancelLink]);
 
   const handleClearSandbox = useCallback(() => {
     handleReset();
     dispatch({ type: 'edit', change: ({ parts, links }) => parts.length || links.length ? { parts: [], links: [] } : {} });
     ghostTrailsRef.current = [];
     setSelectedId(null);
-    linkDraftRef.current = null;
-    setIsLinking(false);
+    cancelLink();
     setToast(null);
-  }, [handleReset]);
+  }, [handleReset, cancelLink]);
 
   // Compute floating contextual action pill above selected part (Pass 2B!)
   const selectedPart = useMemo(
@@ -923,18 +930,26 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     [mode, selectedId, parts]
   );
 
-  const selectedLinkInfo = useMemo(
-    () => (selectedPart ? getValidLinkInfo(selectedPart, parts, level?.links) : null),
+  const options = useMemo(
+    () => selectedPart ? linkOptions(selectedPart, parts, level?.links) : [],
     [selectedPart, parts, level]
   );
-
-  const selectedHasLinks = useMemo(
-    () =>
-      selectedPart
-        ? links.some(l => touches(l, selectedPart.id) && !level?.links.some(f => f.id === l.id))
-        : false,
-    [selectedPart, links, level]
-  );
+  const draft = linkDraftRef.current;
+  const endpoint = draft ? parts.find(p => p.id === draft.fromId) : selectedPart;
+  const editable = endpoint ? links.filter(l => {
+    if (level?.links.some(f => f.id === l.id)) return false;
+    if (!draft) return touches(l, endpoint.id);
+    return l.type === draft.type && (draft.type === 'rope'
+      ? occupies(l, endpoint, draft.fromSide) : touches(l, endpoint.id));
+  }) : [];
+  const singleLink = editable.length === 1 ? editable[0] : null;
+  const linkMessage = editable.length
+    ? 'Tap a ring to connect or a minus to disconnect.'
+    : draft?.type !== 'rope'
+      ? 'Tap a highlighted part to connect. Tap empty space to cancel.'
+      : isSandbox
+        ? 'Tap gold pulleys in order if needed, then a teal ring. Tap empty space to cancel.'
+        : 'Choose a path for the rope and finish at a teal ring. Tap empty space to cancel.';
 
   const showLength = (isSandbox || selectedPart?.type === 'fuse') && selectedPart && !selectedPart.locked && hasAdjustableLength(selectedPart.type);
   function togglePieceLock() {
@@ -1017,6 +1032,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           onBack={onBack}
           showHint={showHint}
           onToggleHint={level ? () => {
+            cancelLink();
             setShowHint(h => !h);
             setSelectedId(null);
           } : undefined}
@@ -1068,39 +1084,21 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
                 <FlipHorizontal2 size={15} />
               </button>
             )}
-            {selectedPart.type === 'balloon' && selectedLinkInfo?.type !== 'wire' && (
-              <button className="piece-lock" onClick={() => handleStartLinkFromSelected(undefined, true)}>
-                <Cable size={14} /> Wire
-              </button>
-            )}
-            {selectedLinkInfo && (selectedPart.type === 'seesaw' ? [-1, 1] as const : [undefined]).map(side => (
+            {options.map(option => (
               <button
-                key={side ?? 0}
-                onClick={() => handleStartLinkFromSelected(side)}
-                title={side ? `Tie the ${side < 0 ? 'left' : 'right'} end` : `Connect ${selectedLinkInfo.type}`}
-                style={{
-                  padding: '5px 7px',
-                  borderRadius: 7,
-                  color: 'var(--teal)',
-                  background: isLinking ? 'var(--teal-soft)' : 'transparent',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  fontSize: 11,
-                  fontWeight: 700,
-                }}
+                key={option.fromSide ?? option.type}
+                onClick={() => startLink(selectedPart, option)}
+                title={option.fromSide ? `Tie the ${option.fromSide < 0 ? 'left' : 'right'} end` : `Connect ${option.type}`}
+                className="piece-lock link-tool"
               >
                 <Cable size={14} />
-                <span style={{ textTransform: 'capitalize' }}>{side === -1 ? 'Left rope' : side === 1 ? 'Right rope' : selectedLinkInfo.type}</span>
+                {option.fromSide === -1 ? 'Left rope' : option.fromSide === 1 ? 'Right rope' : option.type}
               </button>
             ))}
-            {selectedHasLinks && (
-              <button
-                onClick={handleClearLinksForSelected}
-                title="Unlink connections"
-                style={{ padding: 5, borderRadius: 7, color: 'var(--ink-muted)' }}
-              >
-                <Link2Off size={15} />
+            {singleLink && (
+              <button className="disconnect" onClick={() => removeLink(singleLink)}
+                title={`Disconnect ${singleLink.type}`} aria-label={`Disconnect ${singleLink.type}`}>
+                <Link2Off size={16} />
               </button>
             )}
             {isSandbox && !selectedPart.locked && selectedPart.type === 'candle' &&
@@ -1139,23 +1137,30 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           </div>
         )}
 
-        {(isLinking || showHint || toast || partTip || progress || (level && mode === 'build')) && (
+        {selectedLine && (
+          <div className="part-actions frosted-pill" style={toolbarPosition(selectedLine.at.x,
+            selectedLine.at.y < 160 ? selectedLine.at.y + 46 : selectedLine.at.y - 46)}>
+            <button className="disconnect" onClick={() => removeLink(selectedLine.link)}>
+              <Link2Off size={16} /> Disconnect {selectedLine.link.type}
+            </button>
+            <button aria-label="Cancel" onClick={cancelLink}><X size={15} /></button>
+          </div>
+        )}
+        {(draft || showHint || toast || partTip || progress || (level && mode === 'build')) && (
           <div className={`board-message frosted-pill${messageOnRight ? ' on-right' : ''}`}
             data-progress={!!progress} data-failed={!!simRef.current?.objectives?.failure} role="status">
-            <Lightbulb size={15} color={isLinking ? 'var(--teal)' : 'var(--brass)'} />
-            <span>
-              {isLinking
-                ? linkDraftRef.current?.type === 'rope'
-                  ? isSandbox
-                    ? 'Tap gold pulleys in order if needed, then a teal ring. Tap empty space to cancel.'
-                    : 'Choose a path for the rope and finish at a teal ring. Tap empty space to cancel.'
-                  : 'Select a highlighted part to connect. Tap empty space to cancel.'
-                : toast ?? partTip ?? (showHint && level ? `Hint: ${level.hint}` : progress || level?.goalDescription)}
-            </span>
+            <Lightbulb size={15} color={draft ? 'var(--teal)' : 'var(--brass)'} />
+            <span>{draft ? linkMessage :
+              toast ?? partTip ?? (showHint && level ? `Hint: ${level.hint}` : progress || level?.goalDescription)}</span>
+            {draft && singleLink && (
+              <button className="disconnect" onClick={() => removeLink(singleLink)}>
+                <Link2Off size={15} /> Disconnect
+              </button>
+            )}
           </div>
         )}
         <span className="mobile-caption">{level ? `${levelNumber} · ${level.title}` : 'SANDBOX'}</span>
-        {mode === 'build' && !isLinking && !selectedPart && (
+        {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (
           <span className="touch-tip">Tap to add a part or drag it into place.</span>
         )}
 

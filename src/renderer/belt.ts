@@ -16,7 +16,7 @@ export function drawBelt(ctx: Pen, a: Shaft, b: Shaft, angle: number, icon = fal
     return;
   }
   castCord(ctx, path, thickness, 16);
-  return () => {
+  const draw = () => {
     roundCord(ctx, path, thickness, rubber);
     // Shallow paired mold lines travel with the driving shaft. Fit a
     // whole number around the loop so the join never jumps as it turns.
@@ -32,4 +32,5 @@ export function drawBelt(ctx: Pen, a: Shaft, b: Shaft, angle: number, icon = fal
     ctx.stroke(path);
     ctx.restore();
   };
+  return { path, draw };
 }

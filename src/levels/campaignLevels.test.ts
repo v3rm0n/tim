@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { clampToBoard, findOverlapPoint, maxPartLength, minPartLength, snapAngle, snapToGrid } from '../engine/geometry';
-import { compatibleLinks, getValidLinkInfo, routeIds, tieRope } from '../engine/linkTargets';
+import { compatibleLinks, getValidLinkInfo, routeIds, tieRope, toggleLink } from '../engine/linkTargets';
 import { PART_CATALOG } from '../engine/partCatalog';
 import { initRapier, PhysicsSimulation } from '../engine/simulation';
 import { LevelDefinition, PartInstance, PLACEMENT_STEP } from '../types/game';
@@ -82,7 +82,7 @@ describe('All puzzles', () => {
         const links = level.links.concat(level.solutionLinks ?? []);
         expect(compatibleLinks(parts, links)).toEqual(links);
         for (const link of level.solutionLinks ?? []) {
-          const info = getValidLinkInfo(parts.find(p => p.id === link.fromId)!, parts, level.links, link.fromSide, link.type === 'wire');
+          const info = getValidLinkInfo(parts.find(p => p.id === link.fromId)!, parts, level.links, link.fromSide, link.type);
           expect(info?.type, link.id).toBe(link.type);
           expect(info?.targets.has(link.toId), link.id).toBe(true);
         }
@@ -92,6 +92,30 @@ describe('All puzzles', () => {
         expect(wins(level, [], [], 30)).toBe(false);
         expect(wins(level)).toBe(true);
       });
+
+      if (level.solutionLinks?.length) {
+        it('works from the opposite end and lets either end disconnect just that link', () => {
+          const parts = level.parts.concat(solution);
+          let links = level.links;
+          for (const link of level.solutionLinks!) {
+            const reverse = {
+              ...link, fromId: link.toId, toId: link.fromId, fromSide: link.toSide, toSide: link.fromSide,
+              viaId: undefined, viaIds: routeIds(link).reverse(),
+            };
+            const start = parts.find(p => p.id === reverse.fromId)!;
+            const info = getValidLinkInfo(start, parts, level.links, reverse.fromSide, reverse.type);
+            expect(info?.targets.has(reverse.toId), link.id).toBe(true);
+            const next = toggleLink(parts, links, level.links, reverse);
+            expect(next).toHaveLength(links.length + 1);
+            for (const end of [link, reverse]) {
+              const remove = { ...end, id: 'disconnect', viaId: undefined, viaIds: [] };
+              expect(toggleLink(parts, next, level.links, remove)).toEqual(links);
+            }
+            links = next;
+          }
+          expect(wins(level, solution, links.slice(level.links.length))).toBe(true);
+        });
+      }
 
       for (const link of level.solutionLinks ?? []) {
         it(`needs the ${link.type} from ${link.fromId} in this build`, () => {
@@ -282,11 +306,11 @@ describe('Workshop Machines', () => {
   });
 
   it('keeps the starter rope attached in the editor while allowing new sandbox links', () => {
-    const pulley = timing.parts.find(p => p.type === 'pulley')!;
-    const targets = getValidLinkInfo(pulley, timing.parts, timing.links)?.targets;
-    expect(targets?.has('l24_load')).toBe(false);
-    expect(targets?.has('l24_beam')).toBe(true);
-    expect(getValidLinkInfo(pulley, timing.parts)?.targets.has('l24_load')).toBe(true);
+    const hook = timing.parts.find(p => p.type === 'eye_hook')!;
+    const bucket = timing.parts.find(p => p.type === 'bucket')!;
+    expect(getValidLinkInfo(hook, timing.parts, timing.links)).toBeNull();
+    expect(getValidLinkInfo(bucket, timing.parts, timing.links)).toBeNull();
+    expect(getValidLinkInfo(hook, timing.parts)?.targets.has(bucket.id)).toBe(true);
   });
 
   it('keeps the reversed belt on the same roller as cutting the tether starts the windmill', () => {

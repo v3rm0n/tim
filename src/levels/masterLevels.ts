@@ -122,7 +122,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     hint: 'Roll steel down a short slope into the handles. Cut near the bottom of the swing and tilt the spring toward the ball on the shelf.',
     icon: 'scissors',
     parts: [
-      { id: 'l29_anchor', type: 'pulley', x: 540, y: 140, angle: 0, flipped: false, locked: true },
+      { id: 'l29_anchor', type: 'eye_hook', x: 540, y: 160, angle: 0, flipped: false, locked: true },
       { id: 'l29_bucket', type: 'bucket', x: 780, y: 300, angle: 0, flipped: false, locked: true },
       { id: 'l29_rubber', type: 'rubber_ball', x: 860, y: 440, angle: 0, flipped: false, locked: true },
       { id: 'l29_shelf', type: 'plank', x: 888, y: 470, angle: 0, flipped: false, locked: true, props: { width: 80 } },

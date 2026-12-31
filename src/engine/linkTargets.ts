@@ -2,7 +2,8 @@ import { LinkType, PartInstance, PartLink } from '../types/game';
 import { acceptsWire, isPullTarget, isSupply, isStrikeOnlyBell, PART_CATALOG } from './partCatalog';
 
 export type Side = -1 | 1;
-export const routeIds = (link: PartLink) => link.viaIds?.slice() ?? (link.viaId ? [link.viaId] : []);
+type Route = Pick<PartLink, 'viaId' | 'viaIds'>;
+export const routeIds = (link: Route) => link.viaIds?.slice() ?? (link.viaId ? [link.viaId] : []);
 export const touches = (link: PartLink, id: string) =>
   link.fromId === id || link.toId === id || routeIds(link).includes(id);
 
@@ -33,72 +34,126 @@ export function occupies(link: PartLink, part: PartInstance, side?: Side) {
   return (link.fromId === part.id && match(link.fromSide)) || (link.toId === part.id && match(link.toSide));
 }
 
-export function getValidLinkInfo(
-  from: PartInstance, parts: PartInstance[], fixedLinks: PartLink[] = [],
-  fromSide?: Side, wire = false
-): { type: LinkType; targets: Set<string> } | null {
-  const spec = PART_CATALOG[from.type];
-  const anchor = from.type === 'pulley' || from.type === 'eye_hook';
-  if (!wire && (anchor || ['bucket', 'balloon', 'seesaw'].includes(from.type))) {
-    const free = (p: PartInstance, side?: Side) => !fixedLinks.some(l => occupies(l, p, side));
-    const available = (p: PartInstance) => p.type === 'seesaw' ? free(p, -1) || free(p, 1) : free(p);
-    if (from.type !== 'pulley' && !(fromSide ? free(from, fromSide) : available(from))) {
-      return from.type === 'balloon' ? getValidLinkInfo(from, parts, fixedLinks, undefined, true) : null;
+export interface LinkOption {
+  type: LinkType;
+  targets: Set<string>;
+  fromSide?: Side;
+}
+
+function knotFree(part: PartInstance, fixed: PartLink[], side?: Side): boolean {
+  if (part.type === 'pulley' || !hasRopeKnot(part)) return false;
+  if (part.type === 'seesaw' && !side) return knotFree(part, fixed, -1) || knotFree(part, fixed, 1);
+  return !fixed.some(link => occupies(link, part, side));
+}
+
+// Test the physical direction, independently of which end was tapped first.
+// Factory inputs stay reserved. A power socket is separate from the control input.
+function accepts(type: LinkType, a: PartInstance, b: PartInstance, fixed: PartLink[], aSide?: Side, bSide?: Side) {
+  if (a.id === b.id) return false;
+  if (type === 'rope') {
+    if (!knotFree(a, fixed, aSide) || !knotFree(b, fixed, bSide) || isPullTarget(a.type)) return false;
+    if (isPullTarget(b.type)) {
+      return a.type === 'bucket' && !isStrikeOnlyBell(b) && !fixed.some(l => l.toId === b.id);
     }
-    const targets = parts.filter(p => {
-      if (p.id === from.id) return false;
-      if (isPullTarget(p.type)) {
-        return from.type === 'bucket' && !isStrikeOnlyBell(p) && !fixedLinks.some(l => l.toId === p.id);
+    return a.type !== 'eye_hook' || b.type !== 'eye_hook';
+  }
+  if (type === 'power') {
+    return isSupply(a.type) && ['motor', 'fan', 'magnet', 'laser'].includes(b.type) &&
+      !fixed.some(l => l.type === 'power' && l.toId === b.id);
+  }
+  if (fixed.some(l => l.type !== 'power' && l.toId === b.id)) return false;
+  const source = PART_CATALOG[a.type];
+  if (type === 'belt') {
+    return source.beltSource && PART_CATALOG[b.type].beltTarget && !(a.type === 'gear' && b.type === 'gear');
+  }
+  return source.wireSource && acceptsWire(b);
+}
+
+export function getValidLinkInfo(
+  from: PartInstance, parts: PartInstance[], fixed: PartLink[] = [], fromSide?: Side, type?: LinkType
+): LinkOption | null {
+  for (const kind of type ? [type] : linkTypes) {
+    const targets = new Set<string>();
+    for (const p of parts) {
+      if (accepts(kind, from, p, fixed, fromSide) || accepts(kind, p, from, fixed, undefined, fromSide)) {
+        targets.add(p.id);
       }
-      if (p.type === 'eye_hook') return !anchor && free(p);
-      return p.type !== 'pulley' && hasRopeKnot(p) && available(p);
-    });
-    return { type: 'rope', targets: new Set(targets.map(p => p.id)) };
-  }
-  // Factory connections occupy their inputs. Player connections can be replaced.
-  if (isSupply(from.type)) {
-    const targets = parts.filter(p => ['motor', 'fan', 'magnet', 'laser'].includes(p.type) &&
-      !fixedLinks.some(l => l.type === 'power' && l.toId === p.id));
-    return { type: 'power', targets: new Set(targets.map(p => p.id)) };
-  }
-  const allParts = parts.filter(p => !fixedLinks.some(link => link.type !== 'power' && link.toId === p.id));
-  if (spec.beltSource) {
-    const targets = new Set(
-      allParts.filter(p => PART_CATALOG[p.type].beltTarget && !(from.type === 'gear' && p.type === 'gear'))
-        .map(p => p.id)
-    );
-    return { type: 'belt', targets };
-  }
-  if (spec.wireSource) {
-    const targets = new Set(
-      allParts.filter(p => p.id !== from.id && acceptsWire(p))
-        .map(p => p.id)
-    );
-    return { type: 'wire', targets };
+    }
+    if (targets.size) return { type: kind, targets, fromSide };
   }
   return null;
 }
 
-export function tieRope(parts: PartInstance[], links: PartLink[], fixed: PartLink[], link: PartLink) {
-  const byId = new Map(parts.map(p => [p.id, p]));
-  const rope = resolveRope(byId, link);
-  if (!rope) return links;
-  const { a, b, route } = rope;
-  const conflicts = (l: PartLink) =>
-    (a.type !== 'pulley' && occupies(l, a, link.fromSide)) || occupies(l, b, link.toSide);
-  if (fixed.some(conflicts)) return links;
-  const same = links.find(l => l.type === 'rope' && occupies(l, a, link.fromSide) && occupies(l, b, link.toSide));
-  if (same) {
-    const old = routeIds(same);
-    if (same.fromId !== link.fromId) old.reverse();
-    if (!route.length || (route.length === old.length && route.every((id, i) => old[i] === id))) {
-      return links.filter(l => l !== same);
+const linkTypes: LinkType[] = ['rope', 'power', 'belt', 'wire'];
+
+export function linkOptions(part: PartInstance, parts: PartInstance[], fixed: PartLink[] = [], side?: Side) {
+  const options: LinkOption[] = [];
+  if (part.type === 'seesaw' && !side) {
+    for (const end of [-1, 1] as const) {
+      const option = getValidLinkInfo(part, parts, fixed, end, 'rope');
+      if (option) options.push(option);
+    }
+  } else {
+    for (const type of linkTypes) {
+      const option = getValidLinkInfo(part, parts, fixed, side, type);
+      if (option) options.push(option);
     }
   }
-  // A player can also rig the suspension first, then extend that rope from the bucket.
-  if (!route.length && a.type === 'bucket' && isPullTarget(b.type)) {
-    const hanger = links.find(l => l.type === 'rope' && l.toId === a.id && byId.get(l.fromId)?.type === 'pulley');
-    if (hanger) route.push(...routeIds(hanger).reverse(), hanger.fromId);
+  return options;
+}
+
+export function disconnect(links: PartLink[], fixed: PartLink[], id: string) {
+  if (fixed.some(l => l.id === id)) return links;
+  return links.filter(l => l.id !== id);
+}
+
+// The minus signs on the board and the edit itself must agree. Repeating the
+// endpoints removes a connection, unless the player picked a different route.
+export function connectionToRemove(
+  links: PartLink[], start: Pick<PartLink, 'type' | 'fromId' | 'fromSide'> & Route, toId: string, toSide?: Side
+) {
+  const same = links.find(l => {
+    if (l.type !== start.type) return false;
+    const forward = l.fromId === start.fromId && l.toId === toId;
+    if (!forward && !(l.toId === start.fromId && l.fromId === toId)) return false;
+    return ((forward ? l.fromSide : l.toSide) ?? 1) === (start.fromSide ?? 1) &&
+      ((forward ? l.toSide : l.fromSide) ?? 1) === (toSide ?? 1);
+  });
+  if (!same || start.type !== 'rope') return same;
+  const route = routeIds(start);
+  if (!route.length) return same;
+  const old = routeIds(same);
+  if (same.fromId !== start.fromId) old.reverse();
+  return route.length === old.length && route.every((id, i) => old[i] === id) ? same : undefined;
+}
+
+export function toggleLink(parts: PartInstance[], links: PartLink[], fixed: PartLink[], link: PartLink) {
+  if (link.type === 'rope') return tieRope(parts, links, fixed, link);
+  const a = parts.find(p => p.id === link.fromId), b = parts.find(p => p.id === link.toId);
+  if (!a || !b) return links;
+  if (!accepts(link.type, a, b, fixed)) {
+    if (!accepts(link.type, b, a, fixed)) return links;
+    link = { ...link, fromId: b.id, toId: a.id };
   }
-  return [...links.filter(l => !conflicts(l)), { ...link, viaIds: route }];
+  const same = connectionToRemove(links, link, link.toId);
+  if (same) return disconnect(links, fixed, same.id);
+  // Only signal wires allow several sources on the same input.
+  const retained = link.type === 'wire' ? links : links.filter(l => l.type !== link.type || l.toId !== link.toId);
+  return [...retained, link];
+}
+
+export function tieRope(parts: PartInstance[], links: PartLink[], fixed: PartLink[], link: PartLink) {
+  const rope = resolveRope(new Map(parts.map(p => [p.id, p])), link);
+  if (!rope) return links;
+  const { a, b, route } = rope;
+  const aSide = link.fromSide ?? 1, bSide = link.toSide ?? 1;
+  const forward = accepts('rope', a, b, fixed, aSide, bSide);
+  if (!forward && !accepts('rope', b, a, fixed, bSide, aSide)) return links;
+  const same = connectionToRemove(links, link, b.id, link.toSide);
+  if (same) return disconnect(links, fixed, same.id);
+  const retained = links.filter(l => !occupies(l, a, aSide) && !occupies(l, b, bSide));
+  // The pulling bucket is always the source, even when starting at the bulb.
+  const tied: PartLink = forward ? { ...link, viaIds: route } :
+    { id: link.id, type: 'rope', fromId: b.id, toId: a.id, viaIds: route.reverse() };
+  return [...retained, tied];
 }

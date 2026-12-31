@@ -86,7 +86,7 @@ export interface PartLink {
   type: LinkType;
   fromId: string;
   toId: string;
-  /** Optional pulley anchor id for rope links */
+  /** Single pulley guide in older builds */
   viaId?: string;
   /** Ordered guides. Older saves have a single viaId. */
   viaIds?: string[];

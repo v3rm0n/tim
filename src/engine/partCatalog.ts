@@ -277,7 +277,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     flippable: false,
     snapDegrees: 15,
     ropeNode: true,
-    description: 'Hang a bucket here, or tap pulleys in order while tying a rope to redirect the pull.',
+    description: 'Tap this wheel while tying a rope to redirect the pull. Use an eye hook to hang a load.',
   },
   bucket: {
     type: 'bucket',

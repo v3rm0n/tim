@@ -85,7 +85,7 @@ describe('Tying a rope', () => {
         part('bucket', 800, 360), part('seesaw', 600, 500)];
       const parts = [ball, ...sources];
       expect(getValidLinkInfo(ball, parts)).toBeNull();
-      for (const source of sources) {
+      for (const source of sources.filter(p => p.type !== 'pulley')) {
         expect(getValidLinkInfo(source, parts)?.targets.has(ball.id)).toBe(false);
       }
 
@@ -116,14 +116,18 @@ describe('Tying a rope', () => {
     ])).toEqual([wire]);
   });
 
-  it('extends the suspension the player tied even when another pulley is closer', () => {
+  it('uses pulleys only as guides and preserves older hanging loads on import', () => {
     const parts = [part('bucket', 300, 480), part('bulb', 600, 300),
       part('pulley', 450, 260, 'near'), part('pulley', 320, 100, 'chosen')];
     const pull: PartLink = { id: 'pull', type: 'rope', fromId: 'bucket', toId: 'bulb' };
-    const hanging = tieRope(parts, [], [], { id: 'hang', type: 'rope', fromId: 'chosen', toId: 'bucket' });
+    const hanging: PartLink = { id: 'hang', type: 'rope', fromId: 'chosen', toId: 'bucket' };
+    expect(getValidLinkInfo(parts[3], parts)).toBeNull();
+    expect(tieRope(parts, [], [], hanging)).toEqual([]);
+    expect(tieRope(parts, [], [], { ...hanging, fromId: 'bucket', toId: 'chosen' })).toEqual([]);
+    expect(compatibleLinks(parts, [hanging])).toEqual([hanging]);
     expect(tieRope(parts, [], [], pull)).toEqual([{ ...pull, viaIds: [] }]);
-    expect(tieRope(parts, hanging, [], pull)).toEqual([{ ...pull, viaIds: ['chosen'] }]);
-    expect(tieRope(parts, hanging, [], { ...pull, viaIds: ['near'] })).toEqual([{ ...pull, viaIds: ['near'] }]);
+    expect(tieRope(parts, [hanging], [], pull)).toEqual([{ ...pull, viaIds: [] }]);
+    expect(tieRope(parts, [hanging], [], { ...pull, viaIds: ['near'] })).toEqual([{ ...pull, viaIds: ['near'] }]);
   });
 
   it('reserves the factory knot on one end of the beam and allows replacing just the other end', () => {

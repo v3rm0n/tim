@@ -134,12 +134,39 @@ button:disabled {
   font-size: 11px;
   font-weight: 700;
 }
+.part-actions .link-tool {
+  text-transform: capitalize;
+  background: var(--teal-soft);
+}
+.part-actions:has(.link-tool + .link-tool) {
+  --action-inset: 155px;
+}
+.part-actions:has(.link-tool + .link-tool) .link-tool svg { display: none; }
+.part-actions .disconnect, .board-message .disconnect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 9px;
+  min-height: 32px;
+  border-radius: 8px;
+  background: #e27e601c;
+  color: #983b26;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.board-message .disconnect { flex: none; }
+.board-message:has(.disconnect) { background: var(--frosted-strong); }
 .part-actions > button > svg { width: 18px; height: 18px; }
 .part-actions.with-length {
-  width: 215px;
+  width: var(--action-width, 215px);
   flex-wrap: wrap;
   background-color: var(--frosted-strong);
 }
+.part-actions.with-length:has(.link-tool + .link-tool) { --action-width: 260px; }
 .part-length {
   display: flex;
   align-items: center;

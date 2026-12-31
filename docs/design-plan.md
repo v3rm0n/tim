@@ -77,7 +77,7 @@ Levels can specify an array of [objectives](../src/engine/objectives.ts). Each g
 - **Build / Simulate Split:** Edit freely in Build mode; hit Play to simulate deterministically; Reset restores exact initial transforms.
 - **Last-Run Ghost Trails:** After stopping a run, faint dotted trajectories of moving balls/balloons remain visible on the pegboard so players can tweak angles and spacing precisely without guesswork.
 - **Smart Placement:** Subtle grid alignment, 15° angle snap (with free-rotate override), one-tap flip and clear overlap warnings. Mounted fixtures use bolted brackets or wooden pegs. Freestanding parts have no board hardware, even when locked for editing.
-- **Effortless Linking:** Select a source, choose Belt, Rope, Power or Wire, then tap a highlighted target.
+- **Connections** can start at either end. Pick a socket type when a part supports several. A ring adds a connection and a minus removes one. Select the line itself to disconnect it. Pulleys guide a rope along the chosen path and eye hooks anchor it.
 - **Transport Controls:** Play, Pause, 0.25× Slow-Mo, Instant Reset, Undo/Redo.
 
 ---

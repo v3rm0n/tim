@@ -49,7 +49,7 @@ export const SANDBOX_EXAMPLES: SandboxExample[] = [
     tip: 'Steel closes the scissors and the bucket drops onto the switch. Try pushing the handles from below with a balloon.',
     parts: [
       piece('weight', 'steel_ball', 640, 140),
-      piece('anchor', 'pulley', 700, 160),
+      piece('anchor', 'eye_hook', 700, 180),
       piece('pail', 'bucket', 700, 400),
       piece('cut', 'scissors', 680, 280),
       piece('button', 'switch', 700, 580),

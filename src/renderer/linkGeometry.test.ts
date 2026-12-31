@@ -1,11 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { getLinkPortPos } from '../engine/geometry';
 import { BOARD_HEIGHT, FRAME_THICKNESS, Point, RuntimePartState } from '../types/game';
-import { beltWrap, cableCurve, shaft } from './linkGeometry';
+import { beltWrap, cableCurve, pickLink, shaft } from './linkGeometry';
 
 function part(type: RuntimePartState['type'], x: number, y: number): RuntimePartState {
   return { type, id: type, x, y, angle: 0, flipped: false, locked: false };
 }
+
+describe('Selecting a connection', () => {
+  it('prefers an exact stroke to a nearby one and keeps the larger touch margin as a fallback', () => {
+    const rope = { id: 'r', type: 'rope', fromId: 'bucket', toId: 'bulb' } as const;
+    const wire = { id: 'w', type: 'wire', fromId: 'pin', toId: 'switch' } as const;
+    const paths = new Map([['r', { x: 120 }], ['w', { x: 145 }]]);
+    let restored = false;
+    const ctx = {
+      lineWidth: 0, save() {}, resetTransform() {}, restore() { restored = true; },
+      isPointInStroke(path: Point, x: number) { return Math.abs(x - path.x) <= this.lineWidth / 2; },
+    };
+    const hit = (x: number, padding: number) => pickLink(ctx as unknown as CanvasRenderingContext2D,
+      paths as unknown as Map<string, Path2D>, [rope, wire], { x, y: 210 }, padding);
+    expect(hit(121, 34)).toBe(rope);
+    expect(restored).toBe(true);
+    expect(hit(170, 0)).toBeUndefined();
+    expect(hit(170, 34)).toBe(wire);
+  });
+});
 
 describe('Drive belts', () => {
   it('uses the same axle landmarks at board and campaign tile scale', () => {

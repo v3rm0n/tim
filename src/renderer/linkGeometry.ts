@@ -1,5 +1,28 @@
 import { getLinkPortPos } from '../engine/geometry';
-import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, PartType, Point, RuntimePartState } from '../types/game';
+import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, PartLink, PartType, Point, RuntimePartState } from '../types/game';
+
+export function pickLink(
+  ctx: CanvasRenderingContext2D, paths: Map<string, Path2D>, links: PartLink[], point: Point, touchPadding: number
+) {
+  if (!paths.size) return;
+  ctx.save();
+  try {
+    // Both the stored paths and pointer use board coordinates, independent of DPR.
+    ctx.resetTransform();
+    ctx.lineCap = ctx.lineJoin = 'round';
+    for (const width of [10, Math.max(18, 2 * touchPadding)]) {
+      for (let i = links.length - 1; i >= 0; i--) {
+        const link = links[i];
+        const path = paths.get(link.id);
+        if (!path) continue;
+        ctx.lineWidth = link.type === 'belt' && width > 10 ? Math.max(width, 32) : width;
+        if (ctx.isPointInStroke(path, point.x, point.y)) return link;
+      }
+    }
+  } finally {
+    ctx.restore();
+  }
+}
 
 export interface Shaft extends Point {
   radius: number;

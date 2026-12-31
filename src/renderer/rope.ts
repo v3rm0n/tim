@@ -76,6 +76,7 @@ export function drawTwine(ctx: Pen, points: Point[]) {
   ctx.strokeStyle = '#fff6dbbd';
   ctx.stroke(fibers);
   ctx.restore();
+  return cord;
 }
 
 function looseTip(ctx: Pen, path: Point[]) {
@@ -112,7 +113,7 @@ export function drawRope(
     rect(ctx, x - 5, target.y - 28, 10, 8, 2,
       sheen(ctx.createLinearGradient(x - 5, 0, x + 5, 0), brass));
   }
-  drawTwine(ctx, points);
+  const path = drawTwine(ctx, points);
   if (cord?.looseEnd) looseTip(ctx, points);
   if (tail) {
     drawTwine(ctx, tail);
@@ -120,7 +121,7 @@ export function drawRope(
     looseTip(ctx, tail);
   }
   // Return the fittings for the surface pass, above the sprites.
-  return () => {
+  const draw = () => {
     ctx.save();
     if (hinge) {
       oval(ctx, hinge.x, hinge.y, 7, 7, '#5e4028');
@@ -143,4 +144,5 @@ export function drawRope(
     eyelet(ctx, points[0], points[1], 4.9);
     ctx.restore();
   };
+  return { path, draw };
 }

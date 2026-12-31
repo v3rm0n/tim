@@ -19,7 +19,7 @@ describe('Generator circuits', () => {
     const parts = [sw, gen, fan, part('bell', 'bell', 820, 400)];
     const power = link('power', 'gen', 'fan'), wire = link('wire', 'sw', 'fan');
     expect(getValidLinkInfo(gen, parts, [wire])?.targets).toEqual(new Set(['fan']));
-    expect(getValidLinkInfo(gen, parts, [power])?.targets.size).toBe(0);
+    expect(getValidLinkInfo(gen, parts, [power])).toBeNull();
     expect(getValidLinkInfo(sw, parts, [power])?.targets.has('fan')).toBe(true);
   });
 

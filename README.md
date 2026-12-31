@@ -6,7 +6,7 @@
 
 Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Campaign and challenge progress are saved separately in this browser on this origin. Use JSON export and import for sandbox builds.
 
-In Acts 3–5 you’ll route beams between staggered walls, rig the bell in **The Grand Machine**, time a cut on a swinging rope and fill two marked baskets together. Preinstalled connections stay attached in campaign puzzles. Click a link’s endpoints again to remove a connection you made. Earlier completions are preserved.
+In Acts 3–5 you’ll route beams between staggered walls, rig the bell in **The Grand Machine**, time a cut on a swinging rope and fill two marked baskets together. Earlier completions are preserved.
 
 Act 6, **Ropes & Gravity**, starts at puzzle 26. It introduces balloon lift, pendulums on eye hooks, multi-pulley hoists and two independent tie points on each seesaw.
 
@@ -23,6 +23,10 @@ Act 11, **Clockwork Chaos**, starts at puzzle 51. Wind a jack-in-the-box, pull a
 Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds the optional challenges, **56–60**. A brass bell marks each puzzle you’ve solved. The teal play arrow points to the first unsolved puzzle.
 
 Drag parts from the tray and tap a piece to edit it. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. On phones, tap a part in the tray to add it or drag it directly into place. A magnifier shows what’s under your finger while you drag. A red border means the piece overlaps another part and the drop will be canceled. Rotate to landscape for a wider board. Your build stays in place as you turn the device.
+
+Start a rope, wire, power lead or belt at either end. If a part has several connection types, choose one from its toolbar. Tap a highlighted ring to connect. A minus sign marks an existing connection you can remove.
+
+To disconnect just one line, tap the line and choose **Disconnect** or press **Delete**. You can also tap the two ends again in either order. Preinstalled campaign connections stay attached.
 
 In Build mode, use **Undo** and **Redo** beside the speaker, or press **Ctrl+Z** and **Ctrl+Shift+Z** (**⌘** on Mac). The last 100 changes stay available through Play and Reset until you leave the board.
 
@@ -58,8 +62,8 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - Choose **Air lift** to see a balloon tip a seesaw and roll a rubber ball toward a bell. Try tying the balloon to the other end. Pins, scissor tips and spinning gears pop balloons and release the rope. Choose **Wire** on a balloon to use its pop as a signal.
 - Find **Eye Hook** under Structure. Choose **Rope** on an anchor, balloon or bucket, then tap a teal ring. Tap gold pulleys in order before the final ring to change the direction of pull. Tap a chosen pulley again to undo the route from there. Tap empty space to cancel.
 - Select **Left rope** or **Right rope** on a seesaw. On a fixed campaign seesaw, tap the corresponding end. Each end can hold a separate line.
-- Select a pulley, choose **Rope** and tap a bucket. Move the bucket to one side to make a pendulum. Steel and rubber balls have no rope attachment points. To lift a ball, drop it into a bucket or put it on a seesaw.
-- To make a counterweight, start at the bucket, tap the pulleys in order, then tap a gate, pull-cord bulb or unmarked bell. A direct rope only tethers the bucket. To reroute it, start again at the bucket and pick the pulleys before tapping the same target. If you already hung the bucket from a pulley, connecting it to the target extends that rope. Leave room below the bucket for the pull.
+- Hang a bucket from an **Eye Hook** and move the bucket to one side to make a pendulum. Steel and rubber balls have no rope attachment points. To lift a ball, drop it into a bucket or put it on a seesaw.
+- To make a counterweight, route a rope between a bucket and a gate, pull-cord bulb or unmarked bell. Start at either end, tap the pulleys in path order, then tap the other end. A direct rope only tethers the bucket. To reroute it, choose a different path between the same ends. Leave room below the bucket for the pull.
 - Place scissors across a rope until a green dot marks the cut. Push either red handle with a ball, a rising balloon or a boxing glove. The blades close once and cut any rope between them at that moment. Reset reopens them and restores the rope.
 - Importing an older build keeps the parts and removes ropes tied to balls and wires to scissors.
 

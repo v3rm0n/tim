@@ -83,7 +83,7 @@ describe('Clockwork Chaos', () => {
     expect(lines).toHaveLength(2);
     expect(lines[1].viaIds).toEqual(['wheel']);
     expect(getValidLinkInfo(pail, parts)?.targets.has('bulb')).toBe(true);
-    expect(getValidLinkInfo(parts[1], parts)?.targets.has('bulb')).toBe(false);
+    expect(getValidLinkInfo(parts[1], parts)).toBeNull();
     expect(run(parts, lines, 120)('bulb').powered).toBe(false);
     const loaded = [...parts, part('weight', 'steel_ball', 216, 240)];
     expect(run(loaded, lines, 120)('motor').powered).toBe(true);
