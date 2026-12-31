@@ -56,6 +56,7 @@ import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
 import { levelNumber } from '../levels/campaignLevels';
 import { PartThumbnail } from './PartThumbnail';
 import { VictoryModal } from './VictoryModal';
+import { BoardMessages } from './BoardMessages';
 
 const sandboxTips = new Set<PartType>([
   'mouse', 'cat', 'fishbowl', 'mouse_hole', 'jack_box', 'bulb', 'solar_panel',
@@ -170,6 +171,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [showHint, setShowHint] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
+  const [runFailure, setRunFailure] = useState<string | null>(null);
   const [workshopError, setWorkshopError] = useState<string | null>(null);
 
   const [wonInfo, setWonInfo] = useState<{ partsUsed: number; elapsed: number } | null>(null);
@@ -242,6 +244,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     cancelLink();
     setToast(null);
     setWorkshopError(null);
+    setRunFailure(null);
     dispatch({ type });
   }, [cancelLink]);
 
@@ -257,6 +260,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     modeRef.current = 'build';
     setMode('build');
     setProgress('');
+    setRunFailure(null);
     setPaused(false);
     setWonInfo(null);
     repaint();
@@ -288,10 +292,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       return;
     }
     setProgress('');
-    if (level?.objectives) {
-      setShowHint(false);
-      setToast(null);
-    }
+    setRunFailure(null);
     setMode('play');
     setPaused(false);
   }, [Simulation, level, cancelLink, stopRun]);
@@ -758,7 +759,11 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           steps++;
         }
 
-        if (activeSim.objectives) setProgress(activeSim.objectives.status);
+        if (activeSim.objectives) {
+          setProgress(activeSim.objectives.status);
+          const failure = activeSim.objectives.failure;
+          setRunFailure(failure ? `${failure} Tap the board to try again.` : null);
+        }
 
         // Drain audio & VFX events
         for (const ev of activeSim.drainSounds()) {
@@ -780,7 +785,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         if (level && autoResetRef.current && !activeSim.isWon() && activeSim.getElapsedSeconds() >= AUTO_RESET_SECONDS) {
           accumulator = 0;
           handleReset();
-          showToastMsg(`Goal missed after ${AUTO_RESET_SECONDS} simulation seconds. Back to Build.`);
+          setRunFailure(`Goal missed after ${AUTO_RESET_SECONDS} simulation seconds. Back to Build.`);
         }
       }
 
@@ -927,7 +932,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       window.removeEventListener('resize', measure);
       unsubscribeSprites();
     };
-  }, [level, onLevelComplete, handleReset, showToastMsg, stopRun, cancelLink]);
+  }, [level, onLevelComplete, handleReset, stopRun, cancelLink]);
 
   // Sandbox JSON Save / Load / Clear
   const handleSaveSandbox = useCallback(() => {
@@ -1214,20 +1219,16 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             <button aria-label="Cancel" onClick={cancelLink}><X size={15} /></button>
           </div>
         )}
-        {(workshopError || draft || showHint || toast || partTip || progress || (level && mode === 'build')) && (
-          <div className={`board-message frosted-pill${messageOnRight ? ' on-right' : ''}`}
-            data-progress={!!progress} data-failed={!!workshopError || !!simRef.current?.objectives?.failure}
-            role={workshopError ? 'alert' : 'status'}>
-            <Lightbulb size={15} color={draft ? 'var(--teal)' : 'var(--brass)'} />
-            <span>{workshopError ?? (draft ? linkMessage :
-              toast ?? partTip ?? (showHint && level ? `Hint: ${level.hint}` : progress || level?.goalDescription))}</span>
-            {!workshopError && draft && singleLink && (
-              <button className="disconnect" onClick={() => removeLink(singleLink)}>
-                <Link2Off size={15} /> Disconnect
-              </button>
-            )}
-          </div>
-        )}
+        <BoardMessages
+          alignRight={messageOnRight}
+          goal={level?.goalDescription}
+          hint={showHint ? level?.hint : undefined}
+          progress={mode === 'play' ? progress : undefined}
+          failure={workshopError ?? runFailure}
+          tip={partTip}
+          toast={toast}
+          connection={draft ? { text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
+        />
         <span className="mobile-caption">{level ? `${puzzleNumber} · ${level.title}` : 'SANDBOX'}</span>
         {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (
           <span className="touch-tip">Tap to add a part or drag it into place.</span>

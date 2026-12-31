@@ -1,0 +1,38 @@
+import { Cable, ChartNoAxesColumn, CircleAlert, Flag, Info, Lightbulb, Link2Off, Wrench } from 'lucide-react';
+
+interface BoardMessagesProps {
+  goal?: string;
+  hint?: string;
+  progress?: string;
+  failure?: string | null;
+  tip?: string;
+  toast?: string | null;
+  connection?: { text: string; disconnect?: () => void };
+  alignRight?: boolean;
+}
+
+export function BoardMessages({ goal, hint, progress, failure, tip, toast, connection, alignRight }: BoardMessagesProps) {
+  if (!goal && !hint && !progress && !failure && !tip && !toast && !connection) return null;
+  return (
+    <div className={`board-messages${alignRight ? ' on-right' : ''}`}>
+      {goal && <p className="board-message frosted-pill" data-kind="goal"><Flag aria-hidden="true" />{goal}</p>}
+      {hint && <p className="board-message frosted-pill" data-kind="hint"><Lightbulb aria-hidden="true" />Hint: {hint}</p>}
+      {progress && <p className="board-message frosted-pill" data-kind="progress"><ChartNoAxesColumn aria-hidden="true" />{progress}</p>}
+      {failure && <p className="board-message frosted-pill" data-kind="failure" role="alert"><CircleAlert aria-hidden="true" />{failure}</p>}
+      {tip && <p className="board-message frosted-pill" data-kind="tip"><Wrench aria-hidden="true" />{tip}</p>}
+      {connection ? (
+        <div className="board-message frosted-pill" data-kind="connection">
+          <Cable aria-hidden="true" />
+          <span role="status">{connection.text}</span>
+          {connection.disconnect && (
+            <button type="button" className="disconnect" onClick={connection.disconnect}>
+              <Link2Off aria-hidden="true" /> Disconnect
+            </button>
+          )}
+        </div>
+      ) : toast && (
+        <p className="board-message frosted-pill" data-kind="toast" role="status"><Info aria-hidden="true" />{toast}</p>
+      )}
+    </div>
+  );
+}

@@ -73,7 +73,6 @@ export class ObjectiveTracker {
   }
 
   get status(): string {
-    if (this.failure) return this.failure + ' Tap the board to try again.';
     return this.rules.map(({ label, targets, holdFor }, i) => {
       const count = `${label} ${this.counts[i]}/${targets.length}`;
       if (!holdFor) return count;

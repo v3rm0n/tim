@@ -212,7 +212,7 @@ button:disabled {
   display: flex;
   align-items: center;
 }
-.utility-panel, .transport-panel, .parts-tray, .board-message {
+.utility-panel, .transport-panel, .parts-tray, .board-messages {
   position: absolute;
   z-index: 20;
 }
@@ -395,11 +395,19 @@ button:disabled {
 .tray-lock[aria-checked='true'] span { background: var(--teal); }
 .tray-lock[aria-checked='true'] span::before { transform: translateX(100%); }
 .part-actions .mobile-lock, .part-actions:has(.mobile-lock:only-child) { display: none; }
-.board-message {
+.board-messages {
   bottom: 4.8%;
   pointer-events: none;
   left: 3.2%;
   max-width: 41cqw;
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+}
+.board-messages.on-right { left: auto; right: 3.2%; justify-items: end; }
+.board-message {
+  margin: 0;
+  max-width: 100%;
   padding: .56cqw 1cqw;
   border-radius: 12px;
   font-size: 1cqw;
@@ -409,14 +417,15 @@ button:disabled {
   align-items: center;
   gap: 8px;
 }
-.board-message.on-right { left: auto; right: 3.2%; }
-.board-message svg { flex: none; }
-.board-message[data-progress='true'] {
+.board-message svg { flex: none; width: 15px; height: 15px; color: var(--brass); }
+.board-message:is([data-kind='progress'], [data-kind='connection']) svg { color: var(--teal); }
+.board-message[data-kind='progress'] {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
   color: var(--teal-dark);
 }
-.board-message[data-failed='true'] { color: #983b26; border-color: #cf7857; }
+.board-message[data-kind='failure'] { color: #983b26; border-color: #cf7857; }
+.board-message[data-kind='failure'] svg, .board-message .disconnect svg { color: currentColor; }
 .workshop-unavailable {
   border-radius: 12px;
   padding: 18px 24px;

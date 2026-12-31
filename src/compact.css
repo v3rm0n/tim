@@ -18,6 +18,10 @@
     overflow: visible;
   }
   .workshop.sandbox { grid-template-columns: 50px minmax(0, 1fr) 160px; }
+  .workshop:has(.board-messages) {
+    grid-template-areas: "controls field tray" "controls message tray" "controls status tray";
+    grid-template-rows: minmax(0, 1fr) auto 52px;
+  }
   .playfield {
     grid-area: field;
     container-type: size;
@@ -31,7 +35,7 @@
     border-radius: 8px;
     box-shadow: 0 6px 15px #52371530;
   }
-  .utility-panel, .transport-panel, .parts-tray, .board-message, .part-actions {
+  .utility-panel, .transport-panel, .parts-tray, .board-messages, .part-actions {
     position: static;
     transform: none;
     scale: none;
@@ -107,10 +111,17 @@
     }
   }
   .tray-label { display: block; font-size: 9px; font-weight: 600; color: var(--ink-muted); }
-  .board-message, .part-actions, .touch-tip, .mobile-caption {
+  .part-actions, .touch-tip, .mobile-caption {
     grid-area: status;
     align-self: center;
     justify-self: center;
+  }
+  .board-messages, .board-messages.on-right {
+    grid-area: message;
+    width: min(100%, 520px);
+    justify-self: center;
+    justify-items: start;
+    gap: 3px;
   }
   .board-message {
     padding: 5px 10px;
@@ -132,9 +143,8 @@
   }
   :where(.workshop:not(.sandbox)) .mobile-caption, .sandbox .touch-tip { display: block; }
   .mobile-caption { color: var(--teal-dark); letter-spacing: .04em; }
-  .workshop:has(.part-actions) .board-message,
-  .board-message ~ .mobile-caption, .part-actions ~ .mobile-caption,
-  .board-message ~ .touch-tip { display: none; }
+  .part-actions ~ .mobile-caption,
+  .board-messages ~ .touch-tip { display: none; }
   .sandbox-examples {
     left: 50%;
     bottom: 50%;
@@ -162,7 +172,7 @@
 
 @media (max-width: 1100px) and (max-aspect-ratio: 5/4) {
   .workshop-shell { container: bench / size; overflow-y: auto; align-items: flex-start; overscroll-behavior: contain; }
-  .workshop, .workshop.sandbox {
+  .workshop, .workshop.sandbox, .workshop:has(.board-messages) {
     --edit-height: 52px;
     --gap: clamp(5px, 1.25cqh, 14px);
     width: min(100%, 850px);
@@ -175,7 +185,7 @@
     row-gap: var(--gap);
   }
   .workshop[data-adjustable='true'] { --edit-height: 96px; }
-  .workshop.sandbox {
+  .workshop.sandbox, .workshop.sandbox:has(.board-messages) {
     grid-template-areas: "tools" "message" "field" "actions" "tray" "run";
     grid-template-rows: auto minmax(68px, auto) auto var(--edit-height) auto auto;
   }
@@ -202,15 +212,14 @@
     color: white;
   }
   .playfield { aspect-ratio: 16 / 9; }
-  .board-message { grid-area: message; padding: 8px 12px; font-size: 13px; }
-  .mobile-caption, .board-message ~ .mobile-caption, .part-actions ~ .mobile-caption {
+  .board-message { padding: 8px 12px; font-size: 13px; }
+  .mobile-caption, .part-actions ~ .mobile-caption {
     display: block;
     grid-area: caption;
     font-size: 16px;
   }
-  .workshop:has(.part-actions) .board-message { display: flex; }
-  .touch-tip, .board-message ~ .touch-tip, .part-actions { grid-area: actions; }
-  .touch-tip, .board-message ~ .touch-tip { display: block; font-size: 13px; }
+  .touch-tip, .board-messages ~ .touch-tip, .part-actions { grid-area: actions; }
+  .touch-tip, .board-messages ~ .touch-tip { display: block; font-size: 13px; }
   .part-actions { flex-wrap: wrap; }
   .part-actions button { min-width: 42px; min-height: 42px; }
   .part-actions.with-length { width: min(100%, 360px); flex-wrap: wrap; }
@@ -268,7 +277,7 @@
   .rotate-note svg { rotate: 65deg; }
   .sandbox .rotate-note { display: none; }
   .sandbox .mobile-caption { grid-area: message; }
-  .sandbox .board-message ~ .mobile-caption { display: none; }
+  .sandbox .board-messages ~ .mobile-caption { display: none; }
   @container (max-width: 370px) {
     .part-actions button { min-width: 38px; }
     .part-actions .piece-lock svg { display: none; }
@@ -285,9 +294,12 @@
       grid-template-areas: "tools" "field" "actions" "tray" "run";
       grid-template-rows: auto auto var(--edit-height) auto auto;
     }
-    .sandbox .board-message { grid-area: actions; }
+    .workshop.sandbox:has(.board-messages) {
+      grid-template-areas: "tools" "field" "message" "actions" "tray" "run";
+      grid-template-rows: auto auto auto var(--edit-height) auto auto;
+    }
     .sandbox .mobile-caption, .sandbox .part-actions ~ .mobile-caption { display: none; }
-    .workshop.sandbox:has(.part-actions) .board-message, .sandbox .board-message ~ .touch-tip { display: none; }
+    .sandbox .board-messages ~ .touch-tip { display: none; }
     .tray-grid { --cell: clamp(44px, 7.3cqh, 62px); }
   }
   @container bench (max-height: 670px) or ((min-aspect-ratio: 7/10) and (max-height: 800px)) {
