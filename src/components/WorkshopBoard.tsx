@@ -52,6 +52,7 @@ import { SimSpeed, TopTransportBar } from './TopTransportBar';
 import { PartLength } from './PartLength';
 import { PartsTray } from './PartsTray';
 import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
+import { levelNumber } from '../levels/campaignLevels';
 import { PartThumbnail } from './PartThumbnail';
 import { VictoryModal } from './VictoryModal';
 
@@ -64,7 +65,6 @@ const sandboxTips = new Set<PartType>([
 
 interface WorkshopBoardProps {
   level?: LevelDefinition;
-  levelNumber?: number;
   isSandbox: boolean;
   hasNextLevel?: boolean;
   onBack: () => void;
@@ -141,7 +141,6 @@ function toolbarPosition(x: number, y: number) {
 
 export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   level,
-  levelNumber = level?.id ?? 0,
   isSandbox,
   hasNextLevel = false,
   onBack,
@@ -996,8 +995,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         : undefined
     : undefined;
 
+  const puzzleNumber = level ? levelNumber(level.id) : 0;
   const levelCaption = level
-    ? `LEVEL ${String(levelNumber).padStart(2, '0')} · ${level.title}`
+    ? `LEVEL ${String(puzzleNumber).padStart(2, '0')} · ${level.title}`
     : 'SANDBOX';
 
   const messageOnRight = level?.parts.some(p => {
@@ -1190,7 +1190,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             )}
           </div>
         )}
-        <span className="mobile-caption">{level ? `${levelNumber} · ${level.title}` : 'SANDBOX'}</span>
+        <span className="mobile-caption">{level ? `${puzzleNumber} · ${level.title}` : 'SANDBOX'}</span>
         {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (
           <span className="touch-tip">Tap to add a part or drag it into place.</span>
         )}
@@ -1201,7 +1201,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
 
         {wonInfo && level && (
           <VictoryModal
-            levelNumber={levelNumber}
+            levelNumber={puzzleNumber}
             levelTitle={level.title}
             partsUsed={wonInfo.partsUsed}
             elapsedSeconds={wonInfo.elapsed}

@@ -76,7 +76,6 @@ export const App: React.FC = () => {
   if (screen.view === 'menu') {
     return (
       <CampaignMenu
-        levels={ALL_LEVELS}
         completedIds={completedIds}
         returnToId={screen.returnToId}
         onSelectLevel={(levelId) => {
@@ -103,15 +102,13 @@ export const App: React.FC = () => {
     );
   }
 
-  const currentIdx = ALL_LEVELS.findIndex((l) => l.id === screen.levelId);
-  const currentLevel = ALL_LEVELS[Math.max(0, currentIdx)];
+  const currentLevel = ALL_LEVELS.find(l => l.id === screen.levelId) ?? ALL_LEVELS[0];
   const nextLevel = nextInSet(currentLevel);
 
   return (
     <WorkshopScreen
-      key={currentLevel.id}
+      key={currentLevel.slug}
       level={currentLevel}
-      levelNumber={currentIdx + 1}
       isSandbox={false}
       hasNextLevel={Boolean(nextLevel)}
       onBack={() => {

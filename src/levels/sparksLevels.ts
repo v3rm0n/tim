@@ -5,7 +5,7 @@ const unlit = { initiallyPowered: false };
 
 export const SPARKS_LEVELS: LevelDefinition[] = [
   {
-    id: 46, act: 9, title: 'IN FOCUS', icon: 'magnifier',
+    id: 46, act: 9, title: 'IN FOCUS', slug: 'in-focus', icon: 'magnifier',
     goalDescription: 'Keep the candle burning for one second.',
     hint: 'Turn the dashed beam down with a mirror. Slide the glass along the beam until the focus meets the wick. Steel presses the gold button.',
     objectives: [{ kind: 'lit', label: 'Lit', targets: ['wax'], holdFor: 1 }],
@@ -22,7 +22,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     solutionParts: [loose('turn', 'mirror', 840, 260, undefined, 45), loose('glass', 'magnifier', 840, 380)],
   },
   {
-    id: 47, act: 9, title: 'SKYWRITER', icon: 'flashlight',
+    id: 47, act: 9, title: 'SKYWRITER', slug: 'skywriter', icon: 'flashlight',
     goalDescription: 'Break the brick roof and send the rocket out through the top of the board.',
     hint: 'Rest the flashlight on the shelf with its gold button under the steel ball. Focus the beam on the red end of the fuse.',
     objectives: [
@@ -43,7 +43,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     solutionParts: [loose('lamp', 'flashlight', 220, 340), loose('glass', 'magnifier', 560, 340)],
   },
   {
-    id: 48, act: 9, title: 'AFTERBURN', icon: 'rocket',
+    id: 48, act: 9, title: 'AFTERBURN', slug: 'afterburn', icon: 'rocket',
     goalDescription: 'Break both walls and leave the two rightmost candles lit.',
     hint: 'Place the rocket above the empty shelf and point it right. As the fuse burns up from the left candle, the rocket settles low enough for its exhaust to light both wicks.',
     objectives: [
@@ -69,7 +69,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     ],
   },
   {
-    id: 49, act: 9, title: 'BIRTHDAY SURPRISE', icon: 'candle',
+    id: 49, act: 9, title: 'BIRTHDAY SURPRISE', slug: 'birthday-surprise', icon: 'candle',
     goalDescription: 'Keep all three candles out for three seconds without popping either balloon.',
     hint: 'Tie each balloon to an eye hook below its knot. Aim one fan along the row of flames.',
     objectives: [
@@ -94,7 +94,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     ],
   },
   {
-    id: 50, act: 9, title: 'SMOKE SIGNALS', icon: 'brick_wall',
+    id: 50, act: 9, title: 'SMOKE SIGNALS', slug: 'smoke-signals', icon: 'brick_wall',
     goalDescription: 'Launch both rockets, break both brick sections and pop both balloons.',
     hint: 'Bridge the flame to the first tail. Use the falling steel to switch on the flashlight. Turn its beam down and focus it on a second fuse.',
     objectives: [

@@ -3,7 +3,7 @@ import { loose, part } from './builders';
 
 export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
-    id: 36, act: 7, title: 'THIRD TIME UP', icon: 'trampoline',
+    id: 36, act: 7, title: 'THIRD TIME UP', slug: 'third-time-up', icon: 'trampoline',
     goalDescription: 'Free the bucket and catch the rubber ball in the basket.',
     hint: 'Give steel room for three bounces on a level trampoline. Wire the switch below the bucket to the gate and slope a plank down to the right.',
     objectives: [
@@ -29,7 +29,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
     solutionLinks: [{ id: 'signal', type: 'wire', fromId: 'button', toId: 'gate' }],
   },
   {
-    id: 37, act: 7, title: 'SECOND WIND', icon: 'bellows',
+    id: 37, act: 7, title: 'SECOND WIND', slug: 'second-wind', icon: 'bellows',
     goalDescription: 'Ring the high bell with the rubber ball.',
     hint: 'Aim the bellows along the shelf. Float a balloon up into the gold handle. Tilt the trampoline slightly back toward the shelf.',
     parts: [
@@ -46,7 +46,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
     ],
   },
   {
-    id: 38, act: 7, title: 'RIGHT HOOK', icon: 'boxing_glove',
+    id: 38, act: 7, title: 'RIGHT HOOK', slug: 'right-hook', icon: 'boxing_glove',
     goalDescription: 'Ring the bell beyond the divider.',
     hint: 'Tie the right bucket to an eye hook high above it. Put the gold button beneath the left bucket and aim the glove at the hanging one.',
     parts: [
@@ -61,7 +61,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
     solutionLinks: [{ id: 'swing', type: 'rope', fromId: 'hook', toId: 'load' }],
   },
   {
-    id: 39, act: 7, title: 'SPECIAL DELIVERY', icon: 'domino',
+    id: 39, act: 7, title: 'SPECIAL DELIVERY', slug: 'special-delivery', icon: 'domino',
     goalDescription: 'Ring the bell with the rubber ball.',
     hint: 'Drop steel on the rear button. Support the domino in front of the fist. Belt the wheel to the conveyor and tilt the mat left.',
     parts: [
@@ -82,7 +82,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
     solutionLinks: [{ id: 'belt', type: 'belt', fromId: 'runner', toId: 'conveyor' }],
   },
   {
-    id: 40, act: 7, title: 'ONE-TWO PUNCH', icon: 'gerbil',
+    id: 40, act: 7, title: 'ONE-TWO PUNCH', slug: 'one-two-punch', icon: 'gerbil',
     goalDescription: 'Catch a steel ball in the basket.',
     hint: 'Bounce the left ball into the bellows from below. Blow rubber onto the glove button. Belt the wheel to the upper gear and bridge the gap.',
     parts: [

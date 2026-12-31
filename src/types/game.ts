@@ -114,7 +114,9 @@ export type Objective = {
 );
 
 export interface LevelDefinition {
+  /** Persistent completion key. Display order may change. */
   id: number;
+  slug: string;
   act: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 'bonus';
   title: string;
   hint: string;

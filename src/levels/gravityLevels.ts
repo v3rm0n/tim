@@ -3,7 +3,7 @@ import { loose, part } from './builders';
 
 export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
-    id: 31, act: 6, title: 'LIGHT TOUCH', icon: 'seesaw',
+    id: 31, act: 6, title: 'LIGHT TOUCH', slug: 'light-touch', icon: 'seesaw',
     goalDescription: 'Get the rubber ball into the basket.',
     hint: 'Put a balloon over the left end. Choose Rope and tap that end of the beam. Bridge the gap with a gentle slope.',
     parts: [
@@ -20,7 +20,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     solutionLinks: [{ id: 'liftCord', type: 'rope', fromId: 'lift', toId: 'beam', toSide: -1 }],
   },
   {
-    id: 32, act: 6, title: 'WAKE-UP CALL', icon: 'eye_hook',
+    id: 32, act: 6, title: 'WAKE-UP CALL', slug: 'wake-up-call', icon: 'eye_hook',
     goalDescription: 'Ring the bell on the right with the rubber ball.',
     hint: 'Tie the bucket to an eye hook above the gap so it grazes the wheel. Belt the wheel to the conveyor.',
     parts: [
@@ -39,7 +39,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     ],
   },
   {
-    id: 33, act: 6, title: 'FREIGHT LIFT', icon: 'pulley',
+    id: 33, act: 6, title: 'FREIGHT LIFT', slug: 'freight-lift', icon: 'pulley',
     goalDescription: 'Get the rubber ball to ring the bell high above it.',
     hint: 'Place a pulley above each bucket. Tap the left bucket, both pulleys from left to right, then the right bucket. Keep the outside runs vertical.',
     parts: [
@@ -56,7 +56,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     solutionLinks: [{ id: 'hoist', type: 'rope', fromId: 'pail', toId: 'cargo', viaIds: ['near', 'far'] }],
   },
   {
-    id: 34, act: 6, title: 'POINT TAKEN', icon: 'scissors',
+    id: 34, act: 6, title: 'POINT TAKEN', slug: 'point-taken', icon: 'scissors',
     goalDescription: 'Catch the steel ball in the marked basket.',
     hint: 'Drop terracotta onto a lower red handle. Wire the balloon to the gate. Slope a plank down to the right.',
     parts: [
@@ -77,7 +77,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     solutionLinks: [{ id: 'signal', type: 'wire', fromId: 'float', toId: 'gate' }],
   },
   {
-    id: 35, act: 6, title: 'UNDER TENSION', icon: 'bucket',
+    id: 35, act: 6, title: 'UNDER TENSION', slug: 'under-tension', icon: 'bucket',
     goalDescription: 'Catch the steel ball in the corner basket.',
     hint: 'Route the bucket over both pulleys to lift the left end. Push the scissors from below to free the right. Belt the wheel to the gear and guide steel right.',
     parts: [

@@ -5,11 +5,13 @@ import { PART_CATALOG } from '../engine/partCatalog';
 import { initRapier, PhysicsSimulation } from '../engine/simulation';
 import { LevelDefinition, PartInstance, PLACEMENT_STEP } from '../types/game';
 import { CHALLENGE_LEVELS } from './challengeLevels';
-import { ALL_LEVELS, CAMPAIGN_LEVELS, nextInSet } from './campaignLevels';
+import { ALL_LEVELS, CAMPAIGN_LEVELS, levelNumber, nextInSet } from './campaignLevels';
 import { MACHINE_LEVELS } from './machineLevels';
 import { MASTER_LEVELS } from './masterLevels';
 
 beforeAll(initRapier);
+
+const bySlug = (slug: string) => ALL_LEVELS.find(level => level.slug === slug)!;
 
 function wins(level: LevelDefinition, parts = level.solutionParts ?? [], links = level.solutionLinks ?? [], seconds = 12) {
   const sim = new PhysicsSimulation([...level.parts, ...parts], [...level.links, ...links], level.objectives);
@@ -48,13 +50,24 @@ describe('All puzzles', () => {
 
   it('advances in display order and returns to the picker after each set', () => {
     for (const [index, level] of ALL_LEVELS.entries()) {
+      expect(levelNumber(level.id)).toBe(index + 1);
       const last = [55, 60].includes(index + 1);
       expect(nextInSet(level)).toBe(last ? undefined : ALL_LEVELS[index + 1]);
     }
   });
 
-  for (const [index, level] of ALL_LEVELS.entries()) {
-    describe(`${index + 1} · ${level.title}`, () => {
+  it('gives each puzzle a unique, human-readable source name', () => {
+    expect(new Set(ALL_LEVELS.map(level => level.slug)).size).toBe(ALL_LEVELS.length);
+    for (const level of ALL_LEVELS) {
+      expect(level.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      for (const part of [...level.parts, ...(level.solutionParts ?? [])]) {
+        expect(part.id).not.toMatch(/^[ls]\d+_/);
+      }
+    }
+  });
+
+  for (const level of ALL_LEVELS) {
+    describe(level.slug, () => {
       const solution = level.solutionParts!;
       it('can be built from the tray on the normal grid', () => {
         const tray = level.inventory.map(item => ({ ...item }));
@@ -140,18 +153,17 @@ describe('All puzzles', () => {
 });
 
 describe('Campaign balance', () => {
-  const byId = (id: number) => CAMPAIGN_LEVELS.find(level => level.id === id)!;
-
   it('only awards a terracotta strike on the Seesaw Launch bell', () => {
-    const level = byId(4);
+    const level = bySlug('seesaw-launch');
     const steel = level.solutionParts![0];
     expect(wins(level, [{ ...steel, x: 820, y: 80 }])).toBe(false);
     expect(wins(level, [{ ...steel, x: 780, y: 160 }])).toBe(false);
   });
 
-  for (const id of [1, 5, 6, 9, 13, 47, 48, ...CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11).map(l => l.id)]) {
-    const level = byId(id);
-    it(`allows one-step adjustments around each placement in ${level.title}`, () => {
+  const tolerantLayouts = ['first-roll', 'curved-descent', 'belt-drive', 'magnetic-shift', 'magnetic-sort', 'skywriter', 'afterburn'];
+  const finalActs = CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11);
+  for (const level of [...tolerantLayouts.map(bySlug), ...finalActs]) {
+    it(`allows one-step adjustments around each placement in ${level.slug}`, () => {
       const solution = level.solutionParts!;
       const offsets = [-PLACEMENT_STEP, 0, PLACEMENT_STEP];
       for (const part of solution) {
@@ -170,18 +182,18 @@ describe('Campaign balance', () => {
   }
 
   it('uses the domino row to activate the conveyor in Chain Reaction', () => {
-    const level = byId(7);
+    const level = bySlug('chain-reaction');
     expect(wins({ ...level, parts: level.parts.filter(p => p.type !== 'domino') })).toBe(false);
   });
 
   it('rejects a wire that bypasses the reversing motor in Chain Reaction', () => {
-    const level = byId(7);
+    const level = bySlug('chain-reaction');
     expect(wins(level, level.solutionParts,
-      [{ id: 'bypass', type: 'wire', fromId: 'l7_switch', toId: 'l7_conv' }])).toBe(false);
+      [{ id: 'bypass', type: 'wire', fromId: 'chain-reaction-switch', toId: 'chain-reaction-conv' }])).toBe(false);
   });
 
   it('rejects direct drops around the gate in both sorting puzzles', () => {
-    for (const [level, x] of [[byId(13), 540], [CHALLENGE_LEVELS[3], 460]] as const) {
+    for (const [level, x] of [[bySlug('magnetic-sort'), 540], [bySlug('two-of-a-kind'), 460]] as const) {
       const plank = level.solutionParts!.find(p => p.type === 'plank')!;
       const direct = [{ ...plank, x, y: 340, angle: Math.PI / 6 }];
       expect(canPlace(level, direct)).toBe(true);
@@ -191,7 +203,7 @@ describe('Campaign balance', () => {
   });
 
   it('needs a real cut in Return Flight even if steel can knock terracotta directly into the bell', () => {
-    const level = byId(29);
+    const level = bySlug('return-flight');
     const steel = level.solutionParts!.find(p => p.type === 'steel_ball')!;
     const direct = [{ ...steel, x: 820, y: 160 }];
     expect(canPlace(level, direct)).toBe(true);
@@ -200,14 +212,14 @@ describe('Campaign balance', () => {
   });
 
   it('blocks the old single-reflection shortcut through the staggered walls', () => {
-    const level = byId(11);
+    const level = bySlug('light-bounce');
     const mirror = { ...level.solutionParts![0], y: 120, angle: -Math.PI / 6 };
     expect(canPlace(level, [mirror])).toBe(true);
     expect(wins(level, [mirror])).toBe(false);
   });
 
   it('leaves the finale bell for the player to rig and prevents a switch-to-bell shortcut', () => {
-    const level = byId(15);
+    const level = bySlug('the-grand-machine');
     const solution = level.solutionParts!;
     for (const part of solution) {
       expect(wins(level, solution.filter(p => p !== part)), part.id).toBe(false);
@@ -215,10 +227,10 @@ describe('Campaign balance', () => {
     const spring = solution.filter(p => p.type === 'spring');
     expect(wins(level, spring)).toBe(false);
     const button = level.parts.find(p => p.type === 'switch')!;
-    expect(getValidLinkInfo(button, level.parts, level.links)?.targets).toEqual(new Set(['l15_laser']));
+    expect(getValidLinkInfo(button, level.parts, level.links)?.targets).toEqual(new Set(['the-grand-machine-laser']));
     const bucket = level.parts.find(p => p.type === 'bucket')!;
-    expect(getValidLinkInfo(bucket, level.parts, level.links)?.targets.has('l15_bell')).toBe(true);
-    expect(wins(level, spring, [{ id: 'shortcut', type: 'wire', fromId: button.id, toId: 'l15_bell' }])).toBe(false);
+    expect(getValidLinkInfo(bucket, level.parts, level.links)?.targets.has('the-grand-machine-bell')).toBe(true);
+    expect(wins(level, spring, [{ id: 'shortcut', type: 'wire', fromId: button.id, toId: 'the-grand-machine-bell' }])).toBe(false);
   });
 });
 
@@ -273,7 +285,7 @@ describe('Optional challenges', () => {
   });
 
   it('requires the marked bell to be struck even if a rope targets it directly', () => {
-    const direct = home.solutionLinks!.map(link => ({ ...link, toId: 'l20_bell' }));
+    const direct = home.solutionLinks!.map(link => ({ ...link, toId: 'the-long-way-home-bell' }));
     expect(wins(home, home.solutionParts, direct)).toBe(false);
   });
 });
@@ -319,7 +331,7 @@ describe('Workshop Machines', () => {
       const conveyor = sim.getStates().find(p => p.type === 'conveyor')!;
       expect(conveyor).toMatchObject({ flipped: true, powered: false });
       for (let i = 0; i < 300 && !sim.isWon(); i++) sim.step();
-      expect(sim.getRopes().get('l25_rope')?.tail).toBeDefined();
+      expect(sim.getRopes().get('full-circle-rope')?.tail).toBeDefined();
       expect(sim.getStates().find(p => p.type === 'windmill')?.powered).toBe(true);
       expect(conveyor).toMatchObject({ flipped: true, powered: true });
       expect(sim.isWon()).toBe(true);
@@ -388,7 +400,7 @@ describe('Final campaign acts', () => {
   }
 
   it('needs a reversal in the last gear train to deliver the cargo', () => {
-    const finale = CAMPAIGN_LEVELS.find(l => l.id === 40)!;
+    const finale = CAMPAIGN_LEVELS.find(l => l.slug === 'one-two-punch')!;
     const direct = { ...finale.solutionLinks![0], toId: 'out' };
     expect(wins(finale, finale.solutionParts, [direct])).toBe(false);
   });
@@ -396,7 +408,7 @@ describe('Final campaign acts', () => {
 
 describe('Power & Timing', () => {
   it('misses the balloon bell with a gust one length step too early or too late', () => {
-    const finale = CAMPAIGN_LEVELS.find(l => l.id === 45)!;
+    const finale = CAMPAIGN_LEVELS.find(l => l.slug === 'catch-the-draft')!;
     for (const width of [140, 180]) {
       const parts = finale.solutionParts!.map(p => p.type === 'fuse' ? { ...p, props: { width } } : p);
       expect(wins(finale, parts)).toBe(false);

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Bell, Play, Wrench } from 'lucide-react';
 import { LevelDefinition } from '../types/game';
+import { ALL_LEVELS, CAMPAIGN_LEVELS, levelNumber } from '../levels/campaignLevels';
 import { paintCampaignBackdrop } from '../renderer/campaignBackdrop';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import workshopMark from '../../assets/icon.svg';
@@ -9,7 +10,6 @@ import { PartThumbnail } from './PartThumbnail';
 import './CampaignMenu.css';
 
 interface CampaignMenuProps {
-  levels: LevelDefinition[];
   completedIds: Set<number>;
   returnToId?: number;
   onSelectLevel: (levelId: number) => void;
@@ -50,11 +50,10 @@ function MenuBackdrop() {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
-export function CampaignMenu({ levels, completedIds, returnToId, onSelectLevel, onOpenSandbox }: CampaignMenuProps) {
-  const campaign = levels.filter(l => typeof l.act === 'number');
+export function CampaignMenu({ completedIds, returnToId, onSelectLevel, onOpenSandbox }: CampaignMenuProps) {
   const solved = (group: LevelDefinition[]) => group.filter(l => completedIds.has(l.id)).length;
-  const nextLevel = levels.find(l => !completedIds.has(l.id));
-  const start = levels.find(l => l.id === returnToId) ?? nextLevel ?? levels[0];
+  const nextLevel = ALL_LEVELS.find(l => !completedIds.has(l.id));
+  const start = ALL_LEVELS.find(l => l.id === returnToId) ?? nextLevel ?? ALL_LEVELS[0];
   const initialPage = PAGES.findIndex(page => page.some(group => group.act === start.act));
   const [page, setPage] = useState(initialPage);
   const picker = useRef<HTMLDivElement>(null);
@@ -91,8 +90,8 @@ export function CampaignMenu({ levels, completedIds, returnToId, onSelectLevel, 
             </div>
             <nav className="level-ranges frosted-pill" aria-label="Puzzle ranges">
               {PAGES.map((groups, i) => {
-                const inRange = levels.filter(l => groups.some(group => group.act === l.act));
-                const first = levels.indexOf(inRange[0]) + 1;
+                const inRange = ALL_LEVELS.filter(l => groups.some(group => group.act === l.act));
+                const first = levelNumber(inRange[0].id);
                 return (
                   <button
                     key={first}
@@ -103,15 +102,15 @@ export function CampaignMenu({ levels, completedIds, returnToId, onSelectLevel, 
                   </button>
                 );
               })}
-              <span className="campaign-progress" title={`${solved(campaign)} of ${campaign.length} campaign puzzles solved`}>
-                <Bell aria-hidden="true" /> {solved(campaign)} / {campaign.length}
+              <span className="campaign-progress" title={`${solved(CAMPAIGN_LEVELS)} of ${CAMPAIGN_LEVELS.length} campaign puzzles solved`}>
+                <Bell aria-hidden="true" /> {solved(CAMPAIGN_LEVELS)} / {CAMPAIGN_LEVELS.length}
               </span>
             </nav>
             <div className="menu-tools">
               {nextLevel && (
                 <button className="next-puzzle frosted-pill" onClick={() => onSelectLevel(nextLevel.id)}>
                   <Play aria-hidden="true" fill="currentColor" />
-                  <span>{padded(levels.indexOf(nextLevel) + 1)} · {nextLevel.title}</span>
+                  <span>{padded(levelNumber(nextLevel.id))} · {nextLevel.title}</span>
                 </button>
               )}
               <button onClick={onOpenSandbox} className="frosted-pill sandbox-open" aria-label="Sandbox Mode">
@@ -144,7 +143,7 @@ export function CampaignMenu({ levels, completedIds, returnToId, onSelectLevel, 
               <div key={groups[0].act} className="level-groups">
                 {groups.map(({ act, heading }) => {
                   const extra = act === 'bonus';
-                  const actLevels = levels.filter(l => l.act === act);
+                  const actLevels = ALL_LEVELS.filter(l => l.act === act);
                   return (
                     <section key={act} className="level-group frosted-pill" data-act={act}>
                       <h2>
@@ -155,11 +154,11 @@ export function CampaignMenu({ levels, completedIds, returnToId, onSelectLevel, 
                         {actLevels.map(lvl => {
                           const done = completedIds.has(lvl.id);
                           const isCurrent = lvl === nextLevel;
-                          const num = padded(levels.indexOf(lvl) + 1);
+                          const num = padded(levelNumber(lvl.id));
                           const label = `${num} · ${lvl.title}`;
                           return (
                             <button
-                              key={lvl.id}
+                              key={lvl.slug}
                               onClick={() => onSelectLevel(lvl.id)}
                               aria-label={`${label}${done ? ', completed' : ''}`}
                               title={`${label} — ${lvl.goalDescription}`}

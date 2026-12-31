@@ -7,7 +7,7 @@ import { initRapier, PhysicsSimulation } from './simulation';
 
 beforeAll(initRapier);
 
-const level = CAMPAIGN_LEVELS.find(l => l.id === 10)!;
+const level = CAMPAIGN_LEVELS.find(l => l.slug === 'counterweight')!;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 describe('Counterweight', () => {
@@ -51,7 +51,7 @@ describe('Counterweight', () => {
   }
 
   it('rings the finale bell when the sliding pin is pulled by the loaded bucket', () => {
-    const finale = CAMPAIGN_LEVELS.find(l => l.id === 15)!;
+    const finale = CAMPAIGN_LEVELS.find(l => l.slug === 'the-grand-machine')!;
     const sim = new PhysicsSimulation([...finale.parts, ...finale.solutionParts!], [...finale.links, ...finale.solutionLinks!]);
     try {
       const bucket = sim.getStates().find(p => p.type === 'bucket')!;

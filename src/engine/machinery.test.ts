@@ -234,7 +234,7 @@ describe('Bucket suspension', () => {
   });
 
   it('only pulls a counterweight line as far as the shelf allows', () => {
-    const level = CAMPAIGN_LEVELS.find(l => l.id === 10)!;
+    const level = CAMPAIGN_LEVELS.find(l => l.slug === 'counterweight')!;
     const parts = level.parts.filter(p => ['trapdoor', 'bucket', 'pulley'].includes(p.type));
     simulate([...parts, part('plank', 500, 620), part('steel_ball', 500, 400)], level.solutionLinks!, sim => {
       advance(sim, 180);
@@ -313,7 +313,7 @@ describe('Hanging loads and scissors', () => {
   });
 
   it('severs a pulley line before the bucket loads and prevents the door from opening', () => {
-    const level = CAMPAIGN_LEVELS.find(l => l.id === 10)!;
+    const level = CAMPAIGN_LEVELS.find(l => l.slug === 'counterweight')!;
     const get = (type: PartType) => level.parts.find(p => p.type === type)!;
     const { points } = ropePath(get('bucket'), get('trapdoor'), get('pulley'));
     const spot = points[9];
