@@ -527,11 +527,11 @@ export function drawPart(
     }
   }
 
-  // Inset a miniature of the required ball into the brass face or basket front.
-  const target = state.props?.acceptBall;
+  // Show the required load on the brass face or basket front.
+  const target = state.props?.requiresPull ? 'bucket' : state.props?.acceptBall;
   if (details && target && target !== 'any' && (state.type === 'bell' || state.type === 'basket')) {
-    const ball = getSprite(target);
-    if (ball) {
+    const badge = getSprite(target);
+    if (badge) {
       const [x, y] = state.type === 'bell' ? [-3, -3] : [0, 7];
       ctx.beginPath();
       ctx.arc(x, y, 11, 0, Math.PI * 2);
@@ -540,7 +540,7 @@ export function drawPart(
       ctx.lineWidth = 2;
       ctx.strokeStyle = '#f2d394';
       ctx.stroke();
-      ctx.drawImage(ball, x - 9, y - 9, 18, 18);
+      ctx.drawImage(badge, x - 9, y - 9, 18, 18);
     }
   }
 

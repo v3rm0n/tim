@@ -13,12 +13,12 @@ import {
   RuntimePartState,
   SimSoundEvent,
 } from '../types/game';
-import { getPartDimensions, isStrikeOnlyBell } from './partCatalog';
+import { acceptsWire, getPartDimensions, isStrikeOnlyBell } from './partCatalog';
 import { projectedHalfHeight, trapdoorPose, worldToLocal } from './geometry';
 import { advanceFire } from './fire';
 import { airflow, resolveDrives } from './drives';
 import { bladeTip, handlePosition } from './scissors';
-import { routeIds } from './linkTargets';
+import { compatibleLinks, routeIds } from './linkTargets';
 import { Mischief, struck } from './mischief';
 import { Tethers } from './tethers';
 import { computeLasers } from './laser';
@@ -74,7 +74,7 @@ export class PhysicsSimulation {
     this.world = new RAPIER.World({ x: 0, y: 11.5 });
     this.mischief = new Mischief(this.world, ev => this.emitSound(ev));
     this.rocketry = new Rocketry(this.world, ev => this.emitSound(ev));
-    this.links = links.map((l) => ({ ...l }));
+    this.links = compatibleLinks(parts, links).map(l => ({ ...l }));
 
     this.createBoardBoundaries();
 
@@ -89,8 +89,8 @@ export class PhysicsSimulation {
         locked: part.locked,
         props: part.props ? { ...part.props } : undefined,
         popped: false,
-        tethered: part.type === 'balloon' && links.some(l => l.type === 'rope' && (l.fromId === part.id || l.toId === part.id)),
-        powered: this.computeInitialPowered(part, links),
+        tethered: part.type === 'balloon' && this.links.some(l => l.type === 'rope' && (l.fromId === part.id || l.toId === part.id)),
+        powered: this.computeInitialPowered(part, this.links),
         triggered: false,
         animProgress: 0,
         spinAngle: 0,
@@ -319,7 +319,7 @@ export class PhysicsSimulation {
         );
         this.world.createCollider(
           RAPIER.ColliderDesc.ball(r)
-            .setDensity(2.2) // Enough displacement to lift rubber, while steel holds it down.
+            .setDensity(2.2)
             .setRestitution(0.5)
             .setFriction(0.15),
           body
@@ -445,7 +445,7 @@ export class PhysicsSimulation {
       case 'gerbil':
       case 'motor': {
         // A guide carries a load around its rim. Older hanging anchors
-        // sit behind the play plane so a released ball can pass in front.
+        // sit behind the play plane so a released load can pass in front.
         if (state.type === 'pulley' && !this.links.some(l => routeIds(l).includes(state.id))) break;
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y)
@@ -869,7 +869,7 @@ export class PhysicsSimulation {
         this.emitSound({ type: 'switch_click' });
       }
 
-      if (state.type === 'bell' && wireSignal && !state.goalTriggered && !isStrikeOnlyBell(state)) {
+      if (state.type === 'bell' && wireSignal && !state.goalTriggered && acceptsWire(state)) {
         this.markGoal(state);
       }
 
@@ -1172,7 +1172,7 @@ export class PhysicsSimulation {
 
     // 6. Brass Bell Goal (contact strike)
     for (const bell of this.states.values()) {
-      if (bell.type !== 'bell' || bell.goalTriggered) continue;
+      if (bell.type !== 'bell' || bell.goalTriggered || bell.props?.requiresPull) continue;
       const accept = bell.props?.acceptBall ?? 'any';
       const target = this.punchTargets.get(bell.id)!;
       if (accept === 'any' && this.mischief.punched.has(target.handle)) {

@@ -59,6 +59,8 @@ export interface PartProps {
   isGoal?: boolean;
   /** For a basket or contact with a bell: restrict to a specific material */
   acceptBall?: 'any' | 'rubber_ball' | 'steel_ball' | 'balloon';
+  /** This bell can only ring when its pin is pulled. */
+  requiresPull?: boolean;
   /** Both marked baskets must hold their matching balls together. */
   paired?: boolean;
   /** Strength tuning */

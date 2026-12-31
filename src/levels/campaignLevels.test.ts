@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { clampToBoard, findOverlapPoint, maxPartLength, minPartLength, snapAngle, snapToGrid } from '../engine/geometry';
-import { getValidLinkInfo } from '../engine/linkTargets';
+import { compatibleLinks, getValidLinkInfo, routeIds, tieRope } from '../engine/linkTargets';
 import { PART_CATALOG } from '../engine/partCatalog';
 import { initRapier, PhysicsSimulation } from '../engine/simulation';
 import { LevelDefinition, PartInstance, PLACEMENT_STEP } from '../types/game';
@@ -79,6 +79,8 @@ describe('All puzzles', () => {
         }
         expect(canPlace(level, solution)).toBe(true);
         const parts = level.parts.concat(solution);
+        const links = level.links.concat(level.solutionLinks ?? []);
+        expect(compatibleLinks(parts, links)).toEqual(links);
         for (const link of level.solutionLinks ?? []) {
           const info = getValidLinkInfo(parts.find(p => p.id === link.fromId)!, parts, level.links, link.fromSide, link.type === 'wire');
           expect(info?.type, link.id).toBe(link.type);
@@ -95,6 +97,19 @@ describe('All puzzles', () => {
         it(`needs the ${link.type} from ${link.fromId} in this build`, () => {
           expect(wins(level, solution, level.solutionLinks!.filter(l => l !== link))).toBe(false);
         });
+        if (link.type === 'rope' && routeIds(link).length) {
+          it('leaves the rope direct until the player chooses the route', () => {
+            const parts = level.parts.concat(solution);
+            const others = level.solutionLinks!.filter(l => l !== link);
+            const draft = { ...link, viaId: undefined, viaIds: [] };
+            const direct = tieRope(parts, others, level.links, draft);
+            expect(routeIds(direct.at(-1)!)).toEqual([]);
+            expect(wins(level, solution, direct)).toBe(false);
+            const routed = tieRope(parts, direct, level.links, { ...draft, viaIds: routeIds(link) });
+            expect(routeIds(routed.at(-1)!)).toEqual(routeIds(link));
+            expect(wins(level, solution, routed)).toBe(true);
+          });
+        }
       }
     });
   }
@@ -151,10 +166,10 @@ describe('Campaign balance', () => {
     }
   });
 
-  it('needs a real cut in Return Flight even if the swinging ball can hit the bell', () => {
+  it('needs a real cut in Return Flight even if steel can knock terracotta directly into the bell', () => {
     const level = byId(29);
-    const spring = level.solutionParts!.find(p => p.type === 'spring')!;
-    const direct = [{ ...spring, x: 720, y: 380, angle: 0 }];
+    const steel = level.solutionParts!.find(p => p.type === 'steel_ball')!;
+    const direct = [{ ...steel, x: 820, y: 160 }];
     expect(canPlace(level, direct)).toBe(true);
     expect(wins({ ...level, objectives: undefined }, direct)).toBe(true);
     expect(wins(level, direct)).toBe(false);
@@ -167,7 +182,7 @@ describe('Campaign balance', () => {
     expect(wins(level, [mirror])).toBe(false);
   });
 
-  it('reserves the pre-connected inputs in the finale for the sensor and bucket', () => {
+  it('leaves the finale bell for the player to rig and prevents a switch-to-bell shortcut', () => {
     const level = byId(15);
     const solution = level.solutionParts!;
     for (const part of solution) {
@@ -177,6 +192,9 @@ describe('Campaign balance', () => {
     expect(wins(level, spring)).toBe(false);
     const button = level.parts.find(p => p.type === 'switch')!;
     expect(getValidLinkInfo(button, level.parts, level.links)?.targets).toEqual(new Set(['l15_laser']));
+    const bucket = level.parts.find(p => p.type === 'bucket')!;
+    expect(getValidLinkInfo(bucket, level.parts, level.links)?.targets.has('l15_bell')).toBe(true);
+    expect(wins(level, spring, [{ id: 'shortcut', type: 'wire', fromId: button.id, toId: 'l15_bell' }])).toBe(false);
   });
 });
 
@@ -265,7 +283,9 @@ describe('Workshop Machines', () => {
 
   it('keeps the starter rope attached in the editor while allowing new sandbox links', () => {
     const pulley = timing.parts.find(p => p.type === 'pulley')!;
-    expect(getValidLinkInfo(pulley, timing.parts, timing.links)?.targets.size).toBe(0);
+    const targets = getValidLinkInfo(pulley, timing.parts, timing.links)?.targets;
+    expect(targets?.has('l24_load')).toBe(false);
+    expect(targets?.has('l24_beam')).toBe(true);
     expect(getValidLinkInfo(pulley, timing.parts)?.targets.has('l24_load')).toBe(true);
   });
 

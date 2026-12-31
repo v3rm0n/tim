@@ -133,7 +133,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     title: 'THE LONG WAY HOME',
     subtitle: 'Counterweight & Rebound',
     goalDescription: 'Load the bucket with steel, then launch the released terracotta ball into the marked bell.',
-    hint: 'Connect the bucket to the gate. Tilt a ramp toward the bucket and a spring toward the bell.',
+    hint: 'Route the bucket rope over the pulley to the gate. Tilt a ramp toward the bucket and a spring toward the bell.',
     icon: 'spring',
     parts: [
       { id: 'l20_rubber', type: 'rubber_ball', x: 500, y: 240, angle: 0, flipped: false, locked: true },

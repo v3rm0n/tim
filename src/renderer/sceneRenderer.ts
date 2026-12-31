@@ -21,7 +21,7 @@ import { getLinkPortPos, hitTestPart, selectionFrame } from '../engine/geometry'
 import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCatalog';
 import { getPegboardBackdrop } from './boardBackdrop';
 import { Celebration, drawCelebration } from './celebration';
-import { occupies, routeIds, Side } from '../engine/linkTargets';
+import { hasRopeKnot, occupies, routeIds, Side } from '../engine/linkTargets';
 import { CordView } from '../engine/tethers';
 import { drawRope } from './rope';
 import { drawBucketFront, drawPart } from './partRenderer';
@@ -236,6 +236,7 @@ function drawLinks(
       const surface = drawBelt(ctx, shaft(a), shaft(b), a.spinAngle ?? 0);
       if (surface) belts.push(surface);
     } else if (link.type === 'rope') {
+      if (!hasRopeKnot(a) || !hasRopeKnot(b)) continue;
       const guides = routeIds(link).map(id => partMap.get(id)).filter((p): p is RuntimePartState => p?.type === 'pulley');
       const cord = ropes?.get(link.id);
       if (cord || (!a.popped && !b.popped)) fittings.push(drawRope(ctx, a, b, guides, link, cord, blades));

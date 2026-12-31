@@ -41,7 +41,7 @@ The **Jack-in-the-Box** winds one turn per launch. The lid supports a load while
 9. **Electric Motor** — constant-torque rotary driver, reversible, toggleable via wire (muted teal body + brass hub)
 10. **Belt Connector** — connect an electric motor, gerbil wheel or windmill to a gear or conveyor, or a gear to a conveyor
 11. **Conveyor Belt** — adjustable transport track with fixed-size rollers. Sandbox players can extend both ends using the Length slider or step buttons.
-12. **Rope, Eye Hook, Pulley & Counterweight Bucket** — eye hooks anchor ropes. Pulleys redirect pulls between loads, balloons and either end of a seesaw. A loaded bucket can open a gate or ring a bell. A loose bucket falls and can tip or land on a shelf.
+12. **Rope, Eye Hook, Pulley & Counterweight Bucket** — eye hooks anchor ropes. Pulleys redirect pulls between bucket handles, balloon knots and either end of a seesaw. Steel and rubber balls ride loose in buckets or roll off beams. A direct line tethers a bucket. Routing it over a pulley lets a loaded bucket open a gate, ring a bell or switch on a bulb. A loose bucket falls and can tip or land on a shelf.
 
 The **Gerbil Wheel** wakes on a firm hit from a ball, bucket, domino or boxing glove and drives a belt until Reset. A **windmill** turns in a steady breeze or a short puff. **Gears** mesh in pairs or trains to reverse a drive. **Scissors** close when a ball, balloon or glove pushes a handle. The blades sever tethers and bucket ropes. The green dot previews the cut position.
 

@@ -128,7 +128,7 @@ export function drawRope(
         hinge.x - 3, hinge.y - 6, hinge.x + 3, hinge.y + 6), steel));
       screw(ctx, hinge.x, hinge.y, 4.6, true);
     }
-    if (!cord?.looseEnd && !target.type.endsWith('_ball')) eyelet(ctx, end, tail ? tail[1] : points[points.length - 2], hinge ? 6.6 : 4.8);
+    if (!cord?.looseEnd) eyelet(ctx, end, tail ? tail[1] : points[points.length - 2], hinge ? 6.6 : 4.8);
     for (const blade of blades) {
       const hit = bladeContact(blade, points);
       if (!hit) continue;
@@ -140,7 +140,7 @@ export function drawRope(
       ctx.fillStyle = '#bef4d6aa';
       ctx.fill();
     }
-    if (!(cord?.reversed ? target : source).type.endsWith('_ball')) eyelet(ctx, points[0], points[1], 4.9);
+    eyelet(ctx, points[0], points[1], 4.9);
     ctx.restore();
   };
 }

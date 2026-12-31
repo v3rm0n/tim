@@ -4,6 +4,7 @@ import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
 import { CAMPAIGN_LEVELS } from '../levels/campaignLevels';
 import { GEAR_TEETH } from './drives';
 import { clampToBoard, partFits, findOverlapPoint, getLinkPortPos, maxPartLength } from './geometry';
+import { compatibleLinks } from './linkTargets';
 import { ropePath } from './rope';
 import { initRapier, PhysicsSimulation } from './simulation';
 
@@ -93,6 +94,7 @@ describe('Sandbox machines', () => {
   for (const { name, parts, links } of SANDBOX_EXAMPLES) {
     it(`${name} is buildable and completes without mutating its saved layout`, () => {
       for (const p of parts) expect(findOverlapPoint(p, parts), p.id).toBeNull();
+      expect(compatibleLinks(parts, links)).toEqual(links);
       const original = JSON.stringify({ parts, links });
       simulate(parts, links, sim => {
         advance(sim, 360);
@@ -109,6 +111,7 @@ describe('Sandbox machines', () => {
       advance(sim, 60);
       expect(state('sensor').triggered).toBe(true);
       expect(state('balloon').popped).toBe(true);
+      expect(state('release').triggered).toBe(true);
       expect(state('belt').powered).toBe(false);
       advance(sim, 135);
       expect(state('switch').triggered).toBe(true);
@@ -244,17 +247,18 @@ describe('Bucket suspension', () => {
 
 describe('Hanging loads and scissors', () => {
   const anchor = part('pulley', 500, 140);
-  const ball = part('steel_ball', 500, 380);
-  const cord: PartLink = { id: 'tether', type: 'rope', fromId: anchor.id, toId: ball.id };
+  const bucket = part('bucket', 500, 425);
+  const cord: PartLink = { id: 'tether', type: 'rope', fromId: anchor.id, toId: bucket.id };
 
   it('maintains a pendulum radius and transfers momentum through a cut', () => {
-    const start = { ...ball, x: 360 };
+    const start = { ...bucket, x: 360 };
     const r = Math.hypot(140, 220);
     simulate([anchor, start], [cord], sim => {
       const load = sim.getStates()[1];
       for (let i = 0; i < 180; i++) {
         sim.step();
-        expect(Math.hypot(load.x - 500, load.y - 160)).toBeLessThan(r + 0.1);
+        const handle = getLinkPortPos(load, 'rope');
+        expect(Math.hypot(handle.x - 500, handle.y - 160)).toBeLessThan(r + 0.1);
       }
     });
     simulate([anchor, start, part('scissors', 440, 260), part('rubber_ball', 410, 180)], [cord], sim => {
@@ -275,16 +279,16 @@ describe('Hanging loads and scissors', () => {
       expect(sim.getRopes().get('line')?.tail).toBeUndefined();
       advance(sim, 110);
       const rope = sim.getRopes().get('line')!;
-      const load = sim.getStates().find(p => p.id === 'ball')!;
+      const load = sim.getStates().find(p => p.id === 'pail')!;
       expect(rope.points[0]).toEqual({ x: 700, y: 180 });
-      expect(rope.tail?.[0]).toEqual({ x: load.x, y: load.y });
+      expect(rope.tail?.[0]).toEqual(getLinkPortPos(load, 'rope'));
       expect(sim.drainSounds().filter(s => s.type === 'snip')).toHaveLength(1);
       expect(rope.tail!.every(p => Number.isFinite(p.x + p.y))).toBe(true);
     });
   });
 
   it('stays open indefinitely without a push, even with a rope between the blades', () => {
-    simulate([anchor, ball, part('scissors', 480, 260)], [cord], sim => {
+    simulate([anchor, bucket, part('scissors', 480, 260)], [cord], sim => {
       advance(sim, 600);
       expect(sim.getStates()[2].animProgress).toBe(0);
       expect(sim.getRopes().get(cord.id)?.tail).toBeUndefined();
@@ -294,7 +298,7 @@ describe('Hanging loads and scissors', () => {
 
   it('responds to a balloon on rotated handles but leaves a neighboring rope intact', () => {
     const blades = { ...part('scissors', 360, 260), angle: Math.PI };
-    simulate([anchor, ball, blades, part('balloon', 390, 400)], [cord], sim => {
+    simulate([anchor, bucket, blades, part('balloon', 390, 400)], [cord], sim => {
       advance(sim, 180);
       expect(sim.getStates()[2].triggered).toBe(true);
       expect(sim.getRopes().get(cord.id)?.tail).toBeUndefined();

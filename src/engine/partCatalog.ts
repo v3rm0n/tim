@@ -68,7 +68,6 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     rotatable: false,
     flippable: false,
     snapDegrees: 15,
-    ropeNode: true,
     description: 'Light, bouncy terracotta rubber ball. Easily pushed by fans.',
   },
   steel_ball: {
@@ -82,7 +81,6 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     rotatable: false,
     flippable: false,
     snapDegrees: 15,
-    ropeNode: true,
     description: 'Heavy brushed-steel bowling ball. Magnetic and smashes dominoes.',
   },
   domino: {
@@ -110,7 +108,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     snapDegrees: 15,
     wireSource: true,
     ropeNode: true,
-    description: 'Tie a rope to lift a load. Flames, pins, scissor tips and spinning gears pop it. Wire the pop to a device.',
+    description: 'Tie a rope to lift a seesaw end. Flames, pins, scissor tips and spinning gears pop it. Wire the pop to a device.',
   },
   pin: {
     type: 'pin',
@@ -265,7 +263,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     type: 'eye_hook', name: 'Eye Hook', category: 'structure',
     width: 36, height: 36, shape: 'circle', radius: 18,
     rotatable: false, flippable: false, snapDegrees: 15, ropeNode: true,
-    description: 'A fixed brass anchor. Choose Rope, tap any pulleys along the way, then tap a load or the end of a seesaw.',
+    description: 'A fixed brass anchor. Choose Rope, tap any pulleys along the way, then tap a bucket, balloon or seesaw end.',
   },
   pulley: {
     type: 'pulley',
@@ -279,7 +277,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     flippable: false,
     snapDegrees: 15,
     ropeNode: true,
-    description: 'Hang a load here, or tap pulleys in order while tying a rope to redirect the pull.',
+    description: 'Hang a bucket here, or tap pulleys in order while tying a rope to redirect the pull.',
   },
   bucket: {
     type: 'bucket',
@@ -292,7 +290,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     flippable: false,
     snapDegrees: 15,
     ropeNode: true,
-    description: 'Falls unless supported. Hang it from a pulley or rope it to a gate, bulb or bell, then catch a ball to pull the line.',
+    description: 'Falls unless supported. Route a rope over a pulley to a gate, bulb or bell, then catch a ball to pull the line.',
   },
   fan: {
     type: 'fan',
@@ -454,6 +452,10 @@ export function isSupply(type: PartType) {
 export function isStrikeOnlyBell(part: PartInstance): boolean {
   const target = part.props?.acceptBall;
   return part.type === 'bell' && target !== undefined && target !== 'any';
+}
+
+export function acceptsWire(part: PartInstance): boolean {
+  return !!PART_CATALOG[part.type].wireTarget && !isStrikeOnlyBell(part) && !part.props?.requiresPull;
 }
 
 export function getPartDimensions(type: PartType, props?: { width?: number }): {

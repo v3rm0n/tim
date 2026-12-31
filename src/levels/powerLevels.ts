@@ -23,16 +23,21 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 42, act: 8, title: 'BURN AFTER READING', subtitle: 'A spark on a string', icon: 'candle',
-    goalDescription: 'Burn through the hanging rope and guide terracotta into the basket.',
+    goalDescription: 'Burn through the rope holding the seesaw and guide terracotta into the basket.',
     hint: 'Lay the fuse across the rope. Its red tip gets a teal ring near the candle flame. Tilt a plank under the ball.',
+    objectives: [
+      { kind: 'released', label: 'Beam free', targets: ['beam'] },
+      { kind: 'filled', label: 'Basket', targets: ['catch'] },
+    ],
     parts: [
       part('wax', 'candle', 360, 300),
       part('stand', 'plank', 360, 339, { width: 80 }),
       part('hook', 'eye_hook', 500, 140),
-      part('red', 'rubber_ball', 500, 360),
+      part('beam', 'seesaw', 412, 380),
+      part('red', 'rubber_ball', 460, 334),
       part('catch', 'basket', 800, 600, { acceptBall: 'rubber_ball' }),
     ],
-    links: [{ id: 'line', type: 'rope', fromId: 'hook', toId: 'red' }],
+    links: [{ id: 'line', type: 'rope', fromId: 'hook', toId: 'beam', toSide: 1 }],
     inventory: [{ type: 'fuse', count: 1, props: { width: 160 } }, { type: 'plank', count: 1, props: { width: 240 } }],
     solutionParts: [
       loose('timer', 'fuse', 460, 260, { width: 160 }),
@@ -41,20 +46,25 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 43, act: 8, title: 'CROSS FIRE', subtitle: 'A moving target', icon: 'fuse',
-    goalDescription: 'Meet the swinging rope with a moving spark. Catch the released ball on the right.',
-    hint: 'Flip the fuse so the red end sits on the right, by the flame. Try to meet the rope just as it swings through the middle. Use a vertical plank to stop an overshoot.',
+    goalDescription: 'Cut the swinging bucket free with a moving spark and land it on the switch.',
+    hint: 'Flip the fuse so the red end sits on the right, by the flame. Meet the rope as it swings through the middle. Angle the plank to guide the falling bucket onto the switch.',
+    objectives: [
+      { kind: 'released', label: 'Bucket free', targets: ['pail'] },
+      { kind: 'triggered', label: 'Switch', targets: ['button'] },
+    ],
     parts: [
       part('wax', 'candle', 840, 260),
       part('stand', 'plank', 840, 299, { width: 80 }),
       part('hook', 'eye_hook', 720, 140),
-      part('red', 'rubber_ball', 480, 300),
-      part('catch', 'basket', 960, 580, { acceptBall: 'rubber_ball' }),
+      part('pail', 'bucket', 480, 300),
+      part('button', 'switch', 920, 657),
+      part('base', 'plank', 920, 686, { width: 120 }),
     ],
-    links: [{ id: 'line', type: 'rope', fromId: 'hook', toId: 'red' }],
+    links: [{ id: 'line', type: 'rope', fromId: 'hook', toId: 'pail' }],
     inventory: [{ type: 'fuse', count: 1 }, { type: 'plank', count: 1, props: { width: 220 } }],
     solutionParts: [
       { ...loose('timer', 'fuse', 760, 220), flipped: true },
-      loose('stop', 'plank', 1020, 440, { width: 220 }, 90),
+      loose('ramp', 'plank', 780, 560, { width: 220 }, 30),
     ],
   },
   {

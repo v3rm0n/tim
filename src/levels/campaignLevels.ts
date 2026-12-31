@@ -233,7 +233,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'COUNTERWEIGHT',
     subtitle: 'Pulleys & Buckets',
     goalDescription: 'Connect the bucket to the trapdoor. Use steel to release the terracotta ball.',
-    hint: 'Tap the bucket, then the trapdoor to thread the rope. Extend the ramp down to the left.',
+    hint: 'Tap the bucket, the pulley, then the trapdoor. Extend the ramp down to the left.',
     icon: 'bucket',
     parts: [
       { id: 'l10_trap', type: 'trapdoor', x: 300, y: 280, angle: 0, flipped: false, locked: true },
@@ -383,7 +383,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'THE GRAND MACHINE',
     subtitle: 'Act III Finale',
     goalDescription: 'Trigger the laser, release the counterweight and pull the bell rope.',
-    hint: 'Launch rubber onto the high switch and wire it to the laser. Turn the beam up and build a ramp to the bucket.',
+    hint: 'Launch rubber onto the high switch and wire it to the laser. Turn the beam up, build a ramp to the bucket and rope it over the pulley to the bell.',
     icon: 'bell',
     parts: [
       { id: 'l15_rubber', type: 'rubber_ball', x: 180, y: 220, angle: 0, flipped: false, locked: true },
@@ -394,13 +394,12 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { id: 'l15_steel', type: 'steel_ball', x: 800, y: 210, angle: 0, flipped: false, locked: true },
       { id: 'l15_pulley', type: 'pulley', x: 984, y: 140, angle: 0, flipped: false, locked: true },
       { id: 'l15_bucket', type: 'bucket', x: 960, y: 540, angle: 0, flipped: false, locked: true },
-      { id: 'l15_bell', type: 'bell', x: 1100, y: 400, angle: 0, flipped: false, locked: true },
+      { id: 'l15_bell', type: 'bell', x: 1100, y: 400, angle: 0, flipped: false, locked: true, props: { requiresPull: true } },
       { id: 'l15_guard', type: 'plank', x: 1020, y: 400, angle: deg(90), flipped: false, locked: true, props: { width: 240 } },
       { id: 'l15_divider', type: 'plank', x: 710, y: 410, angle: deg(90), flipped: false, locked: true, props: { width: 500 } },
     ],
     links: [
       { id: 'l15_w2', type: 'wire', fromId: 'l15_sensor', toId: 'l15_trap' },
-      { id: 'l15_r1', type: 'rope', fromId: 'l15_bucket', toId: 'l15_bell', viaId: 'l15_pulley' },
     ],
     inventory: [
       { type: 'spring', count: 1 },
@@ -414,6 +413,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     solutionLinks: [
       { id: 's15_w1', type: 'wire', fromId: 'l15_switch', toId: 'l15_laser' },
+      { id: 'l15_r1', type: 'rope', fromId: 'l15_bucket', toId: 'l15_bell', viaId: 'l15_pulley' },
     ],
   },
 

@@ -6,7 +6,7 @@
 
 Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Campaign and challenge progress are saved separately in this browser on this origin. Use JSON export and import for sandbox builds.
 
-In Acts 3–5 you’ll route beams between staggered walls, time a cut on a swinging rope and fill two marked baskets together. Preinstalled connections stay attached in campaign puzzles. Click a link’s endpoints again to remove a connection you made. Earlier completions are preserved.
+In Acts 3–5 you’ll route beams between staggered walls, rig the bell in **The Grand Machine**, time a cut on a swinging rope and fill two marked baskets together. Preinstalled connections stay attached in campaign puzzles. Click a link’s endpoints again to remove a connection you made. Earlier completions are preserved.
 
 Act 6, **Ropes & Gravity**, starts at puzzle 26. It introduces balloon lift, pendulums on eye hooks, multi-pulley hoists and two independent tie points on each seesaw.
 
@@ -36,12 +36,12 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 
 - Fishbowls, candles, flashlights and unlit rockets fall when you press Play. Give them a plank to rest on or let them ride a conveyor. Lock Piece protects your layout while building. A locked piece still moves during Play.
 - Try **Cat nap** to see how a cat starts a chase. Look under Movers for the **Mouse**, **Cat** and **Fishbowl**. A mouse keeps running after the cat loses interest. Each **Mouse Hole** under Goals holds one mouse and can send a wire signal.
-- Try **Night light** to turn a bucket pull into a launch. Under Power, tie the bucket to a **Pull-cord Bulb**. Aim the beam at a **Solar Panel** and connect its gold power lead to the motor. The motor stops when the light is blocked.
+- Try **Night light** to turn a bucket pull into a launch. Route the bucket rope over a pulley to a **Pull-cord Bulb**. Aim the beam at a **Solar Panel** and connect its gold power lead to the motor. The motor stops when the light is blocked.
 - Find the **Jack-in-the-Box** under Structure. Belt a drive to its hub. Each full turn launches whatever is on the lid in the direction of the arrow. Flip the motor or reverse the gears to send it the other way.
 - Try **Sky show** to launch a rocket through bricks. Under Power, the **Flashlight** switches on when something hits its gold button. Add a wire to control it instead. In Build mode, the dashed line previews its aim.
 - Under Forces, slide a **Magnifying Glass** along a flashlight or laser beam. A mirror can turn the beam before it reaches the glass. A teal ring marks a wick, red fuse tip or rocket tail within reach of the focus. Select an unwired candle and choose **Start unlit** to try lighting it.
 - Ignite a **Rocket** from Movers with a flame, spark or focused light at the red tail. It flies in the direction its nose points at ignition. Its exhaust can light another wick or burn through a rope. A **Brick Wall** from Structure breaks on impact and drops anything resting on it. A plank in the flight path stops the rocket. Reset restores the whole machine.
-- Try **Chain reaction** to play the machine inspired by the [original workshop concept](docs/concept-art/pass1-a-hero-board.jpg). Follow the beam to the fan and watch the dominoes start the conveyor. The rubber ball loads a bucket that pulls the gate open.
+- Try **Chain reaction** to play the machine inspired by the [original workshop concept](docs/concept-art/pass1-a-hero-board.jpg). Follow the beam to the fan. When the balloon pops, a gate drops the rubber ball onto the conveyor. The dominoes start the belt and the ball loads a bucket that pulls the final gate open.
 - In **Slow burn**, the gold lead supplies the laser and the teal wire tells it when to fire. Under Power, belt a spinning shaft to a **Generator**, select **Power** and tap a laser, motor, fan or magnet. A gold bolt lights when electricity reaches the socket.
 - Look under Forces for **Candle** and **Fuse**. A candle starts lit unless a wire controls ignition. Wind blows it out. Bring the red end of a fuse near the flame until a teal ring appears. Each length step adds a quarter second. Flip changes the direction of the burn.
 - Flames and sparks can cut ropes or pop balloons. The brass end of a finished fuse can light the next red tip or send a signal through a wire.
@@ -55,12 +55,13 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - Aim a desk fan at a windmill. Select the windmill, choose **Belt** and tap a gear or conveyor. Flip reverses the output.
 - Try **Wake up** to see a Gerbil Wheel in action. Belt the wheel to a conveyor or gear. A firm hit from a ball, domino, bucket or boxing glove starts the wheel until Reset. Flip changes the direction. The Electric Motor still works continuously or from a wire.
 - Place gear centers four grid steps apart. Touching gears mesh automatically. Connect a motor or windmill to the first gear and belt the last one to a conveyor. Each mesh reverses the direction. Opposing drives stall the train.
-- Choose **Air lift** to see a balloon lift a rubber ball. Try replacing the ball with steel. Pins, scissor tips and spinning gears pop balloons and release the load. Choose **Wire** on a balloon to use its pop as a signal.
+- Choose **Air lift** to see a balloon tip a seesaw and roll a rubber ball toward a bell. Try tying the balloon to the other end. Pins, scissor tips and spinning gears pop balloons and release the rope. Choose **Wire** on a balloon to use its pop as a signal.
 - Find **Eye Hook** under Structure. Choose **Rope** on an anchor, balloon or bucket, then tap a teal ring. Tap gold pulleys in order before the final ring to change the direction of pull. Tap a chosen pulley again to undo the route from there. Tap empty space to cancel.
 - Select **Left rope** or **Right rope** on a seesaw. On a fixed campaign seesaw, tap the corresponding end. Each end can hold a separate line.
-- Select a pulley, choose **Rope** and tap a steel ball, rubber ball or bucket. Move the load to one side to make a pendulum. A loose bucket falls, even if locked for editing.
-- To make a counterweight, connect the bucket to a gate, a pull-cord bulb or an unmarked bell. This extends the suspension over its pulley. If you haven’t picked one, the game routes the rope over the nearest available pulley. Leave space below the bucket so the weight of a falling ball can pull the line.
-- Place scissors across a rope until a green dot marks the cut. Push either red handle with a ball, a rising balloon or a boxing glove. The blades close once and cut any rope between them at that moment. Reset reopens them and restores the rope. Importing an older build drops any wires to scissors.
+- Select a pulley, choose **Rope** and tap a bucket. Move the bucket to one side to make a pendulum. Steel and rubber balls have no rope attachment points. To lift a ball, drop it into a bucket or put it on a seesaw.
+- To make a counterweight, start at the bucket, tap the pulleys in order, then tap a gate, pull-cord bulb or unmarked bell. A direct rope only tethers the bucket. To reroute it, start again at the bucket and pick the pulleys before tapping the same target. If you already hung the bucket from a pulley, connecting it to the target extends that rope. Leave room below the bucket for the pull.
+- Place scissors across a rope until a green dot marks the cut. Push either red handle with a ball, a rising balloon or a boxing glove. The blades close once and cut any rope between them at that moment. Reset reopens them and restores the rope.
+- Importing an older build keeps the parts and removes ropes tied to balls and wires to scissors.
 
 ## Develop
 

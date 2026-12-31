@@ -47,18 +47,19 @@ export function ropePath(
   const wheels = Array.isArray(guides) ? guides : [guides];
   const start = getLinkPortPos(source, 'rope', link?.fromSide);
   const port = getLinkPortPos(target, 'rope', link?.toSide);
-  const hinge = target.type === 'trapdoor' ? port : undefined;
-  const actuator = isPullTarget(target.type);
-  const pull = actuator ? source.animProgress ?? 0 : 1;
+  // A direct line is a tether. A pulley redirects the falling bucket's pull.
+  const counterweight = source.type === 'bucket' && wheels.length > 0 && isPullTarget(target.type);
+  const hinge = counterweight && target.type === 'trapdoor' ? port : undefined;
+  const pull = counterweight ? source.animProgress ?? 0 : 1;
   const turns = fixedTurns ?? wheels.map((wheel, i) => {
     const prev = wheels[i - 1] ?? start, next = wheels[i + 1] ?? port;
-    if (actuator && wheels.length === 1) return source.winding ?? (start.x <= port.x ? 1 : -1);
+    if (counterweight && wheels.length === 1) return source.winding ?? (start.x <= port.x ? 1 : -1);
     const cross = (wheel.x - prev.x) * (next.y - wheel.y) - (wheel.y - prev.y) * (next.x - wheel.x);
     return cross < 0 ? -1 : 1;
   });
   const end = hinge
-    ? crankEye(target, wheels.at(-1) ?? start, -(turns.at(-1) ?? 0))
-    : actuator ? { x: port.x, y: port.y - 16 * pull * pull * (3 - 2 * pull) } : port;
+    ? crankEye(target, wheels.at(-1)!, -turns.at(-1)!)
+    : counterweight ? { x: port.x, y: port.y - 16 * pull * pull * (3 - 2 * pull) } : port;
 
   // Signed radii give the common outside tangent for like turns and
   // the inside tangent for a change of direction, including S bends.
@@ -91,7 +92,7 @@ export function ropePath(
   const length = pathLength(points);
   if (source.ropeLength) points = takeUpSlack(points, start, support, pull, source.ropeLength - length);
   return { points, length: source.ropeLength ? pathLength(points) : length,
-    hinge, wheelPhase: phases[0] ?? 0, phases, turns, support, exit, firstLeg, lastLeg };
+    counterweight, hinge, wheelPhase: phases[0] ?? 0, phases, turns, support, exit, firstLeg, lastLeg };
 }
 
 function takeUpSlack(points: Point[], start: Point, support: Point, pull: number, slack: number) {

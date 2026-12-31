@@ -81,7 +81,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 59, act: 11, title: 'AIR MAIL', subtitle: 'A delivery by catapult', icon: 'rocket',
     goalDescription: 'Throw steel into the pail, pull the bulb on and fire the rocket through the bricks.',
-    hint: 'Use wind power to wind the box. Adjust its height to land steel in the pail. Tie the pail to the bulb, then fold and focus the beam onto the red fuse tip.',
+    hint: 'Wind the box with the windmill. Adjust its height to land steel in the pail. Rope the pail over the pulley to the bulb and focus the beam on the red fuse tip.',
     objectives: [
       { kind: 'powered', label: 'Bulb', targets: ['bulb'] },
       { kind: 'broken', label: 'Roof', targets: ['roof'] },
@@ -113,7 +113,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 60, act: 11, title: 'MIDNIGHT SPECIAL', subtitle: 'Clockwork Chaos finale', icon: 'jack_box', iconLoad: 'mouse',
     goalDescription: 'Power the motor with light and send the mouse home while the cat watches the fish for two seconds.',
-    hint: 'Let steel pull the bulb on. Reflect its beam down to the solar panel and power the motor. Wind a box beneath the mouse and put the fishbowl on the upper shelf beside the cat.',
+    hint: 'Rope the pail over the pulley to the bulb. Reflect its beam down to the solar panel and power the motor. Wind a box beneath the mouse and put the fishbowl beside the cat.',
     objectives: [
       { kind: 'powered', label: 'Motor', targets: ['motor'] },
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },

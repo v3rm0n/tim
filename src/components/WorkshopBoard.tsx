@@ -24,7 +24,7 @@ import {
   RuntimePartState,
   BalloonShard,
 } from '../types/game';
-import { getValidLinkInfo, occupies, Side, tieRope, touches } from '../engine/linkTargets';
+import { compatibleLinks, getValidLinkInfo, occupies, Side, tieRope, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
 import { PART_CATALOG } from '../engine/partCatalog';
 import {
@@ -884,15 +884,20 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           if (Array.isArray(parsed.parts)) {
             const loaded: PartInstance[] = parsed.parts;
             const saved: PartLink[] = Array.isArray(parsed.links) ? parsed.links : [];
-            const blades = new Set(loaded.filter(p => p.type === 'scissors').map(p => p.id));
-            const compatible = saved.filter(l => l.type !== 'wire' || !blades.has(l.toId));
+            const compatible = compatibleLinks(loaded, saved);
             setSelectedId(null);
             linkDraftRef.current = null;
             setIsLinking(false);
             if (modeRef.current === 'play') handleReset();
             dispatch({ type: 'edit', change: () => ({ parts: loaded, links: compatible }) });
             ghostTrailsRef.current = [];
-            showToastMsg(compatible.length === saved.length ? 'Loaded contraption!' : 'Scissor wires removed. Push the handles with a ball or balloon.');
+            if (compatible.length === saved.length) {
+              showToastMsg('Loaded contraption!');
+            } else if (saved.some(l => l.type === 'rope' && !compatible.includes(l))) {
+              showToastMsg('Removed unsupported links. Use a bucket to lift a ball.');
+            } else {
+              showToastMsg('Scissor wires removed. Push the handles with a ball or balloon.');
+            }
           }
         } catch {
           showToastMsg('Could not read JSON file.');
@@ -1141,7 +1146,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             <span>
               {isLinking
                 ? linkDraftRef.current?.type === 'rope'
-                  ? 'Tap gold pulleys in order if needed, then a teal ring. Tap empty space to cancel.'
+                  ? isSandbox
+                    ? 'Tap gold pulleys in order if needed, then a teal ring. Tap empty space to cancel.'
+                    : 'Choose a path for the rope and finish at a teal ring. Tap empty space to cancel.'
                   : 'Select a highlighted part to connect. Tap empty space to cancel.'
                 : toast ?? partTip ?? (showHint && level ? `Hint: ${level.hint}` : progress || level?.goalDescription)}
             </span>

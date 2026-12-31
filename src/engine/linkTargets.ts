@@ -1,11 +1,31 @@
 import { LinkType, PartInstance, PartLink } from '../types/game';
-import { getLinkPortPos } from './geometry';
-import { isPullTarget, isSupply, isStrikeOnlyBell, PART_CATALOG } from './partCatalog';
+import { acceptsWire, isPullTarget, isSupply, isStrikeOnlyBell, PART_CATALOG } from './partCatalog';
 
 export type Side = -1 | 1;
 export const routeIds = (link: PartLink) => link.viaIds?.slice() ?? (link.viaId ? [link.viaId] : []);
 export const touches = (link: PartLink, id: string) =>
   link.fromId === id || link.toId === id || routeIds(link).includes(id);
+
+export function hasRopeKnot(part: PartInstance) {
+  return !!PART_CATALOG[part.type]?.ropeNode;
+}
+
+function resolveRope(byId: Map<string, PartInstance>, link: PartLink) {
+  const a = byId.get(link.fromId), b = byId.get(link.toId);
+  if (!a || !b || a === b || !hasRopeKnot(a) || !hasRopeKnot(b)) return;
+  const route = routeIds(link);
+  if (route.some(id => byId.get(id)?.type !== 'pulley')) return;
+  return { a, b, route };
+}
+
+// Older sandbox files can include ropes on balls and wires to scissors.
+export function compatibleLinks(parts: PartInstance[], links: PartLink[]) {
+  const byId = new Map(parts.map(p => [p.id, p]));
+  return links.filter(l => {
+    if (l.type === 'wire') return byId.get(l.toId)?.type !== 'scissors';
+    return l.type !== 'rope' || !!resolveRope(byId, l);
+  });
+}
 
 export function occupies(link: PartLink, part: PartInstance, side?: Side) {
   if (link.type !== 'rope') return false;
@@ -31,7 +51,7 @@ export function getValidLinkInfo(
         return from.type === 'bucket' && !isStrikeOnlyBell(p) && !fixedLinks.some(l => l.toId === p.id);
       }
       if (p.type === 'eye_hook') return !anchor && free(p);
-      return p.type !== 'pulley' && PART_CATALOG[p.type].ropeNode && available(p);
+      return p.type !== 'pulley' && hasRopeKnot(p) && available(p);
     });
     return { type: 'rope', targets: new Set(targets.map(p => p.id)) };
   }
@@ -51,7 +71,7 @@ export function getValidLinkInfo(
   }
   if (spec.wireSource) {
     const targets = new Set(
-      allParts.filter(p => p.id !== from.id && PART_CATALOG[p.type].wireTarget && !isStrikeOnlyBell(p))
+      allParts.filter(p => p.id !== from.id && acceptsWire(p))
         .map(p => p.id)
     );
     return { type: 'wire', targets };
@@ -60,13 +80,13 @@ export function getValidLinkInfo(
 }
 
 export function tieRope(parts: PartInstance[], links: PartLink[], fixed: PartLink[], link: PartLink) {
-  const a = parts.find(p => p.id === link.fromId);
-  const b = parts.find(p => p.id === link.toId);
-  if (!a || !b || a === b) return links;
+  const byId = new Map(parts.map(p => [p.id, p]));
+  const rope = resolveRope(byId, link);
+  if (!rope) return links;
+  const { a, b, route } = rope;
   const conflicts = (l: PartLink) =>
     (a.type !== 'pulley' && occupies(l, a, link.fromSide)) || occupies(l, b, link.toSide);
   if (fixed.some(conflicts)) return links;
-  const route = routeIds(link);
   const same = links.find(l => l.type === 'rope' && occupies(l, a, link.fromSide) && occupies(l, b, link.toSide));
   if (same) {
     const old = routeIds(same);
@@ -75,14 +95,10 @@ export function tieRope(parts: PartInstance[], links: PartLink[], fixed: PartLin
       return links.filter(l => l !== same);
     }
   }
-  // Preserve the original two-click bucket shortcut and an existing hanger.
-  if (!route.length && isPullTarget(b.type)) {
-    const start = getLinkPortPos(a, 'rope'), end = getLinkPortPos(b, 'rope');
-    const cost = (p: PartInstance) => Math.hypot(p.x - start.x, p.y - start.y) + Math.hypot(p.x - end.x, p.y - end.y);
-    const wheels = parts.filter(p => p.type === 'pulley');
-    const hanger = wheels.find(p => links.some(l => l.type === 'rope' && l.fromId === p.id && l.toId === a.id));
-    const wheel = hanger ?? wheels.sort((x, y) => cost(x) - cost(y))[0];
-    if (wheel) route.push(wheel.id);
+  // A player can also rig the suspension first, then extend that rope from the bucket.
+  if (!route.length && a.type === 'bucket' && isPullTarget(b.type)) {
+    const hanger = links.find(l => l.type === 'rope' && l.toId === a.id && byId.get(l.fromId)?.type === 'pulley');
+    if (hanger) route.push(...routeIds(hanger).reverse(), hanger.fromId);
   }
   return [...links.filter(l => !conflicts(l)), { ...link, viaIds: route }];
 }

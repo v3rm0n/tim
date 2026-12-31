@@ -73,10 +73,14 @@ describe('Clockwork Chaos', () => {
   const motor = part('motor', 'motor', 700, 500, { requiresPower: true });
   const lead: PartLink = { id: 'supply', type: 'power', fromId: 'panel', toId: 'motor' };
 
-  it('routes a bucket pull over the pulley and needs a load and room for the stroke', () => {
+  it('only routes over a selected pulley and needs a load and room for the stroke', () => {
     const pail = part('pail', 'bucket', 216, 460);
     const parts = [pail, part('wheel', 'pulley', 240, 140), bulb, panel, motor];
-    const lines = tieRope(parts, [lead], [], { id: 'tie', type: 'rope', fromId: 'pail', toId: 'bulb' });
+    const rope: PartLink = { id: 'tie', type: 'rope', fromId: 'pail', toId: 'bulb' };
+    const direct = tieRope(parts, [lead], [], rope);
+    expect(direct[1].viaIds).toEqual([]);
+    const lines = tieRope(parts, direct, [], { ...rope, viaIds: ['wheel'] });
+    expect(lines).toHaveLength(2);
     expect(lines[1].viaIds).toEqual(['wheel']);
     expect(getValidLinkInfo(pail, parts)?.targets.has('bulb')).toBe(true);
     expect(getValidLinkInfo(parts[1], parts)?.targets.has('bulb')).toBe(false);

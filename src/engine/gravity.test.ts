@@ -3,7 +3,7 @@ import { GRAVITY_LEVELS } from '../levels/gravityLevels';
 import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
 import { BOARD_HEIGHT, FRAME_THICKNESS, PartInstance, PartLink, PartType } from '../types/game';
 import { getLinkPortPos } from './geometry';
-import { getValidLinkInfo, routeIds, tieRope, touches } from './linkTargets';
+import { compatibleLinks, getValidLinkInfo, routeIds, tieRope, touches } from './linkTargets';
 import { initRapier, PhysicsSimulation } from './simulation';
 
 beforeAll(initRapier);
@@ -66,9 +66,66 @@ describe('Freestanding parts', () => {
       }
     }
   });
+
+  it('keeps a bell marked for a bucket pull silent on impact', () => {
+    const bell = { ...part('bell', 300, 400), props: { requiresPull: true } };
+    run([part('steel_ball', 300, 160), bell], [], sim => {
+      advance(sim, 100);
+      expect(sim.isWon()).toBe(false);
+    });
+  });
 });
 
 describe('Tying a rope', () => {
+  for (const type of ['steel_ball', 'rubber_ball'] as const) {
+    it(`keeps ${type} free at either end of a rope, including in older saves`, () => {
+      const ball = part(type, 400, 440);
+      const balloon = part('balloon', 400, 200);
+      const sources = [balloon, part('pulley', 300, 100), part('eye_hook', 400, 100),
+        part('bucket', 800, 360), part('seesaw', 600, 500)];
+      const parts = [ball, ...sources];
+      expect(getValidLinkInfo(ball, parts)).toBeNull();
+      for (const source of sources) {
+        expect(getValidLinkInfo(source, parts)?.targets.has(ball.id)).toBe(false);
+      }
+
+      const valid: PartLink = { id: 'lift', type: 'rope', fromId: balloon.id, toId: 'seesaw', viaId: 'pulley' };
+      const invalid: PartLink[] = [
+        { id: 'hang', type: 'rope', fromId: balloon.id, toId: ball.id },
+        { id: 'reverse', type: 'rope', fromId: ball.id, toId: balloon.id, viaIds: ['pulley'] },
+        { id: 'guide', type: 'rope', fromId: 'bucket', toId: 'seesaw', viaId: ball.id },
+      ];
+      for (const link of invalid) expect(tieRope(parts, [valid], [], link)).toEqual([valid]);
+      expect(compatibleLinks(parts, [...invalid, valid])).toEqual([valid]);
+      run([ball, balloon], [invalid[0]], sim => {
+        expect(sim.getRopes().size).toBe(0);
+        expect(sim.getStates()[1].tethered).toBe(false);
+        advance(sim, 120);
+        expect(sim.getStates()[0].y).toBeGreaterThan(600);
+      });
+    });
+  }
+
+  it('keeps a balloon pop signal when removing old ball ropes and scissor wires', () => {
+    const parts = [part('balloon', 400, 200), part('rubber_ball', 400, 500),
+      part('scissors', 380, 320), part('trapdoor', 900, 200)];
+    const wire: PartLink = { id: 'pop', type: 'wire', fromId: 'balloon', toId: 'trapdoor' };
+    expect(compatibleLinks(parts, [
+      { id: 'old', type: 'rope', fromId: 'balloon', toId: 'rubber_ball' },
+      wire, { ...wire, id: 'cut', toId: 'scissors' },
+    ])).toEqual([wire]);
+  });
+
+  it('extends the suspension the player tied even when another pulley is closer', () => {
+    const parts = [part('bucket', 300, 480), part('bulb', 600, 300),
+      part('pulley', 450, 260, 'near'), part('pulley', 320, 100, 'chosen')];
+    const pull: PartLink = { id: 'pull', type: 'rope', fromId: 'bucket', toId: 'bulb' };
+    const hanging = tieRope(parts, [], [], { id: 'hang', type: 'rope', fromId: 'chosen', toId: 'bucket' });
+    expect(tieRope(parts, [], [], pull)).toEqual([{ ...pull, viaIds: [] }]);
+    expect(tieRope(parts, hanging, [], pull)).toEqual([{ ...pull, viaIds: ['chosen'] }]);
+    expect(tieRope(parts, hanging, [], { ...pull, viaIds: ['near'] })).toEqual([{ ...pull, viaIds: ['near'] }]);
+  });
+
   it('reserves the factory knot on one end of the beam and allows replacing just the other end', () => {
     const finale = GRAVITY_LEVELS[4];
     const parts = [...finale.parts, ...finale.solutionParts!];
@@ -103,6 +160,23 @@ describe('Tying a rope', () => {
 });
 
 describe('Ropes & Gravity', () => {
+  for (const type of ['bulb', 'bell', 'trapdoor'] as const) {
+    it(`tethers a loaded bucket directly to a ${type} without pulling it`, () => {
+      const target = part(type, 500, 220);
+      const { x } = getLinkPortPos(target, 'rope');
+      const parts = [part('bucket', x, 480), target, part('steel_ball', x, 360), part('pulley', 280, 100)];
+      const direct: PartLink = { id: 'line', type: 'rope', fromId: 'bucket', toId: type };
+      run(parts, [direct], sim => {
+        advance(sim, 120);
+        const [pail, device] = sim.getStates();
+        expect(pail).toMatchObject({ triggered: true, animProgress: 0 });
+        expect(pail.y).toBeCloseTo(480, 0);
+        expect(device).toMatchObject({ triggered: false, powered: false, goalTriggered: false });
+        expect(sim.getRopes().get('line')?.points.at(-1)).toEqual(getLinkPortPos(device, 'rope'));
+      });
+    });
+  }
+
   it('pulls at the chosen beam end, with the knot following the rotating beam', () => {
     for (const side of [-1, 1] as const) {
       const beam = part('seesaw', 600, 400);
@@ -118,21 +192,21 @@ describe('Ropes & Gravity', () => {
     }
   });
 
-  it('lifts rubber, releases the payload on a puncture and leaves a loose end on the ball', () => {
+  it('tips a seesaw under a rolling ball and leaves the rope on the beam after a puncture', () => {
     const { parts, links } = SANDBOX_EXAMPLES.find(e => e.name === 'Air lift')!;
-    run([parts[0], parts[1], part('pin', 640, 100)], links, sim => {
+    run(parts, links, sim => {
       advance(sim, 100);
-      expect(sim.getStates()[1].y).toBeLessThan(460);
-      advance(sim, 260);
-      const [balloon, load] = sim.getStates();
-      expect(balloon.popped).toBe(true);
-      expect(load.y).toBeGreaterThan(550);
-      expect(sim.getRopes().get('liftCord')).toMatchObject({ looseEnd: true, reversed: true });
-      expect(sim.getRopes().get('liftCord')!.points[0]).toEqual(getLinkPortPos(load, 'rope'));
+      const [, beam, load] = sim.getStates();
+      expect(beam.beamAngle).toBeGreaterThan(0.15);
+      expect(load.x).toBeGreaterThan(beam.x + 80);
     });
-    run([parts[0], { ...parts[1], type: 'steel_ball' }], links, sim => {
-      advance(sim, 120);
-      expect(sim.getStates()[1].y).toBeGreaterThan(640);
+    run([parts[0], parts[1], part('pin', 640, 190)], links, sim => {
+      advance(sim, 100);
+      const [balloon, beam] = sim.getStates();
+      expect(balloon.popped).toBe(true);
+      const rope = sim.getRopes().get('liftCord')!;
+      expect(rope.looseEnd).toBe(true);
+      expect(rope.points[0]).toEqual(getLinkPortPos(beam, 'rope', -1));
     });
   });
 
@@ -160,7 +234,8 @@ describe('Ropes & Gravity', () => {
     const lift = GRAVITY_LEVELS[2];
     const parts = [...lift.parts, ...lift.solutionParts!];
     const rope = lift.solutionLinks![0];
-    for (const viaIds of [[], ['near'], ['far'], ['near', 'far']]) {
+    for (const viaIds of [[], ['near'], ['far'], ['far', 'near'], ['near', 'far']]) {
+      const correct = viaIds[0] === 'near' && viaIds[1] === 'far';
       const links = tieRope(parts, [], [], { ...rope, viaIds });
       run(parts, links, sim => {
         const length = () => {
@@ -171,15 +246,20 @@ describe('Ropes & Gravity', () => {
         let error = 0;
         for (let i = 0; i < 720; i++) {
           sim.step();
-          if (viaIds.length === 2) error = Math.max(error, Math.abs(length() - rest));
+          if (correct) error = Math.max(error, Math.abs(length() - rest));
         }
-        expect(sim.isWon()).toBe(viaIds.length === 2);
-        if (viaIds.length === 2) {
+        expect(sim.isWon()).toBe(correct);
+        if (correct) {
           expect(error / rest).toBeLessThan(0.02);
+          for (const p of sim.getStates().filter(p => p.type === 'bucket')) expect(p.triggered).toBe(true);
           for (const p of sim.getStates().filter(p => p.type === 'pulley')) expect(Math.abs(p.spinAngle!)).toBeGreaterThan(5);
         }
       });
     }
+    run(parts.filter(p => p.type !== 'steel_ball'), [rope], sim => {
+      advance(sim, 720);
+      expect(sim.isWon()).toBe(false);
+    });
   });
 
   it('cuts the span between guides and releases both travel stops', () => {

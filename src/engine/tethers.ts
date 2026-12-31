@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat';
 import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, PartLink, Point, PPM, RuntimePartState } from '../types/game';
 import { getLinkPortPos } from './geometry';
-import { isPullTarget, PART_CATALOG } from './partCatalog';
+import { PART_CATALOG } from './partCatalog';
 import { routeIds } from './linkTargets';
 import { guidedPath, ropePath } from './rope';
 
@@ -10,7 +10,6 @@ export interface CordView {
   // After a cut, both lists start at a knot and end at a loose tip.
   tail?: Point[];
   looseEnd?: boolean;
-  reversed?: boolean;
 }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -132,7 +131,7 @@ export class Tethers {
       x: p.x / PPM - body.translation().x, y: p.y / PPM - body.translation().y,
     });
     const load = bodyOf(from.id);
-    if (load && from.type === 'bucket' && isPullTarget(to.type)) {
+    if (load && rest.counterweight) {
       const pin = fixed(rest.support);
       const joint = RAPIER.JointData.rope(Math.max(1, distance(rest.support, start)) / PPM, { x: 0, y: 0 }, local(start, load));
       cord.joint = this.world.createImpulseJoint(joint, pin, load, true);
@@ -148,8 +147,7 @@ export class Tethers {
       bodies.forEach((body, i) => {
         if (!body) return;
         const other = 1 - i;
-        const clearance = (i ? from : to).type === 'steel_ball' ? 50 : 40;
-        const travel = bodies[other] ? Math.max(0, legs[other] - clearance) : 0;
+        const travel = bodies[other] ? Math.max(0, legs[other] - 40) : 0;
         const limit = RAPIER.JointData.rope(Math.max(1, legs[i] + travel) / PPM,
           { x: 0, y: 0 }, local(i ? end : start, body));
         stops.push(this.world.createImpulseJoint(limit, fixed(i ? rest.exit : rest.support), body, true));
@@ -231,7 +229,7 @@ export class Tethers {
         cord.strand.recoil();
       }
       cord.released = true;
-      this.views.set(id, { points: cord.strand!.points, looseEnd: true, reversed: cord.from === balloon });
+      this.views.set(id, { points: cord.strand!.points, looseEnd: true });
     }
   }
 
