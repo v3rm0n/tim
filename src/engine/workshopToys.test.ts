@@ -43,6 +43,19 @@ describe('Animal Antics', () => {
     expect(state('mouse').x).toBeGreaterThan(700);
   });
 
+  it('starts watching when a falling bowl reaches the cat’s shelf and stops if it falls past', () => {
+    const bowl = part('bowl', 'fishbowl', 140, 160);
+    const before = run([ledge, cat, bowl], [], 20);
+    expect(before('cat').powered).toBe(false);
+    const landed = run([ledge, cat, bowl], [], 120);
+    expect(landed('bowl').y).toBeCloseTo(359, 0);
+    expect(landed('cat').triggered).toBe(true);
+    const short = part('ledge', 'plank', 320, 400, { width: 240 });
+    const missed = run([short, cat, { ...bowl, y: 358 }], [], 120);
+    expect(missed('bowl').y).toBeGreaterThan(600);
+    expect(missed('cat').triggered).toBe(false);
+  });
+
   it('shelters a single mouse per hole and latches its output for the next machine', () => {
     const home = part('home', 'mouse_hole', 740, 358);
     const gate = part('gate', 'trapdoor', 900, 520);

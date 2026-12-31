@@ -11,7 +11,8 @@ function barrel(c: Pen, x: number, y: number, w: number, h: number, colors: stri
 function flashlight() {
   return paint(96, 48, c => {
     barrel(c, 1, 10, 70, 29, enamel);
-    barrel(c, 0, 9, 8, 31, brass);
+    barrel(c, 0, 9, 8, 36, brass);
+    rect(c, 0, 42, 10, 4, 1.5, '#39413b');
     for (let x = 10; x < 47; x += 3) {
       rect(c, x, 12, 1.2, 24, 0.6, '#122e2b61');
       rect(c, x + 1, 12, 0.7, 24, 0.3, '#e5f7df47');
@@ -70,7 +71,8 @@ function rocket() {
       c.translate(20, 0);
       c.scale(sign, 1);
       c.fillStyle = sheen(c.createLinearGradient(9, 0, 20, 0), enamel);
-      c.fill(new Path2D('M9 42 Q21 52 20 78 L8 70Z'));
+      c.fill(new Path2D('M9 42 Q21 52 19 86 H15 Q14 74 8 70Z'));
+      rect(c, 13, 84, 7, 4, 1.2, sheen(c.createLinearGradient(13, 0, 20, 0), brass));
       c.restore();
     }
     rect(c, 17, 78, 6, 10, 3, sides(coral));

@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat';
 import { PPM, RuntimePartState } from '../types/game';
 import { SHAFT_SPEED } from './drives';
+import { projectedHalfHeight } from './geometry';
 import { getPartDimensions, PART_CATALOG } from './partCatalog';
 
 type Mover = { body: RAPIER.RigidBody };
@@ -22,12 +23,10 @@ function nearest(world: RAPIER.World, animal: RuntimePartState, parts: RuntimePa
     if (p.type !== type || p.sheltered || Math.abs(p.y - animal.y) > 54) continue;
     const dx = Math.abs(p.x - animal.x);
     if (dx > reach) continue;
-    // Ignore passing balls and other runners. Solid partitions and closed
-    // gates interrupt sight. Stop the ray at the near side of the glass.
-    const end = type === 'fishbowl' ? 1 - (PART_CATALOG.fishbowl.width / 2 + 1) / Math.max(1, dx) : 1;
+    // Targets move freely. Only partitions and closed gates interrupt sight.
     const sight = new RAPIER.Ray({ x: animal.x / PPM, y: animal.y / PPM },
       { x: (p.x - animal.x) / PPM, y: (p.y - animal.y) / PPM });
-    if (end > 0 && world.castRay(sight, end, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC)) continue;
+    if (world.castRay(sight, 1, true, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC)) continue;
     target = p;
     reach = dx;
   }
@@ -88,9 +87,8 @@ export function windJack(box: RuntimePartState, dt: number, movers: Map<string, 
   const { width, height } = PART_CATALOG.jack_box;
   for (const [id, { body }] of movers) {
     const p = parts.get(id)!;
-    if (p.type === 'balloon' || p.type === 'rocket' || p.popped || Math.abs(p.x - box.x) > width / 2) continue;
-    const d = getPartDimensions(p.type, p.props);
-    const bottom = p.y + (d.radius ?? (d.height * Math.abs(Math.cos(p.angle)) + d.width * Math.abs(Math.sin(p.angle))) / 2);
+    if (p.type === 'balloon' || !body.isDynamic() || p.popped || Math.abs(p.x - box.x) > width / 2) continue;
+    const bottom = p.y + projectedHalfHeight(p);
     if (Math.abs(bottom - (box.y - height / 2)) > 6 || body.linvel().y < -1) continue;
     body.setLinvel({ x: box.flipped ? -4.2 : 4.2, y: -11.2 }, true);
     box.triggered = true;

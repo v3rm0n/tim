@@ -110,7 +110,7 @@ describe('Campaign balance', () => {
     expect(wins(level, [{ ...steel, x: 780, y: 160 }])).toBe(false);
   });
 
-  for (const id of [1, 5, 6, 9, 13, ...CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11).map(l => l.id)]) {
+  for (const id of [1, 5, 6, 9, 13, 47, 48, ...CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11).map(l => l.id)]) {
     const level = byId(id);
     it(`allows one-step adjustments around each placement in ${level.title}`, () => {
       const solution = level.solutionParts!;

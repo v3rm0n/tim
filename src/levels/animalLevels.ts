@@ -20,7 +20,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 52, act: 10, title: 'GONE FISHING', subtitle: 'Paws on the switch', icon: 'fishbowl',
     goalDescription: 'Keep the cat by the fish for one second, open the gate and catch steel.',
-    hint: 'A bowl on the same level lures the cat across the button. Wire the button to the gate and send steel down a left-facing ramp.',
+    hint: 'Set the bowl on the step just past the button to lure the cat across. Wire the button to the gate and send steel down a left-facing ramp.',
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 1 },
       { kind: 'triggered', label: 'Gate', targets: ['gate'] },
@@ -37,7 +37,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
     ],
     links: [],
     inventory: [{ type: 'fishbowl', count: 1 }, { type: 'plank', count: 1, props: { width: 200 } }],
-    solutionParts: [loose('bowl', 'fishbowl', 700, 320), loose('ramp', 'plank', 880, 460, { width: 200 }, -15)],
+    solutionParts: [loose('bowl', 'fishbowl', 700, 340), loose('ramp', 'plank', 880, 460, { width: 200 }, -15)],
     solutionLinks: [{ id: 'release', type: 'wire', fromId: 'switch', toId: 'gate' }],
   },
   {
@@ -73,7 +73,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 54, act: 10, title: 'CATAPULT', subtitle: 'A higher hideaway', icon: 'cat',
     goalDescription: 'Send the mouse up to its hole while the cat watches the fish for two seconds.',
-    hint: 'Put the fish behind the cat. Let the mouse run off the edge onto a spring. Catch the far side of the arc with a landing shelf.',
+    hint: 'Rest the bowl on the shelf behind the cat. Let the mouse run off the edge onto a spring. Catch the far side of the arc with a landing shelf.',
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },
       { kind: 'triggered', label: 'Home', targets: ['home'] },
@@ -93,7 +93,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 55, act: 10, title: 'HOUSE GUESTS', subtitle: 'Animal Antics finale', icon: 'mouse_hole',
     goalDescription: 'Fill both mouse holes and keep the upstairs cat watching the fish for two seconds.',
-    hint: 'Distract the top cat on the right. Build a step for each crossing. Wire the first hole to the laser, then reflect its beam down to the sensor to release the second cat.',
+    hint: 'Set the bowl on the top shelf to the right of the cat. Build a step for each crossing. Wire the first hole to the laser, then reflect its beam down to the sensor to release the second cat.',
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['tabby'], holdFor: 2 },
       { kind: 'triggered', label: 'Home', targets: ['upstairs', 'downstairs'] },

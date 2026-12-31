@@ -14,7 +14,7 @@ import {
   SimSoundEvent,
 } from '../types/game';
 import { getPartDimensions, isStrikeOnlyBell } from './partCatalog';
-import { trapdoorPose, worldToLocal } from './geometry';
+import { projectedHalfHeight, trapdoorPose, worldToLocal } from './geometry';
 import { advanceFire } from './fire';
 import { airflow, resolveDrives } from './drives';
 import { bladeTip, handlePosition } from './scissors';
@@ -50,7 +50,7 @@ export class PhysicsSimulation {
   private tethers: Tethers;
   private mischief: Mischief;
   private rocketry: Rocketry;
-  private flashButtons = new Map<string, RAPIER.RigidBody>();
+  private flashButtons = new Map<string, RAPIER.Collider>();
   private punchTargets = new Map<string, RAPIER.RigidBody>();
   private wheels = new Map<string, RAPIER.RigidBody>();
   private handles = new Map<string, RAPIER.RigidBody[]>();
@@ -111,7 +111,7 @@ export class PhysicsSimulation {
       if (
         part.type === 'rubber_ball' ||
         part.type === 'steel_ball' ||
-        part.type === 'mouse' || part.type === 'cat' ||
+        part.type === 'mouse' || part.type === 'cat' || part.type === 'fishbowl' ||
         part.type === 'rocket' ||
         part.type === 'balloon'
       ) {
@@ -185,6 +185,14 @@ export class PhysicsSimulation {
     }
   }
 
+  private createLooseBody(state: RuntimePartState) {
+    const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(state.x / PPM, state.y / PPM).setRotation(state.angle)
+      .setAngularDamping(1.5).setCcdEnabled(true));
+    this.dynamicBodies.set(state.id, { partId: state.id, body, prevVx: 0, prevVy: 0 });
+    return body;
+  }
+
   private buildPartBodies(state: RuntimePartState): void {
     const x = state.x / PPM;
     const y = state.y / PPM;
@@ -202,10 +210,16 @@ export class PhysicsSimulation {
         this.dynamicBodies.set(state.id, { partId: state.id, body, prevVx: 0, prevVy: 0 });
         break;
       }
+      case 'fishbowl': {
+        const body = this.createLooseBody(state);
+        this.world.createCollider(RAPIER.ColliderDesc.roundCuboid(
+          (dims.width / 2 - 10) / PPM, (dims.height / 2 - 10) / PPM, 10 / PPM
+        ).setDensity(3.5).setFriction(0.6), body);
+        break;
+      }
       case 'bulb':
       case 'solar_panel':
-      case 'jack_box':
-      case 'fishbowl': {
+      case 'jack_box': {
         const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y));
         this.world.createCollider(RAPIER.ColliderDesc.roundCuboid(
           (dims.width / 2 - 5) / PPM, (dims.height / 2 - 5) / PPM, 5 / PPM
@@ -215,22 +229,21 @@ export class PhysicsSimulation {
       case 'mouse_hole':
         break; // Recessed into the board.
       case 'brick_wall':
-        this.rocketry.add(state);
-        break;
       case 'rocket': {
-        const body = this.rocketry.add(state);
-        this.dynamicBodies.set(state.id, { partId: state.id, body, prevVx: 0, prevVy: 0 });
+        const body = state.type === 'rocket'
+          ? this.createLooseBody(state)
+          : this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle));
+        this.rocketry.add(state, body);
         break;
       }
       case 'flashlight': {
-        const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle));
-        this.world.createCollider(RAPIER.ColliderDesc.cuboid(48 / PPM, 15 / PPM), body);
+        const body = this.createLooseBody(state);
+        this.world.createCollider(RAPIER.ColliderDesc.cuboid(48 / PPM, 18.5 / PPM)
+          .setTranslation(0, 3.5 / PPM).setDensity(2).setFriction(0.65), body);
+        // The button travels with the barrel. Only contacts on this collider switch it on.
         const offset = state.flipped ? 20 : -20;
-        const c = Math.cos(state.angle), s = Math.sin(state.angle);
-        const button = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(
-          x + (offset * c + 19 * s) / PPM, y + (offset * s - 19 * c) / PPM
-        ).setRotation(state.angle));
-        this.world.createCollider(RAPIER.ColliderDesc.cuboid(11 / PPM, 5 / PPM), button);
+        const button = this.world.createCollider(RAPIER.ColliderDesc.cuboid(11 / PPM, 5 / PPM)
+          .setTranslation(offset / PPM, -19 / PPM), body);
         if (!this.links.some(l => l.type === 'wire' && l.toId === state.id)) this.flashButtons.set(state.id, button);
         break;
       }
@@ -418,9 +431,10 @@ export class PhysicsSimulation {
       }
 
       case 'candle': {
-        const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y));
+        const body = this.createLooseBody(state);
         this.world.createCollider(RAPIER.ColliderDesc.cuboid(13 / PPM, 26 / PPM), body);
-        this.world.createCollider(RAPIER.ColliderDesc.cuboid(20 / PPM, 5 / PPM).setTranslation(0, 25 / PPM), body);
+        this.world.createCollider(RAPIER.ColliderDesc.cuboid(20 / PPM, 5 / PPM)
+          .setTranslation(0, 25 / PPM).setDensity(6).setFriction(0.7), body);
         break;
       }
       case 'magnifier':
@@ -650,11 +664,13 @@ export class PhysicsSimulation {
     this.world.step();
     for (const [id, button] of this.flashButtons) {
       const lamp = this.states.get(id)!;
-      if (!lamp.powered && (this.mischief.punched.has(button.handle) ||
-        Array.from(this.dynamicBodies.values()).some(entry => struck(this.world, button, entry.body)))) {
-        lamp.powered = true;
-        this.emitSound({ type: 'switch_click' });
-      }
+      if (lamp.powered) continue;
+      this.world.contactPairsWith(button, other => {
+        this.world.contactPair(button, other, contact => {
+          if (contact.numSolverContacts()) lamp.powered = true;
+        });
+      });
+      if (lamp.powered) this.emitSound({ type: 'switch_click' });
     }
     for (const [id, body] of this.wheels) {
       const wheel = this.states.get(id)!;
@@ -897,8 +913,8 @@ export class PhysicsSimulation {
         const fy = Math.sin(state.angle) * dirSign;
         for (const [dynId, entry] of this.dynamicBodies) {
           const dState = this.states.get(dynId);
-          if (!dState || dState.popped || dState.type === 'rocket') continue;
-          if (dState.type === 'steel_ball' || (state.type === 'bellows' && dState.type === 'bucket')) continue;
+          if (!dState || dState.popped || !entry.body.isDynamic()) continue;
+          if (dState.type === 'steel_ball' || (state.type === 'bellows' && (dState.type === 'bucket' || dState.type === 'fishbowl'))) continue;
 
           const falloff = airflow(state, dState);
           if (!falloff) continue;
@@ -941,15 +957,14 @@ export class PhysicsSimulation {
 
         for (const [dynId, entry] of this.dynamicBodies) {
           const dState = this.states.get(dynId);
-          if (!dState || dState.popped || dState.type === 'balloon' || dState.type === 'rocket') continue;
+          if (!dState || dState.popped || dState.type === 'balloon' || !entry.body.isDynamic()) continue;
 
           // Local coordinates relative to conveyor
           const rx = dState.x - state.x;
           const ry = dState.y - state.y;
           const lx = rx * cos + ry * sin;
           const ly = -rx * sin + ry * cos;
-          const dDims = getPartDimensions(dState.type, dState.props);
-          const halfH = dDims.radius ?? dDims.height / 2;
+          const halfH = projectedHalfHeight(dState, state.angle);
 
           if (Math.abs(lx) <= dims.width / 2 + 12 && ly <= 4 && ly >= -(18 + halfH + 8)) {
             const vel = entry.body.linvel();
@@ -981,14 +996,13 @@ export class PhysicsSimulation {
 
         for (const [dynId, entry] of this.dynamicBodies) {
           const dState = this.states.get(dynId);
-          if (!dState || dState.popped || dState.type === 'balloon' || dState.type === 'rocket') continue;
+          if (!dState || dState.popped || dState.type === 'balloon' || !entry.body.isDynamic()) continue;
 
           const rx = dState.x - state.x;
           const ry = dState.y - state.y;
           const lx = rx * cos + ry * sin;
           const ly = -rx * sin + ry * cos;
-          const dDims = getPartDimensions(dState.type, dState.props);
-          const r = dDims.radius ?? dDims.height / 2;
+          const r = projectedHalfHeight(dState, state.angle);
 
           if (Math.abs(lx) <= 36 + r * 0.4 && ly <= 10 && ly >= -(30 + r)) {
             const vel = entry.body.linvel();
@@ -1073,11 +1087,10 @@ export class PhysicsSimulation {
     for (const sw of this.states.values()) {
       if (sw.type !== 'switch') continue;
       let pressed = this.mischief.punched.has(this.punchTargets.get(sw.id)!.handle);
-      for (const [dynId] of this.dynamicBodies) {
+      for (const [dynId, entry] of this.dynamicBodies) {
         const dState = this.states.get(dynId);
-        if (!dState || dState.popped || dState.type === 'balloon' || dState.type === 'rocket') continue;
-        const dDims = getPartDimensions(dState.type, dState.props);
-        const r = dDims.radius ?? dDims.height / 2;
+        if (!dState || dState.popped || dState.type === 'balloon' || !entry.body.isDynamic()) continue;
+        const r = projectedHalfHeight(dState);
         if (
           Math.abs(dState.x - sw.x) <= 30 + r * 0.5 &&
           dState.y + r >= sw.y - 20 &&
@@ -1097,9 +1110,9 @@ export class PhysicsSimulation {
     // 4. Counterweight Buckets & Pulleys
     for (const bucket of this.states.values()) {
       if (bucket.type !== 'bucket' || bucket.triggered) continue;
-      for (const [dynId] of this.dynamicBodies) {
+      for (const [dynId, entry] of this.dynamicBodies) {
         const dState = this.states.get(dynId);
-        if (!dState || dState.popped || dState.type === 'balloon' || dState.type === 'bucket' || dState.type === 'rocket') continue;
+        if (!dState || dState.popped || dState.type === 'balloon' || dState.type === 'bucket' || !entry.body.isDynamic()) continue;
         const local = worldToLocal(dState.x, dState.y, bucket);
         if (Math.abs(local.x) <= 31 && local.y >= -19 && local.y <= 25) {
           bucket.triggered = true;
@@ -1161,20 +1174,22 @@ export class PhysicsSimulation {
     for (const bell of this.states.values()) {
       if (bell.type !== 'bell' || bell.goalTriggered) continue;
       const accept = bell.props?.acceptBall ?? 'any';
-      if (accept === 'any' && this.mischief.punched.has(this.punchTargets.get(bell.id)!.handle)) {
+      const target = this.punchTargets.get(bell.id)!;
+      if (accept === 'any' && this.mischief.punched.has(target.handle)) {
         this.markGoal(bell);
         continue;
       }
-      for (const [dynId] of this.dynamicBodies) {
+      for (const [dynId, entry] of this.dynamicBodies) {
         const dState = this.states.get(dynId);
-        // The hull sweep reports rocket strikes at the actual nose, even for
-        // sideways shots. Its tall bounding box is a poor contact radius.
-        if (!dState || dState.popped || dState.type === 'rocket') continue;
+        if (!dState || dState.popped || !entry.body.isDynamic()) continue;
         if (accept !== 'any' && dState.type !== accept) continue;
-        const dDims = getPartDimensions(dState.type, dState.props);
-        const r = dDims.radius ?? Math.max(dDims.width, dDims.height) * 0.45;
-        const dist = Math.hypot(dState.x - bell.x, dState.y - bell.y);
-        if (dist <= 26 + r + 4) {
+        // Keep the rim allowance for balls. A guessed radius on a box can
+        // ring the bell as it falls past, especially for a sideways rocket.
+        const { radius } = getPartDimensions(dState.type, dState.props);
+        const hit = radius === undefined
+          ? struck(this.world, target, entry.body)
+          : Math.hypot(dState.x - bell.x, dState.y - bell.y) <= 26 + radius + 4;
+        if (hit) {
           this.markGoal(bell);
           break;
         }

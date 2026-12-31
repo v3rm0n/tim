@@ -23,6 +23,8 @@ Materials carry clear mechanical meaning: **steel** is heavy & magnetic; **rubbe
 
 The **Mouse** starts running when a visible **Cat** comes within 260 board units on its level. It keeps its horizontal speed over a gap. The cat pursues a visible mouse within 520 units and prefers a **Fishbowl** within 360. A solid partition can block the view. Their feet need support to change direction.
 
+The **Fishbowl**, **Candle**, **Flashlight** and unlit **Rocket** can fall, slide and tip. Use real shelves to support them in puzzles. The cat tracks the bowl's current position, the flame rises from the moving wick and the flashlight button travels with the barrel. A signal wire carries no weight.
+
 ### Structure & Redirectors
 5. **Timber Plank / Ramp** — rotatable & length-selectable wooden ramp (natural birch/oak)
 6. **Curved Chute / Pipe** — 90° smooth redirector for rolling balls
@@ -58,7 +60,7 @@ The **Bellows** deliver a brief gust per press. The **Boxing Glove** extends on 
 
 A **Candle** lights a **Fuse** at its red end. Sparks travel at 80 board pixels per second and can burn a rope, pop a balloon or light the next fuse at the end of a run. Players can flip and resize fuses in both campaign and sandbox.
 
-The **Flashlight** has a mechanical button and an optional control wire. Its dashed preview uses the same reflections and obstructions as the lit beam. A **Magnifying Glass** focuses a flashlight or laser beam 140 board units beyond the glass. Heat can light a wick, start a fuse or launch a **Rocket**. The rocket travels along its nose axis and leaves a moving heat source behind it.
+The **Flashlight** has a mechanical button and an optional control wire. Its dashed preview uses the same reflections and obstructions as the lit beam. A **Magnifying Glass** focuses a flashlight or laser beam 140 board units beyond the glass. Heat can light a wick, start a fuse or launch a **Rocket**. The rocket takes its direction from its nose at ignition and leaves a moving heat source behind it.
 
 ### Goals
 18. **Goal Basket / Catcher** — woven wire/brass hoop that registers target balls
@@ -74,7 +76,7 @@ Levels can specify an array of [objectives](../src/engine/objectives.ts). Each g
 - **Sandbox locking** protects the selected piece from accidental movement, rotation, flipping, resizing and deletion. Links stay editable and physics runs normally. The toolbar offers Unlock on protected pieces.
 - **Build / Simulate Split:** Edit freely in Build mode; hit Play to simulate deterministically; Reset restores exact initial transforms.
 - **Last-Run Ghost Trails:** After stopping a run, faint dotted trajectories of moving balls/balloons remain visible on the pegboard so players can tweak angles and spacing precisely without guesswork.
-- **Smart Placement:** Subtle grid alignment, 15° angle snap (with free-rotate override), one-tap flip, clear overlap warnings, and visual distinction between *locked level parts* (bolted brackets) and *player-placed parts* (clean wooden peg pins).
+- **Smart Placement:** Subtle grid alignment, 15° angle snap (with free-rotate override), one-tap flip and clear overlap warnings. Mounted fixtures use bolted brackets or wooden pegs. Freestanding parts have no board hardware, even when locked for editing.
 - **Effortless Linking:** Select a source, choose Belt, Rope, Power or Wire, then tap a highlighted target.
 - **Transport Controls:** Play, Pause, 0.25× Slow-Mo, Instant Reset, Undo/Redo.
 

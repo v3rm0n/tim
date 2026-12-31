@@ -38,6 +38,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       part('pail', 'bucket', 356, 480),
       part('bulb', 'bulb', 640, 280),
       part('wax', 'candle', 980, 580, { initiallyPowered: false }),
+      part('stand', 'plank', 980, 619, { width: 80 }),
     ],
     links: [],
     inventory: [{ type: 'plank', count: 1, props: { width: 200 } }, { type: 'mirror', count: 1 }, { type: 'magnifier', count: 1 }],
@@ -93,8 +94,9 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       part('guide', 'pulley', 684, 160),
       part('pail', 'bucket', 660, 480),
       part('bulb', 'bulb', 800, 240),
-      part('timer', 'fuse', 980, 500, { width: 160 }),
-      part('ship', 'rocket', 1060, 440),
+      part('timer', 'fuse', 970, 500, { width: 140 }),
+      part('ship', 'rocket', 1060, 470),
+      part('pad', 'plank', 1060, 523, { width: 80 }),
       part('roof', 'brick_wall', 1060, 220),
     ],
     links: [],
@@ -111,7 +113,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 60, act: 11, title: 'MIDNIGHT SPECIAL', subtitle: 'Clockwork Chaos finale', icon: 'jack_box', iconLoad: 'mouse',
     goalDescription: 'Power the motor with light and send the mouse home while the cat watches the fish for two seconds.',
-    hint: 'Let steel pull the bulb on. Reflect its beam down to the solar panel and power the motor. Wind a box beneath the mouse and keep the cat busy on the upper shelf.',
+    hint: 'Let steel pull the bulb on. Reflect its beam down to the solar panel and power the motor. Wind a box beneath the mouse and put the fishbowl on the upper shelf beside the cat.',
     objectives: [
       { kind: 'powered', label: 'Motor', targets: ['motor'] },
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },

@@ -105,9 +105,6 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
   }
 
   switch (state.type) {
-    case 'fishbowl':
-      pair(64, 32);
-      break;
     case 'bulb':
       peg(state.flipped ? 28 : -28, 12, 14, 'brass');
       break;
@@ -115,14 +112,8 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
     case 'jack_box':
       pair(dims.width, dims.height / 2);
       break;
-    case 'flashlight':
-      pair(82, 16);
-      break;
     case 'magnifier':
       peg(36, 36, 4, 'brass');
-      break;
-    case 'rocket':
-      if (!state.triggered) peg(0, 20, 0, 'brass');
       break;
     case 'brick_wall':
       pair(104, 20);
@@ -163,9 +154,6 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
       shelf(w, y, 14);
       break;
     }
-    case 'candle':
-      peg(0, 24, 8, 'brass');
-      break;
     case 'fuse':
       peg((state.flipped ? 1 : -1) * (dims.width / 2 - 14), 0, 0, 'brass');
       peg((state.flipped ? -1 : 1) * dims.width / 2, 0, 0, 'brass');

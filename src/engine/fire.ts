@@ -4,7 +4,10 @@ import { fusePoint } from './geometry';
 import { getPartDimensions } from './partCatalog';
 
 export const burnSeconds = (width: number) => width / 80;
-export const flame = (p: Point) => ({ x: p.x, y: p.y - 40 });
+// The wick turns with the candle. The flame rises vertically from its tip.
+export const flame = (p: RuntimePartState) => ({
+  x: p.x + 30 * Math.sin(p.angle), y: p.y - 30 * Math.cos(p.angle) - 10,
+});
 export const inReach = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) <= 32;
 export const rocketTail = (p: RuntimePartState, length = 44): Point => ({
   x: p.x - length * Math.sin(p.angle), y: p.y + length * Math.cos(p.angle),

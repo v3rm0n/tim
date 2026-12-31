@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { part } from '../levels/builders';
 import { PartLink, RuntimePartState } from '../types/game';
 import { resolveDrives } from './drives';
-import { advanceFire } from './fire';
+import { advanceFire, flame } from './fire';
 import { getValidLinkInfo } from './linkTargets';
 import { initRapier, PhysicsSimulation } from './simulation';
 
@@ -55,6 +55,14 @@ describe('Generator circuits', () => {
 });
 
 describe('Flame and fuse', () => {
+  it('keeps the heat above the wick when a candle tips over', () => {
+    const wax = { ...part('wax', 'candle', 300, 240, undefined, 90), powered: true };
+    expect(flame(wax)).toEqual({ x: 330, y: 230 });
+    const fuse: RuntimePartState = part('delay', 'fuse', 400, 230);
+    advanceFire([wax, fuse], 1 / 60);
+    expect(fuse.powered).toBe(true);
+  });
+
   it('chains two fuses in either order and fires each terminal once at its labeled time', () => {
     for (const reverse of [false, true]) {
       const first: RuntimePartState = { ...part('first', 'fuse', 260, 200, { width: 80 }), flipped: true };
@@ -89,7 +97,8 @@ describe('Flame and fuse', () => {
 
   it('lights a wired candle on a signal and restores the unlit machine on reset', () => {
     const parts = [part('fire', 'candle', 300, 240), part('delay', 'fuse', 380, 200),
-      part('second', 'candle', 680, 240), part('last', 'fuse', 760, 200)];
+      part('second', 'candle', 680, 240), part('last', 'fuse', 760, 200),
+      part('shelf', 'plank', 490, 279, { width: 500 })];
     const links = [link('wire', 'delay', 'second'), link('wire', 'last', 'bell')];
     parts.push(part('bell', 'bell', 900, 400));
     for (let run = 0; run < 2; run++) {

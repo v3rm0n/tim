@@ -149,7 +149,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     } else if (
       p.type === 'rubber_ball' ||
       p.type === 'steel_ball' ||
-      p.type === 'cat' || p.type === 'mouse' ||
+      p.type === 'cat' || p.type === 'mouse' || p.type === 'fishbowl' ||
       p.type === 'domino' ||
       p.type === 'balloon' ||
       p.type === 'rocket'

@@ -42,15 +42,18 @@ describe('Flashlight and magnifying glass', () => {
     expect(wax.powered).toBe(true);
   });
 
-  it('latches a button strike, ignores a hit on the bezel and gives a wire control when attached', () => {
+  it('moves the button and beam with the barrel, ignores bezel hits and gives a wire control when attached', () => {
     for (const [x, wired, on] of [[120, false, true], [175, false, false], [120, true, false]] as const) {
-      const parts = [lamp, part('ball', 'steel_ball', x, 100), part('switch', 'switch', 560, 320)];
+      const parts = [lamp, part('ball', 'steel_ball', x, 100), part('switch', 'switch', 560, 320),
+        part('shelf', 'plank', 140, 360)];
       const sim = new PhysicsSimulation(parts, wired ? [{ id: 'w', type: 'wire', fromId: 'switch', toId: lamp.id }] : []);
       try {
         expect(sim.getLaserSegments()).toHaveLength(0);
         for (let f = 0; f < 120; f++) sim.step();
+        expect(sim.getStates()[0].y).toBeCloseTo(329, 0);
         expect(sim.getStates()[0].powered).toBe(on);
         expect(sim.getLaserSegments().length).toBe(on ? 1 : 0);
+        if (on) expect(sim.getLaserSegments()[0].y1).toBeCloseTo(329, 0);
       } finally { sim.destroy(); }
     }
   });
@@ -91,11 +94,27 @@ describe('Rocket flight', () => {
     });
   });
 
-  it('keeps a cold rocket in place and lights another fuse with hot exhaust', () => {
-    run([base[0]], ([ship]) => {
-      expect(ship.y).toBeCloseTo(500);
+  it('launches from the position and angle reached while the fuse was burning', () => {
+    const parts = [part('ship', 'rocket', 400, 320, undefined, 75),
+      part('pad', 'plank', 400, 409, { width: 160 }),
+      part('wax', 'candle', 180, 420), part('stand', 'plank', 180, 459, { width: 80 }),
+      part('timer', 'fuse', 280, 380, { width: 160 }), part('wall', 'brick_wall', 700, 380, undefined, 90)];
+    const sim = new PhysicsSimulation(parts, []);
+    try {
+      const [ship, , , , , wall] = sim.getStates();
+      for (let i = 0; i < 60; i++) sim.step();
       expect(ship.triggered).toBe(false);
-    });
+      expect(ship.y).toBeCloseTo(380, 0);
+      expect(ship.angle).toBeCloseTo(Math.PI / 2, 2);
+      for (let i = 0; i < 90; i++) sim.step();
+      expect(ship.triggered).toBe(true);
+      expect(ship.x).toBeGreaterThan(700);
+      expect(ship.y).toBeCloseTo(380, 0);
+      expect(wall.broken).toBe(true);
+    } finally { sim.destroy(); }
+  });
+
+  it('lights another fuse with hot exhaust', () => {
     run([...base, part('fuse', 'fuse', 480, 300)], ([, , fuse]) => expect(fuse.triggered).toBe(true));
   });
 

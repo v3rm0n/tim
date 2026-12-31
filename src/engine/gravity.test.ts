@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GRAVITY_LEVELS } from '../levels/gravityLevels';
 import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
-import { PartInstance, PartLink, PartType } from '../types/game';
+import { BOARD_HEIGHT, FRAME_THICKNESS, PartInstance, PartLink, PartType } from '../types/game';
 import { getLinkPortPos } from './geometry';
 import { getValidLinkInfo, routeIds, tieRope, touches } from './linkTargets';
 import { initRapier, PhysicsSimulation } from './simulation';
@@ -24,6 +24,49 @@ function run(parts: PartInstance[], links: PartLink[], check: (sim: PhysicsSimul
 function advance(sim: PhysicsSimulation, frames: number) {
   for (let i = 0; i < frames; i++) sim.step();
 }
+
+describe('Freestanding parts', () => {
+  for (const [type, base] of [['fishbowl', 32], ['rocket', 44], ['candle', 30], ['flashlight', 22]] as const) {
+    it(`lets a ${type} fall onto a shelf or the frame even when locked for editing`, () => {
+      const parts = [part(type, 300, 160), { ...part(type, 700, 160, 'locked'), locked: true },
+        part('plank', 300, 409)];
+      run(parts, [], sim => {
+        advance(sim, 180);
+        const [supported, free] = sim.getStates();
+        expect(supported.y).toBeCloseTo(400 - base, 0);
+        expect(free.y).toBeCloseTo(BOARD_HEIGHT - FRAME_THICKNESS - base, 0);
+        expect(free.triggered).toBe(false);
+        expect(sim.drainSounds().some(s => s.type === 'launch')).toBe(false);
+      });
+    });
+  }
+
+  it('carries a cold rocket sideways on a belt and drops it off the end', () => {
+    const rocket = { ...part('rocket', 300, 360), angle: Math.PI / 2 };
+    const belt = { ...part('conveyor', 500, 400), props: { width: 640, selfPowered: true } };
+    run([rocket, belt], [], sim => {
+      const [ship] = sim.getStates();
+      advance(sim, 60);
+      expect(ship.x).toBeGreaterThan(450);
+      expect(ship.y).toBeCloseTo(365, 0);
+      advance(sim, 120);
+      expect(ship.x).toBeGreaterThan(820);
+      expect(ship.y).toBeGreaterThan(450);
+      expect(ship.triggered).toBe(false);
+    });
+  });
+
+  it('rings a bell on contact but ignores a candle or unlit rocket falling beside it', () => {
+    for (const type of ['candle', 'rocket'] as const) {
+      for (const x of [300, 350]) {
+        run([part(type, x, 160), part('bell', 300, 400)], [], sim => {
+          advance(sim, 100);
+          expect(sim.isWon()).toBe(x === 300);
+        });
+      }
+    }
+  });
+});
 
 describe('Tying a rope', () => {
   it('reserves the factory knot on one end of the beam and allows replacing just the other end', () => {

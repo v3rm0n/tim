@@ -27,6 +27,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     hint: 'Lay the fuse across the rope. Its red tip gets a teal ring near the candle flame. Tilt a plank under the ball.',
     parts: [
       part('wax', 'candle', 360, 300),
+      part('stand', 'plank', 360, 339, { width: 80 }),
       part('hook', 'eye_hook', 500, 140),
       part('red', 'rubber_ball', 500, 360),
       part('catch', 'basket', 800, 600, { acceptBall: 'rubber_ball' }),
@@ -44,6 +45,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     hint: 'Flip the fuse so the red end sits on the right, by the flame. Try to meet the rope just as it swings through the middle. Use a vertical plank to stop an overshoot.',
     parts: [
       part('wax', 'candle', 840, 260),
+      part('stand', 'plank', 840, 299, { width: 80 }),
       part('hook', 'eye_hook', 720, 140),
       part('red', 'rubber_ball', 480, 300),
       part('catch', 'basket', 960, 580, { acceptBall: 'rubber_ball' }),
@@ -61,6 +63,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     hint: 'Wire a fuse to the fan. Place a windmill in the breeze and belt it to a generator. Power both the laser and motor. Mesh a second gear to reverse the drive.',
     parts: [
       part('wax', 'candle', 200, 520),
+      part('stand', 'plank', 200, 559, { width: 80 }),
       part('fan', 'fan', 160, 240, { initiallyPowered: false }),
       part('motor', 'motor', 760, 200, { requiresPower: true }),
       part('out', 'gear', 1020, 360),
@@ -96,6 +99,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       part('starter', 'steel_ball', 120, 140),
       part('runner', 'gerbil', 360, 300),
       part('wax', 'candle', 320, 600),
+      part('stand', 'plank', 320, 639, { width: 80 }),
       part('fan', 'fan', 540, 300, { requiresPower: true, initiallyPowered: false }),
       part('air', 'balloon', 660, 600),
       part('bell', 'bell', 980, 120, { acceptBall: 'balloon' }),

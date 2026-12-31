@@ -14,6 +14,7 @@ import { getPartDimensions } from '../engine/partCatalog';
 import { getSprite } from './spriteAtlas';
 import { LightPass, paintSprite, Sprite } from './lighting';
 import { drawMounts } from './mounts';
+import { flame } from '../engine/fire';
 
 export { nearestPegHole } from './pegGrid';
 
@@ -109,6 +110,7 @@ export function drawPart(
     case 'solar_panel':
     case 'fishbowl':
     case 'bulb': {
+      if (state.type === 'fishbowl') ctx.rotate(state.angle);
       const sp = getSprite(state.type === 'mouse_hole' && state.triggered ? 'occupied'
         : state.type === 'bulb' && state.powered ? 'bulbOn' : state.type);
       if (state.flipped) ctx.scale(-1, 1);
@@ -318,8 +320,14 @@ export function drawPart(
     }
     case 'candle': {
       const candle = getSprite('candle');
+      ctx.save();
+      ctx.rotate(state.angle);
       if (candle) sprite(candle, -19, -31, 38, 62);
-      if (state.powered && pass !== 'cast') light(ctx, 0, -40, false, state.spinAngle ?? 0);
+      ctx.restore();
+      if (state.powered && pass !== 'cast') {
+        const tip = flame(state);
+        light(ctx, tip.x - state.x, tip.y - state.y, false, state.spinAngle ?? 0);
+      }
       break;
     }
     case 'fuse':

@@ -34,12 +34,13 @@ The original soundtrack, *Loose Screws*, starts when you enter a puzzle, open th
 
 On an empty board, choose a machine, press Play and then Reset to experiment. Clear returns to the eleven examples. Export your layout first if you want to keep it.
 
+- Fishbowls, candles, flashlights and unlit rockets fall when you press Play. Give them a plank to rest on or let them ride a conveyor. Lock Piece protects your layout while building. A locked piece still moves during Play.
 - Try **Cat nap** to see how a cat starts a chase. Look under Movers for the **Mouse**, **Cat** and **Fishbowl**. A mouse keeps running after the cat loses interest. Each **Mouse Hole** under Goals holds one mouse and can send a wire signal.
 - Try **Night light** to turn a bucket pull into a launch. Under Power, tie the bucket to a **Pull-cord Bulb**. Aim the beam at a **Solar Panel** and connect its gold power lead to the motor. The motor stops when the light is blocked.
 - Find the **Jack-in-the-Box** under Structure. Belt a drive to its hub. Each full turn launches whatever is on the lid in the direction of the arrow. Flip the motor or reverse the gears to send it the other way.
 - Try **Sky show** to launch a rocket through bricks. Under Power, the **Flashlight** switches on when something hits its gold button. Add a wire to control it instead. In Build mode, the dashed line previews its aim.
 - Under Forces, slide a **Magnifying Glass** along a flashlight or laser beam. A mirror can turn the beam before it reaches the glass. A teal ring marks a wick, red fuse tip or rocket tail within reach of the focus. Select an unwired candle and choose **Start unlit** to try lighting it.
-- Aim a **Rocket** from Movers and ignite the red tail with a flame, spark or focused light. Its exhaust can light another wick or burn through a rope. A **Brick Wall** from Structure breaks on impact and drops anything resting on it. A plank stops the rocket. Reset restores the whole machine.
+- Ignite a **Rocket** from Movers with a flame, spark or focused light at the red tail. It flies in the direction its nose points at ignition. Its exhaust can light another wick or burn through a rope. A **Brick Wall** from Structure breaks on impact and drops anything resting on it. A plank in the flight path stops the rocket. Reset restores the whole machine.
 - Try **Chain reaction** to play the machine inspired by the [original workshop concept](docs/concept-art/pass1-a-hero-board.jpg). Follow the beam to the fan and watch the dominoes start the conveyor. The rubber ball loads a bucket that pulls the gate open.
 - In **Slow burn**, the gold lead supplies the laser and the teal wire tells it when to fire. Under Power, belt a spinning shaft to a **Generator**, select **Power** and tap a laser, motor, fan or magnet. A gold bolt lights when electricity reaches the socket.
 - Look under Forces for **Candle** and **Fuse**. A candle starts lit unless a wire controls ignition. Wind blows it out. Bring the red end of a fuse near the flame until a teal ring appears. Each length step adds a quarter second. Flip changes the direction of the burn.
@@ -48,7 +49,7 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - Select a piece and turn on **Lock Piece** in the tray to prevent accidental moves, rotation, flipping, resizing or deletion while building. Turn it off to edit the piece again. On compact screens use **Lock** and **Unlock** in the editing toolbar. Connections stay editable and physics still works during Play. Export preserves lengths and locks.
 - Try **Knock-on** to see a punch set off the bellows. Both parts live under Forces. Press their gold controls with a moving part. Let go between strikes. Flip reverses the direction and rotation changes the aim.
 - Select the **Boxing Glove** to see its maximum reach. A solid obstruction stops the punch. The glove can hit a switch, scissors, another button, a wheel or an unmarked bell.
-- A short puff from the **Bellows** pushes a balloon, domino or rubber ball and briefly spins a windmill. Steel and buckets are too heavy.
+- A short puff from the **Bellows** pushes a balloon, domino or rubber ball and briefly spins a windmill. Steel, buckets and fishbowls are too heavy.
 - Find **Trampoline** under Structure. Land a ball on the fabric side to gain height on each bounce. Leave it level for repeat jumps or tilt it to redirect a moving ball.
 - Airflow appears during Play when a fan has power. Wire a switch to the fan to delay the breeze.
 - Aim a desk fan at a windmill. Select the windmill, choose **Belt** and tap a gear or conveyor. Flip reverses the output.

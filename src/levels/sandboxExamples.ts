@@ -105,6 +105,7 @@ export const SANDBOX_EXAMPLES: SandboxExample[] = [
       piece('motor', 'motor', 220, 260),
       piece('gen', 'generator', 440, 260),
       piece('wax', 'candle', 280, 480),
+      piece('stand', 'plank', 280, 519, 0, 80),
       piece('delay', 'fuse', 380, 440, 0, 160),
       piece('laser', 'laser', 620, 360),
       piece('sensor', 'sensor', 900, 360),
@@ -120,12 +121,14 @@ export const SANDBOX_EXAMPLES: SandboxExample[] = [
   {
     name: 'Sky show',
     icon: 'rocket',
-    tip: 'Steel clicks the flashlight on. Slide the lens to put the focus on the rocket tail.',
+    tip: 'Steel clicks the flashlight on. Keep the rocket on its shelf and slide the lens to focus on the tail.',
     parts: [
       piece('steel', 'steel_ball', 180, 220),
       piece('lamp', 'flashlight', 200, 500),
+      piece('bench', 'plank', 200, 531, 0, 140),
       piece('glass', 'magnifier', 460, 500),
       piece('rocket', 'rocket', 600, 460),
+      piece('pad', 'plank', 600, 513, 0, 80),
       piece('wall', 'brick_wall', 600, 300),
       piece('bell', 'bell', 600, 140),
     ],
@@ -134,7 +137,7 @@ export const SANDBOX_EXAMPLES: SandboxExample[] = [
   {
     name: 'Cat nap',
     icon: 'cat',
-    tip: 'The mouse runs from the cat. Slide the fishbowl to the other side to change where the cat goes.',
+    tip: 'The mouse runs from the cat. Move the bowl along the shelf, then try letting it fall off the end.',
     parts: [
       piece('bowl', 'fishbowl', 120, 340),
       piece('cat', 'cat', 240, 342),

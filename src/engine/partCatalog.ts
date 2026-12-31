@@ -15,7 +15,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   fishbowl: {
     type: 'fishbowl', name: 'Fishbowl', category: 'movers',
     width: 70, height: 64, shape: 'box', rotatable: false, flippable: false, snapDegrees: 15,
-    description: 'Attracts a cat within 360 units on the same level. The cat settles beside the glass.',
+    description: 'Set the bowl on a shelf. A cat within 360 units on the same level will follow it and settle beside the glass.',
   },
   mouse_hole: {
     type: 'mouse_hole', name: 'Mouse Hole', category: 'goals',
@@ -40,7 +40,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   flashlight: {
     type: 'flashlight', name: 'Flashlight', category: 'power',
     width: 96, height: 44, shape: 'box', rotatable: true, flippable: true, snapDegrees: 15, wireTarget: true,
-    description: 'Drop a ball on the gold button or wire a signal. Mirrors turn the light. A magnifying glass focuses it into heat.',
+    description: 'Rest it on a shelf to steady the beam. Drop a ball on the gold button or wire a signal. A magnifying glass focuses the light into heat.',
   },
   magnifier: {
     type: 'magnifier', name: 'Magnifying Glass', category: 'forces',
@@ -50,7 +50,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   rocket: {
     type: 'rocket', name: 'Rocket', category: 'movers',
     width: 40, height: 88, shape: 'box', rotatable: true, flippable: false, snapDegrees: 15,
-    description: 'Aim the nose and light the red tail with a spark or focused light. The rocket breaks bricks and its exhaust can light other parts.',
+    description: 'Support it until a spark or focused light reaches the red tail. It flies where the nose points at ignition and breaks bricks.',
   },
   brick_wall: {
     type: 'brick_wall', name: 'Brick Wall', category: 'structure',
@@ -200,7 +200,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     type: 'candle', name: 'Candle', category: 'forces',
     width: 40, height: 60, shape: 'box',
     rotatable: false, flippable: false, snapDegrees: 15, wireTarget: true,
-    description: 'Lights fuses and rockets, burns ropes and pops balloons. Wind blows it out. Relight the wick with a spark or focused light.',
+    description: 'Stand it on a shelf to keep the flame in place. It lights fuses and rockets, burns ropes and pops balloons. Wind blows it out.',
   },
   fuse: {
     type: 'fuse', name: 'Fuse', category: 'forces',

@@ -16,8 +16,15 @@ export function hasAdjustableLength(type: PartType) {
 
 export function needsClearance(type: PartType, sandbox: boolean) {
   return ['mouse', 'cat', 'fishbowl', 'mouse_hole', 'jack_box', 'bulb', 'solar_panel'].includes(type) ||
-    type === 'rocket' || type === 'brick_wall' || type === 'flashlight' ||
+    type === 'rocket' || type === 'brick_wall' || type === 'flashlight' || type === 'candle' ||
     type === 'magnifier' || type === 'fuse' || (sandbox && hasAdjustableLength(type));
+}
+
+/** Extent along the normal of a supporting surface, including a tilted load. */
+export function projectedHalfHeight(part: RuntimePartState, surfaceAngle = 0) {
+  const { width, height, radius } = getPartDimensions(part.type, part.props);
+  const angle = part.angle - surfaceAngle;
+  return radius ?? (height * Math.abs(Math.cos(angle)) + width * Math.abs(Math.sin(angle))) / 2;
 }
 
 export function clampToBoard(part: PartInstance, sandbox = false): { x: number; y: number } {
