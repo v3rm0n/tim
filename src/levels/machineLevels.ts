@@ -102,7 +102,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'PERFECT TIMING',
     slug: 'perfect-timing',
     goalDescription: 'Free the swinging bucket and get the rubber ball into the basket.',
-    hint: 'Start the balloon below a red handle. Time the cut so the bucket hits the left end of the seesaw. Use the plank to stop an overshoot.',
+    hint: 'Place the scissors across the rope near the eye hook and start the balloon below a red handle so the bucket hits the left end of the seesaw. Use the plank to stop an overshoot.',
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['perfect-timing-load'] },
       { kind: 'filled', label: 'Basket', targets: ['perfect-timing-goal'] },
@@ -111,7 +111,6 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     parts: [
       part('perfect-timing-anchor', 'eye_hook', 720, 160),
       part('perfect-timing-load', 'bucket', 480, 300),
-      part('perfect-timing-blades', 'scissors', 700, 220),
       part('perfect-timing-beam', 'seesaw', 860, 580),
       part('perfect-timing-ball', 'rubber_ball', 885, 534),
       part('perfect-timing-goal', 'basket', 1040, 620, { acceptBall: 'rubber_ball' }),
@@ -122,10 +121,12 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'balloon', count: 1 },
       { type: 'plank', count: 1, props: { width: 220 } },
+      { type: 'scissors', count: 1 },
     ],
     solutionParts: [
       loose('perfect-timing-solution-timer', 'balloon', 660, 380),
       loose('perfect-timing-solution-stop', 'plank', 1100, 460, { width: 220 }, 90),
+      loose('perfect-timing-solution-blades', 'scissors', 700, 220),
     ],
   },
   {

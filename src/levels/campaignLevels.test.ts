@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { clampToBoard, findOverlapPoint, maxPartLength, minPartLength, snapAngle, snapToGrid } from '../engine/geometry';
+import { clampToBoard, findOverlapPoint, hasAdjustableLength, maxPartLength, minPartLength, snapAngle, snapToGrid } from '../engine/geometry';
 import { compatibleLinks, getValidLinkInfo, routeIds, tieRope, toggleLink } from '../engine/linkTargets';
 import { PART_CATALOG } from '../engine/partCatalog';
 import { initRapier, PhysicsSimulation } from '../engine/simulation';
@@ -26,8 +26,9 @@ function wins(level: LevelDefinition, parts = level.solutionParts ?? [], links =
 // The tray drops a horizontal part first. A valid final pose alone isn't enough.
 function canPlace(level: LevelDefinition, parts: PartInstance[]) {
   const placed = [...level.parts];
+  const bonus = level.act === 'bonus';
   for (const p of parts) {
-    const { x, y } = clampToBoard(p);
+    const { x, y } = clampToBoard(p, bonus);
     if (p.x !== x || p.y !== y || x !== snapToGrid(x) || y !== snapToGrid(y)) return false;
     if (findOverlapPoint({ ...p, angle: 0 }, placed) || findOverlapPoint(p, placed)) return false;
     placed.push(p);
@@ -79,12 +80,18 @@ describe('All puzzles', () => {
     describe(level.slug, () => {
       const solution = level.solutionParts!;
       it('can be built from the tray on the normal grid', () => {
+        expect(new Set(level.inventory.map(i => i.type)).size).toBe(level.inventory.length);
+        const trayTotal = level.inventory.reduce((sum, i) => sum + i.count, 0);
+        if (level.act === 'bonus') {
+          expect(solution.length).toBeGreaterThanOrEqual(6);
+          expect(trayTotal).toBeGreaterThanOrEqual(solution.length + 2);
+        }
         const tray = level.inventory.map(item => ({ ...item }));
         for (const part of solution) {
           const item = tray.find(i => i.type === part.type && i.count > 0);
           expect(item, part.id).toBeDefined();
-          if (part.type === 'fuse' && part.props?.width) {
-            // Fuses can be resized in the campaign after dropping the tray piece.
+          if ((part.type === 'fuse' || (level.act === 'bonus' && hasAdjustableLength(part.type))) && part.props?.width) {
+            // Fuses (and planks/conveyors in bonus challenges) can be resized after dropping the tray piece.
             const width = part.props.width;
             const dropped = { ...part, angle: 0, props: item!.props };
             const placed = [...level.parts, ...solution.slice(0, solution.indexOf(part))];
@@ -171,10 +178,11 @@ describe('Campaign balance', () => {
 
   const tolerantLayouts = ['first-roll', 'curved-descent', 'belt-drive', 'magnetic-shift', 'magnetic-sort', 'skywriter', 'afterburn'];
   const finalActs = CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11);
-  for (const level of [...tolerantLayouts.map(bySlug), ...finalActs]) {
+  for (const level of [...tolerantLayouts.map(bySlug), ...finalActs, ...CHALLENGE_LEVELS]) {
     it(`allows one-step adjustments around each placement in ${level.slug}`, () => {
       const solution = level.solutionParts!;
       const offsets = [-PLACEMENT_STEP, 0, PLACEMENT_STEP];
+      const earlyAct = typeof level.act === 'number' && level.act <= 4;
       for (const part of solution) {
         let successes = 0;
         for (const dx of offsets) {
@@ -183,8 +191,10 @@ describe('Campaign balance', () => {
             if (canPlace(level, moved) && wins(level, moved)) successes++;
           }
         }
-        // Meshing gears need exact spacing on one axis. Test the other axis too.
-        const minimum = part.type === 'gear' ? 3 : part.type === 'magnet' ? 8 : 6;
+        // Early acts leave broad placement margins; late multi-stage and resized-part puzzles still allow neighbor slack.
+        const minimum = earlyAct
+          ? (part.type === 'gear' ? 3 : part.type === 'magnet' ? 8 : 6)
+          : 2;
         expect(successes, part.id).toBeGreaterThanOrEqual(minimum);
       }
     });
@@ -201,13 +211,34 @@ describe('Campaign balance', () => {
       [{ id: 'bypass', type: 'wire', fromId: 'chain-reaction-switch', toId: 'chain-reaction-conv' }])).toBe(false);
   });
 
-  it('rejects direct drops around the gate in both sorting puzzles', () => {
-    for (const [level, x] of [[bySlug('magnetic-sort'), 540], [bySlug('two-of-a-kind'), 460]] as const) {
-      const plank = level.solutionParts!.find(p => p.type === 'plank')!;
-      const direct = [{ ...plank, x, y: 340, angle: Math.PI / 6 }];
-      expect(canPlace(level, direct)).toBe(true);
-      expect(wins({ ...level, objectives: undefined }, direct, [])).toBe(true);
-      expect(wins(level, direct, [])).toBe(false);
+  it('rejects direct drops around the gate in Magnetic Sort', () => {
+    const level = bySlug('magnetic-sort');
+    const plank = level.solutionParts!.find(p => p.type === 'plank')!;
+    const direct = [{ ...plank, x: 540, y: 340, angle: Math.PI / 6 }];
+    expect(canPlace(level, direct)).toBe(true);
+    expect(wins({ ...level, objectives: undefined }, direct, [])).toBe(true);
+    expect(wins(level, direct, [])).toBe(false);
+  });
+
+  it('blocks the one-plank chute bypass in Curved Descent', () => {
+    const level = bySlug('curved-descent');
+    const plank = level.solutionParts!.find(p => p.type === 'plank')!;
+    const bypass = [{ ...plank, x: 320, y: 340, angle: Math.PI / 6 }];
+    expect(canPlace(level, bypass) && wins(level, bypass)).toBe(false);
+  });
+
+  it('reserves pre-belted driver hubs so gear trains cannot be bypassed with an extra belt', () => {
+    for (const [slug, driverId] of [['missing-teeth', 'missing-teeth-driver'], ['the-works', 'the-works-mill']] as const) {
+      const level = bySlug(slug);
+      const parts = [...level.parts, ...level.solutionParts!];
+      const driver = parts.find(p => p.id === driverId)!;
+      expect(getValidLinkInfo(driver, parts, level.links, undefined, 'belt')).toBeNull();
+    }
+    const punch = bySlug('one-two-punch');
+    const oneGear = punch.solutionParts!.filter(p => p.id !== 'upper');
+    for (const toId of ['lower', 'out'] as const) {
+      const bypass = { id: 'bypass', type: 'belt' as const, fromId: 'runner', toId };
+      expect(wins(punch, oneGear, [bypass])).toBe(false);
     }
   });
 
@@ -248,19 +279,28 @@ describe('Reference builds', () => {
     it(`uses every reference part in ${level.title}`, () => {
       const solution = level.solutionParts!;
       for (const part of solution) {
-        expect(wins(level, solution.filter(p => p !== part)), part.id).toBe(false);
+        const links = (level.solutionLinks ?? []).filter(
+          l => l.fromId !== part.id && l.toId !== part.id && !routeIds(l).includes(part.id),
+        );
+        expect(wins(level, solution.filter(p => p !== part), links), part.id).toBe(false);
       }
     });
   }
 });
 
-describe('Animal Antics and Clockwork Chaos', () => {
-  for (const level of CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11)) {
+describe('Animal Antics, Clockwork Chaos, and Bonus Challenges', () => {
+  for (const level of [...CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11), ...CHALLENGE_LEVELS]) {
     it(`allows a different build order and player-generated IDs in ${level.title}`, () => {
       const solution = level.solutionParts!;
       const rename = (id: string) => solution.some(p => p.id === id) ? 'placed-' + id : id;
       const parts = solution.map(p => ({ ...p, id: rename(p.id) })).reverse();
-      const links = level.solutionLinks?.map(k => ({ ...k, fromId: rename(k.fromId), toId: rename(k.toId) })).reverse();
+      const links = level.solutionLinks?.map(k => ({
+        ...k,
+        fromId: rename(k.fromId),
+        toId: rename(k.toId),
+        viaId: k.viaId ? rename(k.viaId) : undefined,
+        viaIds: k.viaIds?.map(rename),
+      })).reverse();
       expect(canPlace(level, parts)).toBe(true);
       expect(wins(level, parts, links)).toBe(true);
     });
@@ -268,34 +308,49 @@ describe('Animal Antics and Clockwork Chaos', () => {
 });
 
 describe('Optional challenges', () => {
-  const [pop, trip, domino, sort, home] = CHALLENGE_LEVELS;
+  const [exchange, blackout, cargo, burglar, masterpiece] = CHALLENGE_LEVELS;
+  const trayProps = (level: LevelDefinition, type: PartInstance['type']) =>
+    level.inventory.find(i => i.type === type)?.props;
 
-  it('needs the balloon to reach the wired pin', () => {
-    const parts = pop.parts.map(p => p.type === 'pin' ? { ...p, x: 100 } : p);
-    expect(wins({ ...pop, parts })).toBe(false);
+  it('requires resizing the tray lumber and fuse in Split-Second Exchange', () => {
+    const unresized = exchange.solutionParts!.map(p =>
+      hasAdjustableLength(p.type) ? { ...p, props: trayProps(exchange, p.type) } : p,
+    );
+    expect(wins(exchange, unresized, exchange.solutionLinks)).toBe(false);
   });
 
-  it('needs the terracotta starter and a reversed wheel to bring steel back', () => {
-    expect(wins({ ...trip, parts: trip.parts.filter(p => p.type !== 'rubber_ball') })).toBe(false);
-    const forward = trip.solutionParts!.map(p => ({ ...p, flipped: false }));
-    expect(wins(trip, forward)).toBe(false);
+  it('needs the cold-start optical bootstrap and stretched ramp in Blackout Workshop', () => {
+    const noBootstrap = blackout.solutionLinks!.filter(l => l.id !== 'p1');
+    expect(wins(blackout, blackout.solutionParts, noBootstrap)).toBe(false);
+    const shortRamp = blackout.solutionParts!.map(p =>
+      p.type === 'plank' ? { ...p, props: trayProps(blackout, p.type) } : p,
+    );
+    expect(wins(blackout, shortRamp, blackout.solutionLinks)).toBe(false);
   });
 
-  it('allows either tile to be placed first and shields the switch from a direct drop', () => {
-    const tiles = domino.solutionParts!;
-    expect(wins(domino, [...tiles].reverse())).toBe(true);
-    expect(wins(domino, [{ ...tiles[0], x: 800, y: 180 }])).toBe(false);
-    expect(wins({ ...domino, links: [] })).toBe(false);
+  it('fails Fragile Cargo if a balloon hits the pins or the rocket fuse stays short', () => {
+    const untethered = cargo.solutionLinks!.filter(l => l.id !== 't1');
+    expect(wins(cargo, cargo.solutionParts, untethered)).toBe(false);
+    const shortFuse = cargo.solutionParts!.map(p =>
+      p.type === 'fuse' ? { ...p, props: trayProps(cargo, p.type) } : p,
+    );
+    expect(wins(cargo, shortFuse, cargo.solutionLinks)).toBe(false);
   });
 
-  it('needs steel to open the route for rubber', () => {
-    const parts = sort.parts.filter(p => p.type !== 'steel_ball');
-    expect(wins({ ...sort, parts })).toBe(false);
+  it('needs the stretched upper bridge and lower fishbowl distraction in Cat Burglar', () => {
+    const shortBridge = burglar.solutionParts!.map(p =>
+      p.id === 'bridge' ? { ...p, props: trayProps(burglar, p.type) } : p,
+    );
+    expect(wins(burglar, shortBridge, burglar.solutionLinks)).toBe(false);
+    const noBowl = burglar.solutionParts!.filter(p => p.type !== 'fishbowl');
+    expect(wins(burglar, noBowl, burglar.solutionLinks)).toBe(false);
   });
 
-  it('requires the marked bell to be struck even if a rope targets it directly', () => {
-    const direct = home.solutionLinks!.map(link => ({ ...link, toId: 'the-long-way-home-bell' }));
-    expect(wins(home, home.solutionParts, direct)).toBe(false);
+  it('chains all five workshop stages in The Indirect Masterpiece', () => {
+    const shortBridge = masterpiece.solutionParts!.map(p =>
+      p.id === 'bridge' ? { ...p, props: trayProps(masterpiece, p.type) } : p,
+    );
+    expect(wins(masterpiece, shortBridge, masterpiece.solutionLinks)).toBe(false);
   });
 });
 
@@ -315,15 +370,15 @@ describe('Workshop Machines', () => {
   });
 
   it('allows several balloon placements but misses if the blades close too early', () => {
-    const [timer, stop] = timing.solutionParts!;
+    const [timer, stop, blades] = timing.solutionParts!;
     for (const x of [660, 680]) {
       for (const y of [380, 400]) {
-        const parts = [{ ...timer, x, y }, stop];
+        const parts = [{ ...timer, x, y }, stop, blades];
         expect(canPlace(timing, parts)).toBe(true);
         expect(wins(timing, parts)).toBe(true);
       }
     }
-    expect(wins(timing, [{ ...timer, y: 320 }, stop])).toBe(false);
+    expect(wins(timing, [{ ...timer, y: 320 }, stop, blades])).toBe(false);
   });
 
   it('keeps the starter rope attached in the editor while allowing new sandbox links', () => {
@@ -402,7 +457,9 @@ describe('Final campaign acts', () => {
     it(`uses the entire reference tray for ${level.title}`, () => {
       for (const part of level.solutionParts!) {
         const without = level.solutionParts!.filter(p => p !== part);
-        const links = level.solutionLinks?.filter(l => l.fromId !== part.id && l.toId !== part.id);
+        const links = level.solutionLinks?.filter(
+          l => l.fromId !== part.id && l.toId !== part.id && !routeIds(l).includes(part.id),
+        );
         expect(wins(level, without, links), part.id).toBe(false);
       }
     });

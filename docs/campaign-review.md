@@ -18,11 +18,11 @@ The campaign has eleven acts of five puzzles. Display numbers follow the order i
 | 46–50 | Hide & Squeak, Gone Fishing, Room Service, Catapult, House Guests | Build landings, distract a cat and relay the first arrival to the second chase. |
 | 51–55 | Wind It Back, Pull for Light, Sun Mill, Air Mail, Midnight Special | Reverse a launch, turn weight into light and power a motor from a beam. |
 
-Acts 1 and 2 introduce the parts. In Act 3 the player connects more of the machine. In Light Bounce, two staggered walls break up the old straight shot. In The Grand Machine the player wires the switch to the laser and rigs the bucket to pull the bell. The sensor still controls the trapdoor. Preinstalled connections reserve their inputs. Player-made links can still be replaced. A miniature on a target shows the load it needs.
+Acts 1 and 2 introduce the parts. In Act 3 the player connects more of the machine. In Light Bounce, two staggered walls break up the old straight shot. In The Grand Machine the player wires the switch to the laser and rigs the bucket to pull the bell. The sensor still controls the trapdoor. Preinstalled connections reserve their inputs (and preinstalled belt drivers reserve their hub so gear trains cannot be bypassed). Player-made links can still be replaced. A miniature on a target shows the load it needs.
 
-In 10, 15, 23, 52, 54, 55 and challenge 60 the player chooses how to route the counterweight rope. Tests try a direct line in each reference build, then reroute it through the chosen pulley and check that the machine works. The same check covers the hoists in 28 and 30.
+In 10, 15, 23, 52, 54, 55 and challenges 57, 59 and 60 the player chooses how to route the counterweight rope. Tests try a direct line in each reference build, then reroute it through the chosen pulley and check that the machine works. The same check covers the hoists in 28 and 30.
 
-Belt Drive and Magnetic Shift leave the final crossing to the player. Light Bounce holds the sensor for one second so the route is visible. Chain Reaction needs a leftward drive. Magnetic Sort and Two of a Kind require both an open gate and a catch. In Return Flight the bucket must also have been cut free to score.
+Belt Drive and Magnetic Shift leave the final crossing to the player. Curved Descent blocks a one-plank bypass around the chute. Light Bounce holds the sensor for one second so the route is visible. Chain Reaction needs a leftward drive. Magnetic Sort requires both an open gate and a catch. In Return Flight the bucket must also have been cut free to score. From late Act 6 onward, trays also begin including an occasional red-herring part, rising to two decoys in each optional challenge.
 
 Run `pnpm test` to check the tray, snap grid, initial drop and rotated pose for each reference build. Each puzzle must stay unsolved for 30 seconds untouched and win within 12 seconds with its reference build. The Grand Machine test also checks the switch, sensor, trapdoor and bucket.
 
@@ -37,7 +37,7 @@ The [five machine puzzles](../src/levels/machineLevels.ts) count toward campaign
 | 16 Catch the Wind | Capture airflow, belt a windmill to the conveyor and link a curved chute to a ramp. |
 | 17 Missing Teeth | Reverse the conveyor and place a seesaw so the steel ball launches the lighter one. |
 | 18 Snip & Spring | Drop steel on the red handles to free the seesaw, then bounce the rolling ball over a wall. |
-| 19 Perfect Timing | Time a balloon’s ascent so the falling bucket hits the seesaw. Build a backstop to catch the launched ball. |
+| 19 Perfect Timing | Place the blades across the hoist, time a balloon’s ascent so the falling bucket hits the seesaw, and build a backstop to catch the launched ball. |
 | 20 Full Circle | Wire the switch to the fan, cut the bucket loose and send the terracotta ball back to the bell. |
 
 The tests check that either gear can go in first on 17 and that four nearby balloon placements work on 19. On 20 the output belt must stay on the same roller while the machine waits for the switch and after the windmill starts.
@@ -58,71 +58,71 @@ The tests check each player connection independently, allow at least five nearby
 
 ## Act 6 — Ropes & Gravity
 
-The [five rope puzzles](../src/levels/gravityLevels.ts) start with a single balloon knot. In Freight Lift the two buckets carry loose balls. The heavier steel ball raises the lighter load when the player routes the rope over both pulleys in order. Point Taken separates pushing a handle from touching a tip. In Under Tension one end of the beam is tied down while the player rigs the other. The tests exercise each reference connection and check the lift after the bell rings.
+The [five rope puzzles](../src/levels/gravityLevels.ts) scale from three to five placed parts (`3–6` tray items, introducing the first spare decoy pieces in 29 and 30). Light Touch pairs balloon lift with a bridge and rebound. Wake-Up Call swings a player-hung pendulum bucket after a timed balloon pop. In Freight Lift the heavier steel load raises the lighter bucket across two pulleys before the player guides steel into the bell. Point Taken separates pushing a handle from touching a tip, and Under Tension rigs the free end of a tied seesaw while routing the released run across a spring. The tests exercise each reference connection and check the lift after the bell rings.
 
 ## Act 7 — Mechanical Mischief
 
-The [five new puzzles](../src/levels/mischiefLevels.ts) test the timing of a single impact and how it travels through a machine. In Third Time Up the reference solution cuts the rope after the third landing. The falling bucket hits a switch the player wires to a gate. In Right Hook one bucket triggers the glove that punches the other. Special Delivery uses a flying domino to start a belt. In One-Two Punch a bouncing steel ball presses the bellows from below. The puff pushes terracotta onto the glove button. Its punch wakes the wheel and the gear train carries the second steel ball left.
+The [five mischief puzzles](../src/levels/mischiefLevels.ts) test impact timing across `3–6` placed parts. In Third Time Up the player places the mat, blades and ramp so the third bounce cuts the rope and drops the bucket onto a wired switch. Second Wind opens a gate to cut a balloon tether into a bellows puff that rebounds terracotta onto the bell. Right Hook uses one bucket to trigger the glove that punches a player-hung pendulum into a wheel-driven conveyor. Special Delivery flies a domino off a shelf into a wheel and rebounds terracotta back over the belt. In One-Two Punch a bouncing steel ball pumps the bellows, pushes terracotta onto the glove to wake the wheel, and drives a five-gear train whose side gear pops the release balloon while reversing the conveyor.
 
-The tests remove each tray piece from each reference build in turn. They also check that connecting the wheel straight to the output gear sends the conveyor the wrong way. Other working solutions still count.
+The tests remove each reference piece and link in turn and verify that one-gear belt shortcuts cannot unlock or reverse One-Two Punch.
 
 ## Act 8 — Power & Timing
 
-The [five puzzles](../src/levels/powerLevels.ts) separate electricity from control. First Light introduces the generator and its gold lead. In Burn After Reading a spark burns through the rope holding a seesaw. Cross Fire asks the player to cut a swinging bucket free and guide it onto a switch. In Hot Start one generator can run the gate’s laser and the conveyor motor together.
+The [five power puzzles](../src/levels/powerLevels.ts) separate electricity from control across `4–5` required parts. First Light wakes a wheel-driven generator to fire a reflected laser into a gate sensor. Burn After Reading wakes a generator, pops a gate balloon, and burns a spark across a seesaw tether onto a spring. Cross Fire powers a fan whose breeze pushes a swinging bucket across player-placed scissors onto a wired switch. Hot Start powers both a gate laser and a conveyor motor from one generator while routing the released cargo down to the basket.
 
-In Catch the Draft the wheel supplies electricity while the fuse controls the gust. The reference build uses a two-second delay. A quarter second earlier or later misses the bell. Tests check both misses and remove each player connection and piece in turn from all five builds.
+In Catch the Draft the player rigs both the wheel-generator power train and a two-second fuse (`width: 160`) so the fan catches a rising balloon at bell height. A quarter second earlier or later misses the bell; tests check both misses and verify every reference part and link.
 
 ## Act 9 — Sparks & Smoke
 
-The [five puzzles](../src/levels/sparksLevels.ts) track the events that finish the machine. None requires a bell or basket. The tests check both placement orders, repeated runs, missing parts, missing connections and untouched boards.
+The [five sparks puzzles](../src/levels/sparksLevels.ts) require `4–6` parts (`5–7` in the tray) and track event objectives rather than bells or baskets. The tests check reverse placement orders, repeated runs, missing parts, missing connections and untouched boards.
 
 | Level | Decision for the player |
 |---|---|
-| 41 In Focus | Find the turn and focal distance that light a wick for a full second. |
-| 42 Skywriter | Press the flashlight button, ignite a fuse and send the rocket through the marked top edge. |
-| 43 Afterburn | Break two walls on one flight and skim both wicks with the exhaust. |
-| 44 Birthday Surprise | Protect two rising balloons while all three candles stay out for three seconds. |
-| 45 Smoke Signals | Break a support to release steel and use the switch to launch the second rocket. Both balloons must pop. |
+| 41 In Focus | Switch on the flashlight by impact, turn its beam with two mirrors and focus heat on the wick for a full second. |
+| 42 Skywriter | Bounce into the flashlight button, focus light onto a stretched fuse and steer the rocket out the top edge. |
+| 43 Afterburn | Wake the generator, turn and focus the laser onto a stretched fuse, break two brick walls and light both candles in flight. |
+| 44 Birthday Surprise | Tether two balloons clear of pins while waking a powered fan that keeps all three candles out for three seconds. |
+| 45 Smoke Signals | Focus a beam to launch the wall-breaching rocket, drop steel onto the switch for the top-exit rocket and pop both balloons. |
 
 ## Act 10 — Animal Antics
 
-The [five animal puzzles](../src/levels/animalLevels.ts) teach the chase before adding switches, an arrival signal and a timed distraction.
+The [five animal puzzles](../src/levels/animalLevels.ts) progress from `3` to `6` required parts (`3–7` in the tray), combining cat-and-mouse chases with switches, signals, rockets and optics.
 
 | Level | Decision for the player |
 | --- | --- |
-| 46 Hide & Squeak | Choose which side of the mouse to put the cat on and bridge a two-stage drop. |
-| 47 Gone Fishing | Draw the cat across a switch and catch steel below the gate. |
-| 48 Room Service | Wire the first arrival to a release and reverse the conveyor to strike the bell. |
-| 49 Catapult | Keep the cat busy while the mouse jumps to a higher landing. |
-| 50 House Guests | Use the upstairs arrival and a reflected beam to start the downstairs chase. |
+| 46 Hide & Squeak | Choose where to place the cat and bridge a two-stage drop to the mouse hole. |
+| 47 Gone Fishing | Lure the cat across a switch, wire the release and route steel into the basket. |
+| 48 Room Service | Bridge the mouse chase to signal a release, then wake and reverse a gear-driven conveyor into the bell. |
+| 49 Catapult | Distract the cat, breach the brick wall by rocket and wind a spring box to launch the mouse home. |
+| 50 House Guests | Chain an upstairs chase into a generator-powered optical relay that opens the downstairs run. |
 
 ## Act 11 — Clockwork Chaos
 
-The [five clockwork puzzles](../src/levels/clockworkLevels.ts) couple an intermittent launcher to light, rope and belt systems.
+The [five clockwork puzzles](../src/levels/clockworkLevels.ts) require `4–7` parts (`4–8` in the tray), culminating in a seven-part campaign finale in Midnight Special.
 
 | Level | Decision for the player |
 | --- | --- |
-| 51 Wind It Back | Reverse the shaft and launch steel over the divider. |
-| 52 Pull for Light | Load the bucket and focus the bulb on a wick for two seconds. |
-| 53 Sun Mill | Reach a solar panel behind a screen and turn wind into a belt drive. |
-| 54 Air Mail | Launch steel into a pail, then ignite a rocket and clear the roof. |
-| 55 Midnight Special | Pull on the bulb, power a box through the solar panel and keep the cat occupied during the mouse’s flight. |
+| 51 Wind It Back | Ramp rubber into the wheel, reverse the shaft with a gear and wind the box to throw steel left over the wall. |
+| 52 Pull for Light | Ramp steel into a pulley hoist to light the bulb, bend its beam around a baffle with two mirrors and focus on the wick. |
+| 53 Sun Mill | Route laser light around a screen to power the fan, catch its breeze to reverse the gear-driven conveyor and bridge the drop. |
+| 54 Air Mail | Wind the box by windmill to toss steel into the bulb hoist, then turn and focus the bulb onto a stretched rocket fuse. |
+| 55 Midnight Special | Hoist the bulb on, snake light around the screen to the solar panel, reverse the motor train to launch the mouse and distract the cat. |
 
-The tests replay both acts with the tray pieces placed in reverse order under new IDs. They also move each piece one grid step in each direction while holding the others fixed. At least six of the nine positions must work for each piece except the meshing gear, which has to stay on the gear train’s pitch circle.
+The tests replay Acts 10, 11 and all five optional challenges with the tray pieces placed in reverse order under player-generated IDs, and verify grid-step neighbor slack around every placement.
 
 ## Optional challenges
 
-The [five challenges](../src/levels/challengeLevels.ts) have their own progress count. They are always available. Finishing Midnight Special ends the main campaign.
+The [five challenges](../src/levels/challengeLevels.ts) have their own progress count and are always available. They serve as expert synthesis boards (`6–8` required parts, `8–10` pieces in the crate including two decoys each, conceptual TIM-style hints, and unlocked plank, conveyor and fuse length adjustment).
 
 | Level | Decision for the player |
 | --- | --- |
-| 56 Out of Reach | Steer a balloon past a shelf and wire the pin to a gate. |
-| 57 Return Trip | Use terracotta to wake a reversed Gerbil Wheel and bridge the return path for steel. |
-| 58 Last Domino | Fill the gap and position the last tile to tip under a cover onto the switch. |
-| 59 Two of a Kind | Use airflow to separate rubber from steel, then send steel to the switch. |
-| 60 The Long Way Home | Connect the bucket to a gate and launch the released ball at a sheltered bell. |
+| 56 Split-Second Exchange | Reverse the wind-driven belt and stretch a left return ramp while burning a right-hand seesaw tether into a spring rebound so both marked baskets stay filled together. |
+| 57 Blackout Workshop | Bootstrap a cold board from falling steel into a wheel-generator laser, bend light around a baffle to a solar-powered conveyor, and stretch a ramp into the bell hoist. |
+| 58 Fragile Cargo | Moor two balloons clear of pins while one breeze douses two candles and spins a windmill generator to fire a focused laser into a stretched rocket fuse. |
+| 59 Cat Burglar | Stretch an upstairs chase bridge to release a bulb counterweight, snake light to a solar motor, and distract a second cat before the spring box launches the second mouse. |
+| 60 The Indirect Masterpiece | Chain five workshop eras—distracted cat and mouse chase, wheel generator, wind-driven catapult, bulb counterweight hoist and focused rocket demolition—in one machine. |
 
-A bell with a ball emblem needs a strike from that ball. A bucket emblem means the bell needs a pull on its rope. Unmarked bells accept wires, ropes and direct hits. The tests cover this distinction along with the motor direction, balloon pop, domino placement and material sorting.
+A bell with a ball emblem needs a strike from that ball. A bucket emblem means the bell needs a pull on its rope. Unmarked bells accept wires, ropes and direct hits. The tests verify that every reference part and connection is indispensable, that unstretched tray lumber or fuses fail where resizing is required, and that pre-belted drivers cannot bypass gear trains.
 
 ## Original review before rebalancing
 

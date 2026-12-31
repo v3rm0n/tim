@@ -161,6 +161,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   onNextLevel,
 }) => {
   const [Simulation, setSimulation] = useState<typeof PhysicsSimulation>();
+  const canResizeAll = isSandbox || level?.act === 'bonus';
   // App keys each workshop by level, so history belongs to this board only.
   const [history, dispatch] = useReducer(buildReducer, level, initialBuild);
   const { parts, links, inventory } = history.draft ?? history.present;
@@ -368,7 +369,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         flipped: false,
         locked: false,
         props,
-      }, isSandbox);
+      }, canResizeAll);
 
       const newPart: PartInstance = {
         id: nextId(type.slice(0, 3)),
@@ -408,7 +409,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         overlapPoint: findOverlapPoint(newPart, partsRef.current),
       };
     },
-    [clientToBoard, isSandbox, cancelLink]
+    [clientToBoard, isSandbox, canResizeAll, cancelLink]
   );
 
   // Remove a player-placed part (returning it to campaign inventory)
@@ -443,11 +444,11 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       editPart(id, (p, board) => {
         if (p.locked || !PART_CATALOG[p.type].rotatable) return p;
         const rotated = { ...p, angle: p.angle + deltaDeg * Math.PI / 180 };
-        if (needsClearance(p.type, isSandbox) && !partFits(rotated, board)) return p;
+        if (needsClearance(p.type, canResizeAll) && !partFits(rotated, board)) return p;
         return rotated;
       });
     },
-    [editPart, isSandbox]
+    [editPart, canResizeAll]
   );
 
   const startLink = useCallback((part: PartInstance, option: LinkOption, at: Point = part) => {
@@ -515,7 +516,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         const snappedX = e.shiftKey ? rawX : snapToGrid(rawX);
         const snappedY = e.shiftKey ? rawY : snapToGrid(rawY);
 
-        const position = clampToBoard({ ...part, x: snappedX, y: snappedY }, isSandbox);
+        const position = clampToBoard({ ...part, x: snappedX, y: snappedY }, canResizeAll);
         // Pointer release can precede React's next render. Check the drop immediately.
         drag.overlapPoint = findOverlapPoint({ ...part, ...position }, partsRef.current);
         editPart(drag.partId, p => p.x === position.x && p.y === position.y ? p : { ...p, ...position }, true);
@@ -524,7 +525,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         const delta = Math.atan2(pt.y - part.y, pt.x - part.x) - drag.grabAngle;
         const rawAngle = drag.origAngle + Math.atan2(Math.sin(delta), Math.cos(delta));
         const finalAngle = e.shiftKey ? rawAngle : snapAngle(rawAngle, PART_CATALOG[part.type].snapDegrees);
-        if (needsClearance(part.type, isSandbox) && !partFits({ ...part, angle: finalAngle }, partsRef.current)) return;
+        if (needsClearance(part.type, canResizeAll) && !partFits({ ...part, angle: finalAngle }, partsRef.current)) return;
         editPart(drag.partId, p => p.angle === finalAngle ? p : { ...p, angle: finalAngle }, true);
       }
     };
@@ -563,7 +564,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
     };
-  }, [clientToBoard, editPart, isSandbox, level, repaint]);
+  }, [clientToBoard, editPart, canResizeAll, level, repaint]);
 
   // Canvas pointer down: select, drag, rotate handle, or complete link
   const handleCanvasPointerDown = useCallback(
@@ -1030,7 +1031,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         ? 'Tap gold pulleys in order if needed, then a teal ring. Tap empty space to cancel.'
         : 'Choose a path for the rope and finish at a teal ring. Tap empty space to cancel.';
 
-  const showLength = (isSandbox || selectedPart?.type === 'fuse') && selectedPart && !selectedPart.locked && hasAdjustableLength(selectedPart.type);
+  const showLength = (canResizeAll || selectedPart?.type === 'fuse') && selectedPart && !selectedPart.locked && hasAdjustableLength(selectedPart.type);
   function togglePieceLock() {
     if (!selectedPart || !isSandbox) return;
     soundEngine.playUiClick(540);
@@ -1075,7 +1076,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   return (
     <div className="game-shell workshop-shell">
       <div ref={containerRef} className={`game-frame workshop${isSandbox ? ' sandbox' : ''}`}
-        data-adjustable={isSandbox || inventory.some(item => item.type === 'fuse')}>
+        data-adjustable={canResizeAll || inventory.some(item => item.type === 'fuse')}>
         <div className="playfield">
           <canvas
             ref={canvasRef}

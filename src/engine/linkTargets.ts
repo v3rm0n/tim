@@ -64,6 +64,7 @@ function accepts(type: LinkType, a: PartInstance, b: PartInstance, fixed: PartLi
   if (fixed.some(l => l.type !== 'power' && l.toId === b.id)) return false;
   const source = PART_CATALOG[a.type];
   if (type === 'belt') {
+    if (fixed.some(l => l.type === 'belt' && l.fromId === a.id)) return false;
     return source.beltSource && PART_CATALOG[b.type].beltTarget && !(a.type === 'gear' && b.type === 'gear');
   }
   return source.wireSource && acceptsWire(b);

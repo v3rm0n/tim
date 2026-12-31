@@ -56,5 +56,7 @@ describe('Connecting from either end', () => {
       { ...reverse, fromId: wind.id, toId: belt.id }]);
     expect(toggleLink(board, [original, other], [original], reverse)).toEqual([original, other]);
     expect(linkOptions(belt, board, [original])).toEqual([]);
+    expect(linkOptions(motor, board, [original]).some(o => o.type === 'belt')).toBe(false);
+    expect(toggleLink(board, [original], [original], other)).toEqual([original]);
   });
 });

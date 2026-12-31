@@ -114,7 +114,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     icon: 'chute',
     parts: [
       part('curved-descent-ball', 'steel_ball', 260, 160),
-      part('curved-descent-wall', 'plank', 380, 200, { width: 180 }, 90),
+      part('curved-descent-wall', 'plank', 380, 220, { width: 220 }, 90),
       part('curved-descent-shelf', 'plank', 640, 520, { width: 260 }, 15),
       part('curved-descent-basket', 'basket', 900, 600),
     ],

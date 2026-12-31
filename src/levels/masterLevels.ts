@@ -159,6 +159,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       part('the-works-d0', 'domino', 460, 318),
       part('the-works-d1', 'domino', 500, 318),
       part('the-works-d2', 'domino', 540, 318),
+      part('the-works-d2b', 'domino', 580, 318),
       part('the-works-d3', 'domino', 620, 318),
       part('the-works-switch', 'switch', 790, 380),
       part('the-works-fan', 'fan', 700, 180, { initiallyPowered: false }),
@@ -179,14 +180,13 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'scissors', count: 1 },
       { type: 'balloon', count: 1 },
-      { type: 'domino', count: 2 },
+      { type: 'domino', count: 1 },
       { type: 'gear', count: 2 },
       { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('the-works-solution-scissors', 'scissors', 200, 320),
       loose('the-works-solution-push', 'balloon', 140, 380),
-      loose('the-works-solution-mid', 'domino', 580, 320),
       loose('the-works-solution-g1', 'gear', 1080, 260),
       loose('the-works-solution-g2', 'gear', 1080, 340),
       loose('the-works-solution-spring', 'spring', 660, 600, undefined, -30),

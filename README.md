@@ -20,7 +20,7 @@ Act 10, **Animal Antics**, starts at puzzle 46. Startle a mouse across a gap, lu
 
 Act 11, **Clockwork Chaos**, starts at puzzle 51. Wind a jack-in-the-box, pull a light bulb on and catch its beam with a solar panel. In **Midnight Special**, use that power to send a mouse home.
 
-Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds the optional challenges, **56–60**. A brass bell marks each puzzle you’ve solved. The teal play arrow points to the first unsolved puzzle.
+Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds the optional challenges, **56–60**—five multi-stage synthesis puzzles with extra red-herring parts in the tray and adjustable plank, conveyor and fuse lengths. A brass bell marks each puzzle you’ve solved. The teal play arrow points to the first unsolved puzzle.
 
 Drag parts from the tray and tap a piece to edit it. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. On phones, tap a part in the tray to add it or drag it directly into place. A magnifier shows what’s under your finger while you drag. A red border means the piece overlaps another part and the drop will be canceled. Rotate to landscape for a wider board. Your build stays in place as you turn the device.
 
@@ -49,7 +49,7 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - In **Slow burn**, the gold lead supplies the laser and the teal wire tells it when to fire. Under Drive, belt a spinning shaft to a **Generator**, select **Power** and tap a laser, motor, fan or magnet. A gold bolt lights when electricity reaches the socket.
 - Look under Light & fire for **Candle** and **Fuse**. A candle starts lit unless a wire controls ignition. Wind blows it out. Bring the red end of a fuse near the flame until a teal ring appears. Each length step adds a quarter second. Flip changes the direction of the burn.
 - Flames and sparks can cut ropes or pop balloons. The brass end of a finished fuse can light the next red tip or send a signal through a wire.
-- Select a plank, conveyor or fuse and drag **Length** or use **−** and **+**. Both ends extend equally until one reaches another piece or the board edge. Move the piece to make more room.
+- Select a fuse (or a plank or conveyor in Sandbox and the **56–60** optional challenges) and drag **Length** or use **−** and **+**. Both ends extend equally until one reaches another piece or the board edge. Move the piece to make more room.
 - Select a piece and turn on **Lock Piece** in the tray to prevent accidental moves, rotation, flipping, resizing or deletion while building. Turn it off to edit the piece again. On compact screens use **Lock** and **Unlock** in the editing toolbar. Connections stay editable and physics still works during Play. Export preserves lengths and locks.
 - Try **Knock-on** to see a punch set off the bellows. Both parts live under Forces. Press their gold controls with a moving part. Let go between strikes. Flip reverses the direction and rotation changes the aim.
 - Select the **Boxing Glove** to see its maximum reach. A solid obstruction stops the punch. The glove can hit a switch, scissors, another button, a wheel or an unmarked bell.
