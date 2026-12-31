@@ -7,7 +7,9 @@ import {
   Point,
   RuntimePartState,
 } from '../types/game';
-import { placeCollider, rocketIgnitionCasing, worldColliders, type ColliderGeometry } from './collisionGeometry';
+import { placeCollider, rocketIgnitionCasing, worldColliders } from './collisionGeometry';
+import type { ColliderGeometry } from '../parts/collider';
+import { partModule } from '../parts/registry';
 import { inReach, rocketTail } from './fire';
 import { routeIds } from './linkTargets';
 
@@ -219,11 +221,13 @@ export function computeLasers(parts: RuntimePartState[], build = false, links: P
             hit.t = (main.x - ox) * dx + (main.y - oy) * dy;
             hitLens = { x: main.x, y: main.y };
           }
-        } else if (p.type === 'mirror' && main?.kind === 'box') {
-          const mx = Math.cos(main.angle) * main.halfWidth;
-          const my = Math.sin(main.angle) * main.halfWidth;
-          hit = raySegmentIntersect(ox, oy, dx, dy, main.x - mx, main.y - my, main.x + mx, main.y + my);
-          reflect = !!hit;
+        } else if (main) {
+          const mirror = partModule(p.type)?.reflectiveSurface?.(main);
+          if (mirror) {
+            const [a, b] = mirror;
+            hit = raySegmentIntersect(ox, oy, dx, dy, a.x, a.y, b.x, b.y);
+            reflect = !!hit;
+          }
         }
 
         if (!hit) {

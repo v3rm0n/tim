@@ -1,6 +1,9 @@
+import type { RegisteredPartType } from '../parts/registry';
+
 export type PartCategory = 'movers' | 'structure' | 'drive' | 'ropes' | 'light' | 'forces' | 'goals';
 
 export type PartType =
+  | RegisteredPartType
   | 'rubber_ball'
   | 'steel_ball'
   | 'domino'
@@ -13,7 +16,6 @@ export type PartType =
   | 'bulb'
   | 'solar_panel'
   | 'pin'
-  | 'plank'
   | 'chute'
   | 'seesaw'
   | 'spring'
@@ -41,10 +43,8 @@ export type PartType =
   | 'switch'
   | 'trapdoor'
   | 'laser'
-  | 'mirror'
   | 'sensor'
-  | 'basket'
-  | 'bell';
+  | 'basket';
 
 export type LinkType = 'power' | 'wire' | 'belt' | 'rope';
 
@@ -222,8 +222,8 @@ export type SimSoundEvent =
   | { type: 'bucket_drop' }
   | { type: 'goal_win'; x: number; y: number };
 
-export interface PartSpec {
-  type: PartType;
+export interface PartSpec<Kind extends string = PartType> {
+  type: Kind;
   name: string;
   width: number;
   height: number;

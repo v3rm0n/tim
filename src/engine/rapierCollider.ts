@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier2d/rapier.js';
 import { PPM } from '../types/game';
-import type { ColliderGeometry } from './collisionGeometry';
+import type { ColliderGeometry } from '../parts/collider';
 
 export function rapierCollider(shape: ColliderGeometry, offset = true) {
   let collider: RAPIER.ColliderDesc;

@@ -8,7 +8,7 @@ import { drawMischief } from './mischief';
 import { gearSprite, shearSprite } from './machinery';
 import { drawRunner } from './gerbil';
 import { bladeSpread } from '../engine/scissors';
-import { plankSprite } from './materials';
+import { partModule } from '../parts/registry';
 import { drawHub, springFrame, switchFrame, trapdoorFrame } from './bench';
 import { drawConveyor } from './conveyor';
 import { drawBelt } from './belt';
@@ -96,6 +96,12 @@ export function drawPart(
   ctx.save();
   if (details && (state.awaitingSignal || (state.props?.requiresPower && !state.supplied))) ctx.globalAlpha *= 0.62;
   ctx.translate(state.x, state.y);
+  const registered = partModule(state.type);
+  if (registered) {
+    registered.draw({ ctx, part: state, size: dims, sprite, details });
+    ctx.restore();
+    return;
+  }
 
   switch (state.type) {
     case 'cat':
@@ -210,14 +216,6 @@ export function drawPart(
         const dh = 33;
         sprite(sp, -dw / 2, -13, dw, dh, 10);
       }
-      break;
-    }
-
-    case 'plank': {
-      ctx.rotate(state.angle);
-      const w = dims.width;
-      const h = dims.height;
-      sprite(plankSprite(w), -w / 2, -h / 2, w, h, 26);
       break;
     }
 
@@ -442,16 +440,6 @@ export function drawPart(
       break;
     }
 
-    case 'mirror': {
-      ctx.rotate(state.angle);
-      const w = dims.width;
-      const sp = getSprite('mirror');
-      if (sp) {
-        sprite(sp, -w / 2, -8, w, 16, 15);
-      }
-      break;
-    }
-
     case 'sensor': {
       const r = dims.radius ?? 22;
       const lit = Boolean(state.triggered);
@@ -496,29 +484,14 @@ export function drawPart(
       break;
     }
 
-    case 'bell': {
-      const r = dims.radius ?? 26;
-      const age = state.burstAge ?? 1;
-      if (age < 1) {
-        // The lower mounting screw stays fixed while the bell settles.
-        ctx.translate(0, r - 2);
-        ctx.rotate(Math.sin(35 * age) * 0.2 * (1 - age) ** 4);
-        ctx.translate(0, 2 - r);
-      }
-      const sp = getSprite('bell');
-      if (sp) {
-        sprite(sp, -r - 3, -r - 3, (r + 3) * 2, (r + 3) * 2);
-      }
-      break;
-    }
   }
 
-  // Show the required load on the brass face or basket front.
+  // Show the required load on the basket front.
   const target = state.props?.requiresPull ? 'bucket' : state.props?.acceptBall;
-  if (details && target && target !== 'any' && (state.type === 'bell' || state.type === 'basket')) {
+  if (details && target && target !== 'any' && state.type === 'basket') {
     const badge = getSprite(target);
     if (badge) {
-      const [x, y] = state.type === 'bell' ? [-4, -4] : [0, 7];
+      const x = 0, y = 7;
       ctx.beginPath();
       ctx.arc(x, y, 11, 0, Math.PI * 2);
       ctx.fillStyle = '#58432c';
@@ -665,23 +638,15 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, siz
   ctx.translate(size / 2, size / 2);
   if (type === 'rocket') ctx.rotate(0.52);
   if (type === 'flashlight' || type === 'brick_wall') ctx.rotate(-0.3);
-  if (type === 'plank' || type === 'mirror') {
-    ctx.rotate(-0.46);
-    dw *= 1.05;
-    dh *= 1.05;
-  }
-
   ctx.shadowColor = 'rgba(54, 38, 22, 0.24)';
   ctx.shadowBlur = 4 * dpr;
   ctx.shadowOffsetX = 1.5 * dpr;
   ctx.shadowOffsetY = 2.5 * dpr;
-  if (type === 'plank') {
-    // Show the wide top face and end grain in the tray.
-    dh = size * 0.22;
-    ctx.transform(1, 0, 0.46, 1, 0, 0);
-    ctx.fillStyle = '#966944';
-    ctx.fillRect(-dw / 2, -dh / 2, dw, dh + size * 0.06);
-    ctx.shadowColor = 'transparent';
+  const drawTrayIcon = partModule(type)?.drawTrayIcon;
+  if (drawTrayIcon) {
+    drawTrayIcon(ctx, sp, dw, dh, size);
+    ctx.restore();
+    return;
   }
   if (type === 'basket') {
     const back = getSprite('basketBack');

@@ -1,5 +1,6 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, LinkType, PartInstance, PartType, PLACEMENT_STEP, Point, RuntimePartState } from '../types/game';
 import { getPartDimensions, PART_CATALOG } from './partCatalog';
+import { partModule } from '../parts/registry';
 
 export function snapToGrid(value: number, step = PLACEMENT_STEP): number {
   return Math.round(value / step) * step;
@@ -11,7 +12,7 @@ export function snapAngle(radians: number, stepDeg = 15): number {
 }
 
 export function hasAdjustableLength(type: PartType) {
-  return type === 'fuse' || type === 'plank' || type === 'conveyor';
+  return type === 'fuse' || type === 'conveyor' || !!partModule(type)?.adjustableLength;
 }
 
 export function needsClearance(type: PartType, sandbox: boolean) {
@@ -217,6 +218,8 @@ export function fusePoint(fuse: RuntimePartState, progress: number): Point {
 
 /** Connection port position on a part (for wire / belt / rope visuals & hit-testing) */
 export function getLinkPortPos(part: RuntimePartState, linkType: LinkType, side: -1 | 1 = 1): Point {
+  const port = partModule(part.type)?.ports?.[linkType];
+  if (port) return port(part);
   const dims = getPartDimensions(part.type, part.props);
   if (linkType === 'power') {
     const x = dims.width * 0.34 * (part.flipped && PART_CATALOG[part.type].rotatable ? -1 : 1);
@@ -251,7 +254,6 @@ export function getLinkPortPos(part: RuntimePartState, linkType: LinkType, side:
     }
     if (part.type === 'trapdoor') return trapdoorPose(part).hinge;
     if (part.type === 'bulb') return { x: part.x + (part.flipped ? 28 : -28), y: part.y - 28 };
-    if (part.type === 'bell') return { x: part.x, y: part.y - 24 };
     return { x: part.x, y: part.y };
   }
   // Place terminals on the housings, clear of the rotating hubs and power plugs.
@@ -269,7 +271,6 @@ export function getLinkPortPos(part: RuntimePartState, linkType: LinkType, side:
   if (part.type === 'conveyor') return terminal(0, 16);
   if (part.type === 'candle') return terminal(0, 23);
   if (part.type === 'mouse_hole') return terminal(25, 16);
-  if (part.type === 'bell') return terminal(25, 0);
   if (part.type === 'switch') {
     return { x: part.x + dims.width / 2 - 4, y: part.y + 4 };
   }

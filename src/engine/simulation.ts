@@ -13,7 +13,9 @@ import {
   RuntimePartState,
   SimSoundEvent,
 } from '../types/game';
-import { acceptsWire, getPartDimensions, isStrikeOnlyBell } from './partCatalog';
+import { acceptsWire, getPartDimensions } from './partCatalog';
+import { partModule } from '../parts/registry';
+import type { PartContact } from '../parts/definition';
 import { projectedHalfHeight, trapdoorPose } from './geometry';
 import { advanceFire } from './fire';
 import { airflow, resolveDrives } from './drives';
@@ -57,6 +59,7 @@ export class PhysicsSimulation {
   private flashButtons = new Map<string, RAPIER.Collider>();
   private punchTargets = new Map<string, RAPIER.RigidBody>();
   private triggerSensors = new Map<string, RAPIER.Collider>();
+  private partTicks: (() => void)[] = [];
   private wheels = new Map<string, RAPIER.RigidBody>();
   private handles = new Map<string, RAPIER.RigidBody[]>();
   private dynamicBodies: Map<string, DynamicBodyEntry> = new Map();
@@ -193,6 +196,26 @@ export class PhysicsSimulation {
       }
     };
 
+    const registered = partModule(state.type);
+    if (registered) {
+      const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y)
+        .setRotation(registered.spec.rotatable ? state.angle : 0));
+      const collider = shape().setRestitution(registered.restitution);
+      if (registered.friction !== undefined) collider.setFriction(registered.friction);
+      this.world.createCollider(collider, body);
+      addTrigger(body);
+      if (registered.punchTarget) this.punchTargets.set(state.id, body);
+      const { afterStep } = registered;
+      if (afterStep) {
+        this.partTicks.push(() => afterStep(state, {
+          punched: this.mischief.punched.has(body.handle),
+          contacts: this.partContacts(state.id, body),
+          markGoal: () => this.markGoal(state),
+        }));
+      }
+      return;
+    }
+
     switch (state.type) {
       case 'cat':
       case 'mouse': {
@@ -305,17 +328,6 @@ export class PhysicsSimulation {
           body
         );
         this.dynamicBodies.set(state.id, { partId: state.id, body, prevVx: 0, prevVy: 0 });
-        break;
-      }
-
-      case 'plank': {
-        const body = this.world.createRigidBody(
-          RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
-        );
-        this.world.createCollider(
-          shape().setRestitution(0.25).setFriction(0.35),
-          body
-        );
         break;
       }
 
@@ -502,17 +514,6 @@ export class PhysicsSimulation {
         break;
       }
 
-      case 'mirror': {
-        const body = this.world.createRigidBody(
-          RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
-        );
-        this.world.createCollider(
-          shape().setRestitution(0.4),
-          body
-        );
-        break;
-      }
-
       case 'sensor': {
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y)
@@ -533,19 +534,6 @@ export class PhysicsSimulation {
         for (const side of sides) {
           this.world.createCollider(rapierCollider(side).setRestitution(0.25).setFriction(0.35), body);
         }
-        addTrigger(body);
-        break;
-      }
-
-      case 'bell': {
-        const body = this.world.createRigidBody(
-          RAPIER.RigidBodyDesc.fixed().setTranslation(x, y)
-        );
-        this.world.createCollider(
-          shape().setRestitution(0.5),
-          body
-        );
-        this.punchTargets.set(state.id, body);
         addTrigger(body);
         break;
       }
@@ -577,6 +565,18 @@ export class PhysicsSimulation {
       if (!collider.isSensor() && this.world.intersectionPair(sensor, collider)) return true;
     }
     return false;
+  }
+
+  private *partContacts(id: string, body: RAPIER.RigidBody): Iterable<PartContact> {
+    for (const [moverId, entry] of this.dynamicBodies) {
+      const mover = this.states.get(moverId);
+      if (!mover || mover.popped || !entry.body.isDynamic()) continue;
+      yield {
+        mover,
+        touches: () => struck(this.world, body, entry.body),
+        overlapsSensor: () => this.overlapsTrigger(id, entry.body),
+      };
+    }
   }
 
   private emitSound(ev: SimSoundEvent, cooldownKey?: string, cooldownSteps = 8): void {
@@ -810,8 +810,8 @@ export class PhysicsSimulation {
         this.emitSound({ type: 'switch_click' });
       }
 
-      if (state.type === 'bell' && wireSignal && !state.goalTriggered && acceptsWire(state)) {
-        this.markGoal(state);
+      if (wireSignal && acceptsWire(state)) {
+        partModule(state.type)?.onWire?.(state, () => this.markGoal(state));
       }
 
       if (state.type === 'candle' && incomingWires.length) {
@@ -1094,37 +1094,18 @@ export class PhysicsSimulation {
     // Test the sliding pin after the physics step so a cut can't ring a bell.
     for (const link of this.links) {
       if (link.type !== 'rope' || this.tethers.views.get(link.id)?.tail) continue;
-      const bell = this.states.get(link.toId);
-      if (bell?.type !== 'bell' || bell.goalTriggered || isStrikeOnlyBell(bell)) continue;
+      const target = this.states.get(link.toId);
       const source = this.states.get(link.fromId);
-      if (source?.type === 'bucket' && (source.animProgress ?? 0) >= 0.5) this.markGoal(bell);
+      if (target && source?.type === 'bucket') {
+        partModule(target.type)?.onPull?.(target, source.animProgress ?? 0, () => this.markGoal(target));
+      }
     }
 
-    // 6. Brass Bell Goal (contact strike)
-    for (const bell of this.states.values()) {
-      if (bell.type !== 'bell' || bell.goalTriggered || bell.props?.requiresPull) continue;
-      const accept = bell.props?.acceptBall ?? 'any';
-      const target = this.punchTargets.get(bell.id)!;
-      if (accept === 'any' && this.mischief.punched.has(target.handle)) {
-        this.markGoal(bell);
-        continue;
-      }
-      for (const [dynId, entry] of this.dynamicBodies) {
-        const dState = this.states.get(dynId);
-        if (!dState || dState.popped || !entry.body.isDynamic()) continue;
-        if (accept !== 'any' && dState.type !== accept) continue;
-        const roundMover = dState.type === 'steel_ball' || dState.type === 'rubber_ball' || dState.type === 'balloon';
-        const hit = roundMover ? this.overlapsTrigger(bell.id, entry.body) : struck(this.world, target, entry.body);
-        if (hit) {
-          this.markGoal(bell);
-          break;
-        }
-      }
-    }
+    for (const tick of this.partTicks) tick();
   }
 
   private markGoal(goalState: RuntimePartState): void {
-    if (goalState.type === 'bell') goalState.burstAge = 0;
+    partModule(goalState.type)?.onGoal?.(goalState);
     goalState.goalTriggered = true;
     goalState.animProgress = 1;
     if (!this.objectives) this.win(goalState);

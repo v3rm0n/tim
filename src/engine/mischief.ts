@@ -2,7 +2,8 @@ import RAPIER from '@dimforge/rapier2d/rapier.js';
 import { PPM, RuntimePartState, SimSoundEvent } from '../types/game';
 import { PUNCH_REACH } from './partCatalog';
 import { worldToLocal } from './geometry';
-import { FIST_REST, partColliders, type ColliderGeometry } from './collisionGeometry';
+import { FIST_REST, partColliders } from './collisionGeometry';
+import type { ColliderGeometry } from '../parts/collider';
 import { rapierCollider } from './rapierCollider';
 
 const PUFF_DURATION = 0.23;

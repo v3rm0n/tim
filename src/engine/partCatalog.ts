@@ -1,7 +1,12 @@
 import { PartCategory, PartInstance, PartSpec, PartType } from '../types/game';
+import { isStrikeOnlyBell } from '../parts/bell';
+import { registeredParts, registeredSpecs, type RegisteredPartType } from '../parts/registry';
 
 export const PUNCH_REACH = 96;
+export { isStrikeOnlyBell };
+
 export const PART_CATALOG: Record<PartType, PartSpec> = {
+  ...registeredSpecs,
   mouse: {
     type: 'mouse', name: 'Mouse',
     width: 52, height: 34, shape: 'box', rotatable: false, flippable: true, snapDegrees: 15,
@@ -118,17 +123,6 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     snapDegrees: 15,
     wireSource: true,
     description: 'Pops balloons on contact. After the pin pops a balloon, its wire signal stays on until Reset.',
-  },
-  plank: {
-    type: 'plank',
-    name: 'Plank',
-    width: 180,
-    height: 18,
-    shape: 'box',
-    rotatable: true,
-    flippable: true,
-    snapDegrees: 15,
-    description: 'Adjust Length to extend both ends. Rotate the plank to make a ramp.',
   },
   chute: {
     type: 'chute',
@@ -340,17 +334,6 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     wireTarget: true,
     description: 'Projects a straight crimson beam that bounces off mirrors.',
   },
-  mirror: {
-    type: 'mirror',
-    name: 'Mirror',
-    width: 78,
-    height: 16,
-    shape: 'box',
-    rotatable: true,
-    flippable: false,
-    snapDegrees: 15,
-    description: 'Reflects laser beams precisely. Rotate to aim the beam.',
-  },
   sensor: {
     type: 'sensor',
     name: 'Light Sensor',
@@ -375,23 +358,15 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     snapDegrees: 15,
     description: 'Woven brass goal basket. Catch a ball inside to complete the puzzle.',
   },
-  bell: {
-    type: 'bell',
-    name: 'Bell',
-    width: 56,
-    height: 56,
-    shape: 'circle',
-    radius: 26,
-    rotatable: false,
-    flippable: false,
-    snapDegrees: 15,
-    wireTarget: true,
-    ropeNode: true,
-    description: 'Strike with a ball, domino, or balloon — or trigger by wire — to ring and win!',
-  },
 };
 
-export const PART_CATEGORIES: { id: PartCategory; label: string; parts: PartType[] }[] = [
+interface TrayCategory {
+  id: PartCategory;
+  label: string;
+  parts: PartType[];
+}
+
+const trayCategories: TrayCategory[] = [
   {
     id: 'movers',
     label: 'Movers',
@@ -400,7 +375,7 @@ export const PART_CATEGORIES: { id: PartCategory; label: string; parts: PartType
   {
     id: 'structure',
     label: 'Structure',
-    parts: ['plank', 'chute', 'seesaw', 'brick_wall', 'spring', 'trampoline'],
+    parts: ['chute', 'seesaw', 'brick_wall', 'spring', 'trampoline'],
   },
   {
     id: 'drive',
@@ -415,7 +390,7 @@ export const PART_CATEGORIES: { id: PartCategory; label: string; parts: PartType
   {
     id: 'light',
     label: 'Light & fire',
-    parts: ['laser', 'flashlight', 'bulb', 'mirror', 'magnifier', 'sensor', 'solar_panel', 'candle', 'fuse'],
+    parts: ['laser', 'flashlight', 'bulb', 'magnifier', 'sensor', 'solar_panel', 'candle', 'fuse'],
   },
   {
     id: 'forces',
@@ -425,9 +400,17 @@ export const PART_CATEGORIES: { id: PartCategory; label: string; parts: PartType
   {
     id: 'goals',
     label: 'Goals',
-    parts: ['basket', 'bell', 'mouse_hole'],
+    parts: ['basket', 'mouse_hole'],
   },
 ];
+
+export const PART_CATEGORIES = trayCategories.map(category => {
+  const parts = [...category.parts];
+  for (const [type, module] of Object.entries(registeredParts)) {
+    if (module.category === category.id) parts.splice(module.trayIndex ?? parts.length, 0, type as RegisteredPartType);
+  }
+  return { ...category, parts };
+});
 
 export function isPullTarget(type: PartType) {
   return type === 'trapdoor' || type === 'bell' || type === 'bulb';
@@ -435,11 +418,6 @@ export function isPullTarget(type: PartType) {
 
 export function isSupply(type: PartType) {
   return type === 'generator' || type === 'solar_panel';
-}
-
-export function isStrikeOnlyBell(part: PartInstance): boolean {
-  const target = part.props?.acceptBall;
-  return part.type === 'bell' && target !== undefined && target !== 'any';
 }
 
 export function acceptsWire(part: PartInstance): boolean {

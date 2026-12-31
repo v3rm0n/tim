@@ -1,4 +1,5 @@
 import { getPartDimensions } from '../engine/partCatalog';
+import { partModule } from '../parts/registry';
 import { Point, RuntimePartState } from '../types/game';
 import { LightPass, paintSprite } from './lighting';
 import { paint, sheen } from './finishes';
@@ -104,6 +105,12 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
     ctx.restore();
   }
 
+  const registeredMount = partModule(state.type)?.drawMounts;
+  if (registeredMount) {
+    registeredMount(dims, { peg, pair });
+    return;
+  }
+
   switch (state.type) {
     case 'bulb':
       peg(state.flipped ? 28 : -28, 12, 14, 'brass');
@@ -117,9 +124,6 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
       break;
     case 'brick_wall':
       pair(104, 20);
-      break;
-    case 'plank':
-      pair(dims.width, dims.height / 2);
       break;
     case 'conveyor':
       pair(dims.width - 22, 19);
@@ -184,14 +188,8 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
         mount(ctx, anchor, hole, style, elevated);
       }
       break;
-    case 'mirror':
-      peg(0, 5, 12);
-      break;
     case 'sensor':
       peg(0, 4, 8);
-      break;
-    case 'bell':
-      peg(0, 10, 11, 'brass');
       break;
     case 'basket': {
       // The two studs live above the rim, with their straps overlapping

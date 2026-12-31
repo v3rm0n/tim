@@ -3,15 +3,8 @@ import { trapdoorPose } from './geometry';
 import { getPartDimensions, PUNCH_REACH } from './partCatalog';
 import { handlePosition } from './scissors';
 
-type LocalPose = Point & { angle: number };
-export type BoxCollider = LocalPose & { kind: 'box'; halfWidth: number; halfHeight: number; rounding: number };
-export type ColliderGeometry = BoxCollider | (LocalPose & { kind: 'circle'; radius: number });
-
-const box = (halfWidth: number, halfHeight: number, x = 0, y = 0, angle = 0): BoxCollider =>
-  ({ kind: 'box', x, y, angle, halfWidth, halfHeight, rounding: 0 });
-const roundBox = (halfWidth: number, halfHeight: number, rounding: number): BoxCollider =>
-  ({ ...box(halfWidth, halfHeight), rounding });
-const circle = (radius: number, x = 0, y = 0): ColliderGeometry => ({ kind: 'circle', radius, x, y, angle: 0 });
+import { box, circle, roundBox, type BoxCollider, type ColliderGeometry } from '../parts/collider';
+import { isRegisteredPart, partModule } from '../parts/registry';
 
 export const FIST_REST = 38;
 const ROCKET_CASING_HALF_WIDTH = 14;
@@ -29,7 +22,9 @@ export function rocketIgnitionCasing(part: RuntimePartState): BoxCollider {
 
 /** Local solid geometry in board units. Compounds are ordered to match physics fixtures. */
 export function partColliders(part: RuntimePartState, carriesRope = false): ColliderGeometry[] {
-  const { width, height, radius } = getPartDimensions(part.type, part.props);
+  const size = getPartDimensions(part.type, part.props);
+  if (isRegisteredPart(part.type)) return [partModule(part.type).collider(size)];
+  const { width, height, radius } = size;
   switch (part.type) {
     case 'cat':
     case 'mouse': {
@@ -42,8 +37,7 @@ export function partColliders(part: RuntimePartState, carriesRope = false): Coll
     case 'jack_box': return [roundBox(width / 2 - 5, height / 2 - 5, 5)];
     case 'rocket': return [rocketHull(part)];
     case 'brick_wall':
-    case 'domino':
-    case 'plank': return [box(width / 2, height / 2)];
+    case 'domino': return [box(width / 2, height / 2)];
     case 'flashlight': return [box(48, 18.5, 0, 3.5), box(11, 5, part.flipped ? 20 : -20, -19)];
     case 'rubber_ball': return [circle(radius ?? 20)];
     case 'steel_ball': return [circle(radius ?? 28)];
@@ -82,11 +76,9 @@ export function partColliders(part: RuntimePartState, carriesRope = false): Coll
     case 'switch': return [box(30, 10, 0, 6)];
     case 'trapdoor': return [box(width / 2, 8)];
     case 'laser': return [box(32, 16)];
-    case 'mirror': return [box(width / 2, 7)];
     case 'sensor': return [circle(radius ?? 22)];
     case 'basket': return [box(width / 2, 6, 0, height / 2 - 6),
       box(6, height / 2, -width / 2 + 6), box(6, height / 2, width / 2 - 6)];
-    case 'bell': return [circle(22)];
     case 'scissors': return [-1, 1].map(side => {
       const local = handlePosition({ ...part, x: 0, y: 0, angle: 0 }, side);
       return circle(12, local.x, local.y);
@@ -102,7 +94,8 @@ export function partColliders(part: RuntimePartState, carriesRope = false): Coll
 export function triggerCollider(type: RuntimePartState['type'], shapes: ColliderGeometry[]): ColliderGeometry | undefined {
   const [base, side] = shapes;
   if (!base) return;
-  if (type === 'bell' && base.kind === 'circle') return circle(base.radius + 8);
+  const module = partModule(type);
+  if (module) return module.sensor?.(base);
   if (base.kind !== 'box') return;
   const top = base.y - base.halfHeight;
   switch (type) {

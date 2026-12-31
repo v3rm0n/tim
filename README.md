@@ -79,6 +79,10 @@ defined in [machineLevels.ts](src/levels/machineLevels.ts) and displayed as puzz
 Puzzle numbers come from campaign order. Each numeric save key stays tied to the
 same puzzle so existing completions load after reordering.
 
+The plank, mirror and bell use [part modules](src/parts/registry.ts). Each module
+owns its catalog and tray entry, collider geometry, editor attachments and drawing.
+Modules can also define connection ports, optical surfaces and simulation callbacks.
+
 The game ships with a [rendered music loop](src/audio/loose-screws.mp3). To change the score or instruments, edit [workshop_music.py](scripts/workshop_music.py) and run `uv run scripts/workshop_music.py` with FFmpeg installed. The normal game build uses the existing MP3.
 
 ## Publish to the existing Funnel
