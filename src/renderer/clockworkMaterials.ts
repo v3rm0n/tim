@@ -1,49 +1,8 @@
-import { brass, oval, paint, Pen, rect, screw, sheen, steel } from './finishes';
+import { brass, paint, Pen, rect, screw, sheen, steel } from './finishes';
 
 const jade = ['#b2d0c3', '#6fa29a', '#4b827c', '#2e605d', '#254a48'];
-const cherry = ['#ffb18a', '#db6c45', '#b13f27', '#782b22'];
 const rim = (c: Pen, y: number, height: number, colors = brass) =>
   sheen(c.createLinearGradient(0, y, 0, y + height), colors);
-
-function jackBox() {
-  return paint(96, 76, c => {
-    rect(c, 4, 8, 88, 66, 6, '#492f24');
-    rect(c, 5, 7, 86, 64, 5, sheen(c.createLinearGradient(8, 3, 43, 74), jade));
-    rect(c, 8, 7, 80, 5, 1, '#13231e6b');
-    for (const x of [6, 82]) {
-      rect(c, x, 8, 8, 62, 1, sheen(c.createLinearGradient(x, 0, x + 8, 0), brass));
-      for (const y of [16, 62]) screw(c, x + 4, y, 2.4);
-    }
-    for (const x of [23, 73]) {
-      c.save();
-      c.translate(x, 38);
-      c.fillStyle = rim(c, -10, 20, ['#ffe3a1', '#fff2be', '#dfa953']);
-      c.fill(new Path2D('M0 -11 Q1 -2 7 0 Q1 2 0 11 Q-1 2 -7 0 Q-1 -2 0 -11Z'));
-      c.restore();
-    }
-    rect(c, 1, 68, 94, 8, 3, rim(c, 68, 8));
-    rect(c, 0, 0, 96, 10, 4, rim(c, 0, 10, cherry));
-    rect(c, 1, 7, 94, 3, 1, rim(c, 7, 3));
-    oval(c, 48, 39, 19, 19, '#183937');
-    oval(c, 48, 38, 18.5, 18.5, sheen(c.createLinearGradient(33, 22, 61, 58), brass));
-    oval(c, 48, 38, 15, 15, '#523722');
-  });
-}
-
-function jackHead() {
-  return paint(46, 44, c => {
-    oval(c, 23, 26, 17, 17, sheen(c.createRadialGradient(16, 18, 1, 23, 26, 17),
-      ['#ffe9c4', '#efc189', '#b87c49']));
-    for (const x of [16, 30]) oval(c, x, 25, 2.4, 3.2, '#452e21');
-    c.strokeStyle = '#7d361f';
-    c.lineWidth = 1.4;
-    c.stroke(new Path2D('M16 33 Q23 40 30 33'));
-    oval(c, 23, 30, 4.6, 4, sheen(c.createRadialGradient(21, 28, .5, 23, 30, 5), cherry));
-    rect(c, 8, 4, 30, 15, [12, 12, 0, 0], rim(c, 4, 15, jade));
-    rect(c, 2, 14, 42, 5, 2, rim(c, 14, 5, cherry));
-    oval(c, 23, 4, 4, 4, rim(c, 0, 8));
-  });
-}
 
 function bulb(on: boolean) {
   return paint(88, 60, c => {
@@ -98,6 +57,6 @@ function panel() {
 }
 
 export const clockworkMaterials = {
-  jack_box: jackBox, jackHead, solar_panel: panel,
+  solar_panel: panel,
   bulb: () => bulb(false), bulbOn: () => bulb(true),
 };

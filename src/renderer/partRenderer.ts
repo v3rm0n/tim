@@ -1,6 +1,7 @@
 import { drawFuse, light } from './power';
 import { drawBurst, drawExhaust } from './sparks';
-import { brass, oval, screw, sheen } from './finishes';
+import { oval, screw } from './finishes';
+import { drawJackBody, drawJackTop } from './jackBox';
 import { drawMischief } from './mischief';
 import { gearSprite, shearSprite } from './machinery';
 import { drawRunner } from './gerbil';
@@ -65,7 +66,7 @@ function directionArrow(ctx: CanvasRenderingContext2D, r: number, state: Runtime
 export function drawPart(
   ctx: CanvasRenderingContext2D,
   state: RuntimePartState,
-  options?: { elevated?: boolean; isPreviewIcon?: boolean; pass?: LightPass; skipMounts?: boolean; deferRunner?: boolean }
+  options?: { elevated?: boolean; isPreviewIcon?: boolean; pass?: LightPass; skipMounts?: boolean; deferBeltForeground?: boolean }
 ): void {
   if (state.sheltered || state.popped || state.exited) return;
   if (state.broken || state.spent) {
@@ -126,36 +127,10 @@ export function drawPart(
         state.type === 'mouse_hole' ? 5 : state.type === 'solar_panel' ? 9 : 18);
       break;
     }
-    case 'jack_box': {
-      const sp = getSprite('jack_box'), head = getSprite('jackHead');
-      const progress = 1 - (state.puffProgress ?? 0);
-      if (progress < 1 && head) {
-        const height = 72 * Math.sin(Math.PI * progress) ** .65;
-        if (height > 30 && pass !== 'cast') {
-          ctx.strokeStyle = sheen(ctx.createLinearGradient(-14, 0, 14, 0), brass);
-          ctx.lineWidth = 3.8;
-          for (let n = 0; n < 5; n++) {
-            ctx.beginPath();
-            ctx.ellipse(0, -39 - n * (height - 28) / 5, 12, 4, -.16, 0, 2 * Math.PI);
-            ctx.stroke();
-          }
-        }
-        sprite(head, -20, -35 - height, 40, 38, 15);
-      }
-      if (sp) sprite(sp, -48, -38, 96, 76, 19);
-      if (pass !== 'cast') {
-        oval(ctx, 0, 0, 12, 12, sheen(ctx.createLinearGradient(-9, -10, 9, 10), brass));
-        ctx.save();
-        ctx.rotate(state.spinAngle ?? 0);
-        screw(ctx, 0, 0, 6);
-        oval(ctx, 0, -9, 2.2, 2.2, '#973822');
-        ctx.restore();
-        if (state.flipped) ctx.scale(-1, 1);
-        ctx.fillStyle = '#fff3cb';
-        ctx.fill(new Path2D('M-7 -35 H2 V-37 L8 -34 L2 -31 V-33 H-7Z'));
-      }
+    case 'jack_box':
+      drawJackBody(ctx, state, pass, elevated, isIcon);
+      if (!options?.deferBeltForeground) drawJackTop(ctx, state, pass, elevated, isIcon);
       break;
-    }
     case 'flashlight':
     case 'magnifier':
     case 'rocket':
@@ -308,7 +283,7 @@ export function drawPart(
         ctx.restore();
       }
       if (details) directionArrow(ctx, 60, state);
-      if (!options?.deferRunner) drawRunner(ctx, state, pass, elevated, isIcon);
+      if (!options?.deferBeltForeground) drawRunner(ctx, state, pass, elevated, isIcon);
       break;
     }
     case 'generator': {
@@ -556,7 +531,7 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
       id: 'mini', type: kind, x, y, angle: 0, flipped: false, locked: false,
       props: kind === 'conveyor' ? { width: 108 } : undefined,
       powered: true, beamAngle: -.14,
-      puffProgress: !load && kind === 'jack_box' ? .68 : undefined,
+      puffProgress: !load && kind === 'jack_box' ? .52 : undefined,
     };
     ctx.save();
     ctx.translate(x, y);
@@ -576,8 +551,10 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
       piece('mouse', 27, 68, .84);
       break;
     case 'jack_box':
-      piece('jack_box', 50, 65, load ? .77 : .67);
-      if (load) piece(load, 48, 21, .94);
+      if (load) {
+        piece('jack_box', 50, 65, .77);
+        piece(load, 48, 21, .94);
+      } else piece('jack_box', 44, 74, .56);
       break;
     case 'domino':
       for (let i = 3; i >= 0; i--) piece('domino', 18 + i * 21, 56 - i * 4);

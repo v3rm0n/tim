@@ -77,13 +77,16 @@ export function enterHole(hole: RuntimePartState, mouse: RuntimePartState) {
 // The box stores a partial turn when the belt stops. Only a rider on the
 // lid at the moment of release is launched, once per complete revolution.
 export function windJack(box: RuntimePartState, dt: number, movers: Map<string, Mover>, parts: Map<string, RuntimePartState>) {
-  box.puffProgress = Math.max(0, (box.puffProgress ?? 0) - dt * 2.8);
+  // Give the lid and spring half a second to return, even if the drive stops.
+  const stroke = Math.min(1, dt * 2);
+  box.puffProgress = Math.max(0, (box.puffProgress ?? 0) - stroke);
   if (!box.powered) return false;
   const turn = (box.animProgress ?? 0) + dt * SHAFT_SPEED / (2 * Math.PI);
   box.animProgress = turn % 1;
   box.spinAngle = (box.spinAngle ?? 0) + (box.flipped ? -1 : 1) * dt * SHAFT_SPEED;
   if (turn < 1) return false;
-  box.puffProgress = 1;
+  // The load will already have travelled one step when this frame is drawn.
+  box.puffProgress = 1 - stroke;
   const { width, height } = PART_CATALOG.jack_box;
   for (const [id, { body }] of movers) {
     const p = parts.get(id)!;

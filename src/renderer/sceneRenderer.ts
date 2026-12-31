@@ -15,6 +15,7 @@ import { drawBelt } from './belt';
 import { drawCable } from './cable';
 import { beltLoop, cableCurve, cablePath, shaft } from './linkGeometry';
 import { drawRunner } from './gerbil';
+import { drawJackTop } from './jackBox';
 import { drawSockets } from './power';
 import { drawExit, drawLightBeam } from './sparks';
 import { getLinkPortPos, hitTestPart, selectionFrame } from '../engine/geometry';
@@ -171,15 +172,16 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   }
 
   for (const draw of cables) draw();
-  for (const p of bgParts) drawPart(ctx, p, { pass: 'surface', deferRunner: true });
+  for (const p of bgParts) drawPart(ctx, p, { pass: 'surface', deferBeltForeground: true });
   // Drive belts wrap the front of the hubs. Twine and signal wires run behind.
   for (const draw of belts) draw();
-  // A downward belt runs behind the runner, even when it crosses the track.
+  // The belt runs behind the runner and the jack, even on a vertical drive.
   for (const p of bgParts) {
-    if (p.type !== 'gerbil') continue;
+    if (p.type !== 'gerbil' && p.type !== 'jack_box') continue;
     ctx.save();
     ctx.translate(p.x, p.y);
-    drawRunner(ctx, p, 'surface', false, false);
+    if (p.type === 'gerbil') drawRunner(ctx, p, 'surface', false, false);
+    else drawJackTop(ctx, p, 'surface', false, false);
     ctx.restore();
   }
   for (const draw of fittings) draw();

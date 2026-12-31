@@ -13,7 +13,7 @@ const PNG_SPRITES = [
 const WEBP_SPRITES = [
   'mirror', 'switch', 'trapdoor', 'dowel', 'bracket', 'fastener',
   'spring', 'seesaw_fulcrum', 'seesaw_beam', 'motor_body', 'pulley', 'conveyor',
-  'windmill', 'gearFace', 'brassBlank', 'shear',
+  'windmill', 'gearFace', 'brassBlank', 'shear', 'jackSheet',
   'gerbil', 'asleep', 'bound', 'gather', 'eye_hook', 'mitt', 'piston',
   'bellows', 'trampoline', 'cap', 'generator', 'candle', 'braid', 'match',
 ] as const;
