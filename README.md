@@ -2,7 +2,7 @@
 
 # The Indirect Method
 
-[Play the game](https://tim.bearded-stork.ts.net/) · [Design plan and original concept art](docs/design-plan.md)
+[Play the game on GitHub Pages](https://v3rm0n.github.io/tim/) · [Play on Tailscale Funnel](https://tim.bearded-stork.ts.net/) · [Design plan and original concept art](docs/design-plan.md)
 
 Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Campaign and challenge progress are saved separately in this browser on this origin. Use JSON export and import for sandbox builds.
 
@@ -87,6 +87,10 @@ owns its catalog and tray entry, collider geometry, editor attachments and drawi
 Modules can also define connection ports, optical surfaces and simulation callbacks.
 
 The game ships with a [rendered music loop](src/audio/loose-screws.mp3). To change the score or instruments, edit [workshop_music.py](scripts/workshop_music.py) and run `uv run scripts/workshop_music.py` with FFmpeg installed. The normal game build uses the existing MP3.
+
+## Publish to GitHub Pages
+
+The [Pages workflow](.github/workflows/pages.yml) builds and publishes `dist/` on every push to `main`. It uses the Pages site's base path so the game can load its assets under `/tim/`.
 
 ## Publish to the existing Funnel
 

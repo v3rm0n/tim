@@ -52,7 +52,7 @@ export function preloadSprites(): void {
       });
     };
     const format = WEBP_SPRITES.some(s => s === name) ? 'webp' : 'png';
-    img.src = `/sprites/${name}.${format}`;
+    img.src = `${import.meta.env.BASE_URL}sprites/${name}.${format}`;
   }
 }
 
