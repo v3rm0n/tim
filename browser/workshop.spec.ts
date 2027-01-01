@@ -134,6 +134,63 @@ test('resizes a bonus-challenge plank and undoes the length edit', async ({ page
   await expect(length).toHaveValue('120');
 });
 
+test('desktop frames include the tray and switch back on compact tablets', async ({ page }) => {
+  await openPuzzle(page, /split-second exchange/i);
+  for (const mode of ['puzzle', 'sandbox']) {
+    if (mode === 'sandbox') {
+      await page.goto('/');
+      await page.getByRole('button', { name: /sandbox/i }).click();
+    }
+    const board = page.locator('.playfield > canvas');
+    const tray = page.locator('.parts-tray');
+    const frame = page.locator('.workshop-backdrop');
+    for (const [width, height] of [[1440, 900], [1920, 720], [1101, 561], [1024, 700], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await expect(board).toBeInViewport({ ratio: 1 });
+      await expect(tray).toBeInViewport({ ratio: 1 });
+      const bounds = (await board.boundingBox())!;
+      expect(bounds.width / bounds.height).toBeCloseTo(16 / 9, 2);
+      const tools = (await tray.boundingBox())!;
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(tools.x + 0.1);
+      if (width === 1024) {
+        await expect(frame).toBeHidden();
+      } else {
+        await expect(frame).toBeInViewport({ ratio: 1 });
+        const wood = (await frame.boundingBox())!;
+        expect(wood.x).toBeCloseTo(bounds.x, 1);
+        expect(wood.height).toBeCloseTo(bounds.height, 1);
+        expect(wood.x + wood.width).toBeGreaterThan(tools.x + tools.width);
+      }
+    }
+  }
+});
+
+test('Level 56 keeps both baskets clear of stacked hints and progress', async ({ page }) => {
+  await openPuzzle(page, /split-second exchange/i);
+  await page.getByRole('button', { name: 'Show hint 1 of 3' }).click();
+  await page.getByTitle('Run contraption (Space)').click();
+  await expect(page.locator('[data-kind=progress]')).toBeVisible();
+  const messages = (await page.locator('.board-messages').boundingBox())!;
+  expect(messages.x).toBeGreaterThan((await boardPoint(page, 120 + 52, 620)).x);
+  expect(messages.x + messages.width).toBeLessThan((await boardPoint(page, 1180 - 52, 560)).x);
+});
+
+test('dragging back to the tray cancels placement and clicking still adds a part', async ({ page }) => {
+  await openPuzzle(page, /first roll/i);
+  const plank = page.getByRole('button', { name: /plank, 2 remaining/i });
+  const tray = (await plank.boundingBox())!;
+  const drop = await boardPoint(page, 500, 340);
+  await plank.hover();
+  await page.mouse.down();
+  await page.mouse.move(drop.x, drop.y);
+  await page.mouse.move(tray.x + tray.width / 2, tray.y + tray.height / 2);
+  await page.mouse.up();
+  await expect(plank).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await plank.click();
+  await expect(page.getByRole('button', { name: /plank, 1 remaining/i })).toBeVisible();
+});
+
 test('right-aligned goals and hints stay clear of the parts tray', async ({ page }) => {
   await openPuzzle(page, /air mail/i);
   await page.getByRole('button', { name: 'Show hint 1 of 3' }).click();

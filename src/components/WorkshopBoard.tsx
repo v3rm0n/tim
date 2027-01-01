@@ -4,7 +4,7 @@ import {
   LevelDefinition,
   PartInstance,
   PartType,
-  BOARD_HEIGHT, BOARD_WIDTH, PLACEMENT_STEP,
+  BOARD_HEIGHT, BOARD_WIDTH, PEG_SPACING, PLACEMENT_STEP,
 } from '../types/game';
 import { linkOptions, linkTargets, occupies, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
@@ -136,6 +136,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [wonInfo, setWonInfo] = useState<WinInfo | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const backdropRef = useRef<HTMLCanvasElement | null>(null);
+  const trayColumns = isSandbox ? 9 : 5;
   const repaintRef = useRef<(() => void) | null>(null);
   const repaint = useCallback(() => repaintRef.current?.(), []);
   const buildRef = useRef({ parts, links });
@@ -359,7 +361,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       : 'The board could not draw. Try Undo or return to Levels.');
   }, [stopRun, cancelInteraction]);
 
-  useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level, hintRef,
+  useWorkshopLoop({ canvasRef, backdropRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level, hintRef,
     onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo });
 
   const applySandboxImport = useCallback(({ parts, links }: WorkshopBuild) => {
@@ -509,8 +511,10 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     <div className={phone ? 'game-shell workshop-shell phone-shell' : 'game-shell workshop-shell'}>
       <div ref={frame} className={`game-frame workshop${isSandbox ? ' sandbox' : ''}${phone ? ' phone' : ''}`}
         onPointerDownCapture={phone && mode === 'build' && runFailure ? () => setRunFailure(null) : undefined}
+        style={{ '--extension': trayColumns * PEG_SPACING / BOARD_WIDTH } as React.CSSProperties}
         data-caption={phone && caption}
         data-adjustable={canResizeAll || inventory.some(item => item.type === 'fuse')}>
+        <canvas ref={backdropRef} className="workshop-backdrop" aria-hidden="true" />
         <div className="playfield">
           <canvas
             ref={canvasRef}

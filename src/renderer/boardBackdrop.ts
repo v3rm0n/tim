@@ -23,6 +23,47 @@ export function getPegboardBackdrop(targetPixelW = 2560, targetPixelH = 1440, ti
   if (cache && key === cacheKey) return cache;
 
   const canvas = document.createElement('canvas');
+  paintPegboard(canvas, w, h, { width: W, height: H, rail: F, compact });
+  cache = canvas;
+  cacheKey = key;
+  return canvas;
+}
+
+// Keep the holes under the machine fixed while the wood extends behind
+// the desktop tray or both phone rails. Measure the fitted field, never its zoomed canvas.
+export function paintWorkshopBackdrop(canvas: HTMLCanvasElement, frame: DOMRect, field: DOMRect, dpr: number) {
+  const scale = BOARD_WIDTH / field.width;
+  const W = frame.width * scale;
+  const H = frame.height * scale;
+  const x = (field.left - frame.left) * scale;
+  const y = (field.top - frame.top) * scale;
+  const w = Math.round(Math.max(W, Math.min(3840, frame.width * dpr)));
+  const h = Math.round(Math.max(H, Math.min(2160, frame.height * dpr)));
+  // Only phones have controls on the left, with a six-pixel gutter.
+  const rail = x > 0 ? 5 * scale : FRAME_THICKNESS;
+  paintPegboard(canvas, w, h, { width: W, height: H, rail, offsetX: x, offsetY: y });
+  return { canvas, x: x * w / W, y: y * h / H, width: BOARD_WIDTH * w / W, height: BOARD_HEIGHT * h / H };
+}
+
+export type WorkshopBackdrop = ReturnType<typeof paintWorkshopBackdrop>;
+
+function pegAxis(first: number, size: number, rail: number) {
+  const start = first - Math.floor((first - rail - 8) / PEG_SPACING) * PEG_SPACING;
+  const count = Math.floor((size - rail - 8 - start) / PEG_SPACING) + 1;
+  return Array.from({ length: count }, (_, i) => start + i * PEG_SPACING);
+}
+
+interface BoardLayout {
+  width: number;
+  height: number;
+  rail: number;
+  compact?: boolean;
+  offsetX?: number;
+  offsetY?: number;
+}
+
+function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: BoardLayout) {
+  const { width: W, height: H, rail: F, compact, offsetX = 0, offsetY = 0 } = layout;
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
@@ -64,8 +105,12 @@ export function getPegboardBackdrop(targetPixelW = 2560, targetPixelH = 1440, ti
 
   // Each recess has a dark upper edge, visible end grain and a thin lower lip.
   const pitch = compact ? 22 : PEG_SPACING;
-  const columns = compact ? Array.from({ length: Math.floor((W - 2 * F) / pitch) }, (_, i) => F + (i + 0.5) * pitch) : holeX;
-  const rows = compact ? Array.from({ length: Math.floor((H - 2 * F) / pitch) }, (_, i) => F + (i + 0.5) * pitch) : holeY;
+  const columns = compact
+    ? Array.from({ length: Math.floor((W - 2 * F) / pitch) }, (_, i) => F + (i + 0.5) * pitch)
+    : pegAxis(holeX[0] + offsetX, W, F);
+  const rows = compact
+    ? Array.from({ length: Math.floor((H - 2 * F) / pitch) }, (_, i) => F + (i + 0.5) * pitch)
+    : pegAxis(holeY[0] + offsetY, H, F);
   const r = compact ? 2.45 : 3.35;
   for (const y of rows) {
     for (const x of columns) {
@@ -140,7 +185,4 @@ export function getPegboardBackdrop(targetPixelW = 2560, targetPixelH = 1440, ti
     ctx.stroke();
     ctx.restore();
   }
-  cache = canvas;
-  cacheKey = key;
-  return canvas;
 }

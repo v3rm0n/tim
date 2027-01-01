@@ -323,7 +323,10 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
 
       const spawned = drag.kind === 'move' && drag.fromInventory;
       const tapped = spawned && !drag.moved && !phone;
-      const frame = phone && spawned && canvasRef.current?.parentElement?.getBoundingClientRect();
+      // Discard a tray drag released outside the board. On zoomed phones the
+      // visible playfield is smaller than the canvas.
+      const canvas = canvasRef.current;
+      const frame = spawned && !tapped && (phone ? canvas?.parentElement : canvas)?.getBoundingClientRect();
       const outside = frame && (event.clientX < frame.left || event.clientX > frame.right ||
         event.clientY < frame.top || event.clientY > frame.bottom);
       if (event.type === 'pointercancel' || outside || (!tapped && drag.overlapPoint)) {
