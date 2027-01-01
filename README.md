@@ -77,6 +77,9 @@ pnpm dev
 Run the workshop browser tests with `pnpm test:browser`. Install Chromium once
 with `pnpm exec playwright install chromium`.
 
+Run the slower one-part shortcut scan with `pnpm test --mode puzzle-shortcuts`.
+It samples tray pieces on an 80-unit grid and uses a ten-second simulation budget per pose.
+
 Find puzzles in `src/levels` by slug. For example, `full-circle` is
 defined in [machineLevels.ts](src/levels/machineLevels.ts) and displayed as puzzle 20.
 Puzzle numbers come from campaign order. Each numeric save key stays tied to the

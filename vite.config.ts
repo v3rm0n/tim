@@ -3,7 +3,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), mode === 'test' && {
+  plugins: [react(), (mode === 'test' || mode === 'puzzle-shortcuts') && {
     name: 'rapier-wasm-in-vitest',
     enforce: 'pre',
     async load(id) {
@@ -19,6 +19,7 @@ export default defineConfig(({ mode }) => ({
     exclude: ['@dimforge/rapier2d'],
   },
   test: {
+    include: mode === 'puzzle-shortcuts' ? ['src/levels/puzzleShortcuts.scan.ts'] : configDefaults.include,
     exclude: [...configDefaults.exclude, 'browser/**'],
     server: {
       deps: { inline: ['@dimforge/rapier2d'] },

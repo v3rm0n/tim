@@ -337,6 +337,14 @@ describe('Optional challenges', () => {
     expect(wins(cargo, shortFuse, cargo.solutionLinks)).toBe(false);
   });
 
+  it('replaces the Last Domino shortcut with separate light, wind and rocket goals', () => {
+    expect(cargo.inventory.some(item => item.type === 'domino')).toBe(false);
+    const formerShortcut: PartInstance = {
+      id: 'shortcut-domino', type: 'domino', x: 320, y: 80, angle: 0, flipped: false, locked: false,
+    };
+    expect(wins(cargo, [formerShortcut], [])).toBe(false);
+  });
+
   it('needs the stretched upper bridge and lower fishbowl distraction in Cat Burglar', () => {
     const shortBridge = burglar.solutionParts!.map(p =>
       p.id === 'bridge' ? { ...p, props: trayProps(burglar, p.type) } : p,
@@ -379,6 +387,14 @@ describe('Workshop Machines', () => {
       }
     }
     expect(wins(timing, [{ ...timer, y: 320 }, stop, blades])).toBe(false);
+  });
+
+  it('blocks the former balloon-only shortcuts in Perfect Timing', () => {
+    const [timer] = timing.solutionParts!;
+    const shortcuts = [[540, 380], [540, 400], [560, 380], [560, 400], [560, 420]];
+    for (const [x, y] of shortcuts) {
+      expect(wins(timing, [{ ...timer, x, y }], []), `(${x}, ${y})`).toBe(false);
+    }
   });
 
   it('keeps the starter rope attached in the editor while allowing new sandbox links', () => {
