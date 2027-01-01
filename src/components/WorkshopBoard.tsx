@@ -8,6 +8,7 @@ import {
 } from '../types/game';
 import { linkOptions, occupies, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
+import { restoreBuildDraft, saveBuildDraft } from '../engine/buildDraft';
 import { isPartDrag, isPointerEditing } from '../engine/boardInteraction';
 import { AUTO_RESET_SECONDS, useWorkshopLoop, type WinInfo, type WorkshopRuntime } from './useWorkshopLoop';
 import { useWorkshopPointer, type WorkshopBuild } from './useWorkshopPointer';
@@ -86,8 +87,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [Simulation, setSimulation] = useState<typeof PhysicsSimulation>();
   const canResizeAll = isSandbox || level?.act === 'bonus';
   // App keys each workshop by level, so history belongs to this board only.
-  const [history, dispatch] = useReducer(buildReducer, level, initialBuild);
+  const [history, dispatch] = useReducer(buildReducer, level, restoreBuildDraft);
   const { parts, links, inventory } = history.draft ?? history.present;
+  const savedBuild = useRef(history.present);
+  useLayoutEffect(() => {
+    if (savedBuild.current === history.present) return;
+    saveBuildDraft(level, history.present);
+    savedBuild.current = history.present;
+  }, [level, history.present]);
   const editPart = useCallback((id: string, change: (part: PartInstance, board: PartInstance[]) => PartInstance, preview = false) => {
     dispatch({
       type: preview ? 'preview' : 'edit',
@@ -341,15 +348,16 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const { save: handleSaveSandbox, load: handleLoadSandbox, cancelImport: cancelSandboxImport } =
     useSandboxFiles(buildRef, interactionRef, applySandboxImport, showToastMsg);
 
-  const handleClearSandbox = useCallback(() => {
+  const handleClearBoard = useCallback(() => {
     cancelSandboxImport();
     handleReset();
-    dispatch({ type: 'edit', change: ({ parts, links }) => parts.length || links.length ? { parts: [], links: [] } : {} });
+    dispatch({ type: 'cancel' });
+    dispatch({ type: 'edit', change: () => initialBuild(level).present });
     runRef.current.ghostTrails = [];
     setSelectedId(null);
     cancelLink();
     setToast(null);
-  }, [handleReset, cancelLink, cancelSandboxImport, setSelectedId]);
+  }, [level, handleReset, cancelLink, cancelSandboxImport, setSelectedId]);
 
   // Compute floating contextual action pill above selected part (Pass 2B!)
   const selectedPart = useMemo(
@@ -485,7 +493,11 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           } : undefined}
           onSaveSandbox={handleSaveSandbox}
           onLoadSandbox={handleLoadSandbox}
-          onClearSandbox={handleClearSandbox}
+          onClearBoard={handleClearBoard}
+          canClearBoard={!history.draft && (
+            history.present.parts.length > (level?.parts.length ?? 0) ||
+            history.present.links.length > (level?.links.length ?? 0)
+          )}
         />
 
         {/* Right-Edge Parts Tray (Campaign narrow strip / Sandbox categorized drawer) */}

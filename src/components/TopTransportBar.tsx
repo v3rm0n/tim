@@ -37,7 +37,8 @@ interface TopTransportBarProps {
   onToggleHint?: () => void;
   onSaveSandbox: () => void;
   onLoadSandbox: () => void;
-  onClearSandbox: () => void;
+  onClearBoard: () => void;
+  canClearBoard: boolean;
 }
 
 export function TopTransportBar({
@@ -61,7 +62,8 @@ export function TopTransportBar({
   onToggleHint,
   onSaveSandbox,
   onLoadSandbox,
-  onClearSandbox,
+  onClearBoard,
+  canClearBoard,
 }: TopTransportBarProps) {
   const running = mode === 'play' && !paused;
   const speed = simSpeed === 0.25 ? 'Slow-Mo' : simSpeed === 2 ? 'Fast' : 'Normal';
@@ -77,7 +79,6 @@ export function TopTransportBar({
           <>
             <button onClick={onSaveSandbox} title="Export contraption JSON"><Download /></button>
             <button onClick={onLoadSandbox} title="Import contraption JSON"><Upload /></button>
-            <button onClick={onClearSandbox} title="Clear board"><Trash2 /></button>
           </>
         ) : (
           <>
@@ -99,6 +100,9 @@ export function TopTransportBar({
             </button>
           </>
         )}
+        <button onClick={onClearBoard} title="Clear board" aria-label="Clear board" disabled={!canClearBoard}>
+          <Trash2 />
+        </button>
         <div className="utility-divider" />
         <button title="Undo (Ctrl/⌘ Z)" aria-label="Undo" disabled={mode !== 'build' || !canUndo}
           onClick={() => onHistory('undo')}><Undo2 /></button>

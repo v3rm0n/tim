@@ -4,7 +4,7 @@
 
 [Play the game](https://tim.maido.io/) · [Play on Tailscale Funnel](https://tim.bearded-stork.ts.net/) · [Design plan and original concept art](docs/design-plan.md)
 
-Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Campaign and challenge progress are saved separately in this browser on this origin. Use JSON export and import for sandbox builds.
+Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Your progress and the last build for each puzzle and the sandbox are saved in this browser. Use **Clear board** to start over or JSON export and import to keep a separate copy of a sandbox build.
 
 In Acts 3–5 you’ll route beams between staggered walls, rig the bell in **The Grand Machine**, time a cut on a swinging rope and fill two marked baskets together. Earlier completions are preserved.
 

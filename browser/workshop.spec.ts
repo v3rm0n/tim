@@ -64,7 +64,7 @@ test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   await expect(page.getByRole('button', { name: /plank, 0 remaining/i })).toBeVisible();
 });
 
-test('connects a belt from the motor and runs the completed machine', async ({ page }) => {
+test('restores a placed motor and its belt after leaving the puzzle and reloading', async ({ page }) => {
   await openPuzzle(page, /belt drive/i);
   await dropPart(page, /motor, 1 remaining/i, 420, 500);
   await page.getByTitle('Connect belt').click();
@@ -74,9 +74,43 @@ test('connects a belt from the motor and runs the completed machine', async ({ p
   await expect(page.locator('[data-kind=connection]')).toHaveCount(0);
   await expect(page.getByTitle('Disconnect belt')).toBeVisible();
 
+  await page.getByTitle('Back to Workshop Menu').click();
+  await page.locator('.level-tiles').getByRole('button', { name: /belt drive/i }).click();
+  await expect(page.getByRole('button', { name: /motor, 0 remaining/i })).toBeVisible();
+  await page.reload();
+  await page.locator('.level-tiles').getByRole('button', { name: /belt drive/i }).click();
+  await expect(page.getByRole('button', { name: /motor, 0 remaining/i })).toBeVisible();
+  const motor = await boardPoint(page, 420, 500);
+  await page.mouse.click(motor.x, motor.y);
+  await expect(page.getByTitle('Disconnect belt')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clear board' }).click();
+  await expect(page.getByRole('button', { name: /motor, 1 remaining/i })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: /motor, 0 remaining/i })).toBeVisible();
+
   await dropPart(page, /plank, 1 remaining/i, 780, 400);
   await page.keyboard.press('e');
   await playToWin(page, '06');
+});
+
+test('restores and clears the sandbox draft', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /sandbox/i }).click();
+  const examples = page.getByRole('region', { name: 'Example machines' });
+  await examples.getByRole('button', { name: /chain reaction/i }).click();
+  await expect(examples).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: /sandbox/i }).click();
+  const clear = page.getByRole('button', { name: 'Clear board' });
+  await expect(clear).toBeEnabled();
+  await expect(examples).toHaveCount(0);
+  await clear.click();
+  await expect(examples).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /sandbox/i }).click();
+  await expect(examples).toBeVisible();
+  await expect(clear).toBeDisabled();
 });
 
 test('resizes a bonus-challenge plank and undoes the length edit', async ({ page }) => {

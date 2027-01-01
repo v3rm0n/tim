@@ -2,7 +2,7 @@ import type { InventoryItem, LevelDefinition, PartInstance, PartLink } from '../
 
 // Keep the build separate from the running simulation. Unchanged parts and
 // links are shared between snapshots, including the fixed campaign scenery.
-interface Build {
+export interface Build {
   parts: PartInstance[];
   links: PartLink[];
   inventory: InventoryItem[];

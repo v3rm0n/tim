@@ -6,7 +6,11 @@ import { PART_CATALOG } from './partCatalog';
 const VERSION = 1;
 
 export function writeSandboxFile(parts: PartInstance[], links: PartLink[]): string {
-  return JSON.stringify({ version: VERSION, parts, links }, null, 2);
+  return JSON.stringify(buildFileData(parts, links), null, 2);
+}
+
+export function buildFileData(parts: PartInstance[], links: PartLink[]) {
+  return { version: VERSION, parts, links };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -68,6 +72,10 @@ export function readSandboxFile(text: string) {
   } catch {
     throw new Error('Could not read the contraption JSON.');
   }
+  return readBuildData(data);
+}
+
+export function readBuildData(data: unknown, fixedParts: PartInstance[] = [], fixedLinks: PartLink[] = []) {
   if (!isRecord(data) || !Array.isArray(data.parts) || (data.links !== undefined && !Array.isArray(data.links))) {
     throw new Error('The contraption file needs a parts list and an optional links list.');
   }
@@ -75,7 +83,7 @@ export function readSandboxFile(text: string) {
     throw new Error('This contraption file uses an unsupported version.');
   }
 
-  const partIds = new Set<string>();
+  const partIds = new Set(fixedParts.map(part => part.id));
   const parts = data.parts.map((value: unknown, index) => {
     if (!isPart(value) || partIds.has(value.id)) {
       throw new Error(`Part ${index + 1} has invalid data or a duplicate ID.`);
@@ -89,7 +97,7 @@ export function readSandboxFile(text: string) {
     };
   });
 
-  const linkIds = new Set<string>();
+  const linkIds = new Set(fixedLinks.map(link => link.id));
   const saved = (data.links ?? []).map((value: unknown, index) => {
     if (!isLink(value) || linkIds.has(value.id) || !partIds.has(value.fromId) || !partIds.has(value.toId)) {
       throw new Error(`Connection ${index + 1} has invalid data, a duplicate ID or a missing endpoint.`);
@@ -98,6 +106,6 @@ export function readSandboxFile(text: string) {
     const { viaId, ...link } = value;
     return viaId && !link.viaIds ? { ...link, viaIds: [viaId] } : link;
   });
-  const links = compatibleLinks(parts, saved);
+  const links = compatibleLinks([...fixedParts, ...parts], saved);
   return { parts, links, removedLinks: saved.length - links.length };
 }
