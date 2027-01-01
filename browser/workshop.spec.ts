@@ -134,6 +134,19 @@ test('resizes a bonus-challenge plank and undoes the length edit', async ({ page
   await expect(length).toHaveValue('120');
 });
 
+test('right-aligned goals and hints stay clear of the parts tray', async ({ page }) => {
+  await openPuzzle(page, /air mail/i);
+  await page.getByRole('button', { name: 'Show hint 1 of 3' }).click();
+  await expect(page.locator('[data-kind=hint]')).toBeVisible();
+
+  for (const [width, height] of [[1440, 900], [1920, 720], [1024, 700]]) {
+    await page.setViewportSize({ width, height });
+    const trayLeft = await page.locator('.parts-tray').evaluate(tray => tray.getBoundingClientRect().left);
+    const messageRight = await page.locator('.board-messages').evaluate(box => box.getBoundingClientRect().right);
+    expect(messageRight).toBeLessThan(trayLeft);
+  }
+});
+
 test('reveals puzzle hints one step at a time', async ({ page }) => {
   await openPuzzle(page, /first roll/i);
   const hint = page.locator('[data-kind=hint]');
