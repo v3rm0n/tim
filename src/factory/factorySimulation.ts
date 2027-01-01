@@ -7,6 +7,7 @@ import {
   WALL_THICKNESS as T,
   emptyLedger,
   type Box,
+  type WallConveyor,
   type CabinetBlueprint,
   type CabinetFixture,
   type CabinetPilotState,
@@ -104,6 +105,8 @@ export class FactorySimulation {
   baseRPM: number;
   supplyTorque: number;
   private readonly ramps: R.Collider[] = [];
+  private readonly conveyors: R.Collider[] = [];
+  private readonly catcherShutters = new Map<string, R.Collider>();
   private gutterCount = 0;
   get currentTick() {
     return this.tick;
@@ -125,6 +128,12 @@ export class FactorySimulation {
     this.supplyTorque = this.wall.supplyTorque ?? 10;
     for (const deployment of this.wall.cabinets) this.cabinets.push(this.buildCabinet(deployment));
     for (const b of this.wall.ramps ?? []) this.ramps.push(this.world.createCollider(at(rectangle(b), b)));
+    for (const b of this.wall.conveyors ?? []) this.buildConveyor(b);
+    for (const b of this.wall.catchers ?? []) {
+      if (!b.shutterPeriod || !b.shutterDuration) continue;
+      const lid = { x: b.x, y: b.y - b.height / 2, width: b.width, height: 12 };
+      this.catcherShutters.set(b.id, this.world.createCollider(at(rectangle(lid), lid).setEnabled(false)));
+    }
   }
   private buildCabinet(deployment: DeployedCabinet) {
     const c: Cabinet = {
@@ -180,26 +189,61 @@ export class FactorySimulation {
     this.cabinets.push(this.buildCabinet(copy));
     this.wall.cabinets.push(copy);
   }
-  replaceCabinet(id: string, blueprint: CabinetBlueprint) {
+  removeCabinet(id: string) {
     const old = this.cabinet(id);
+    this.drainCabinetToRecoveryTray(id);
+    this.detach(old);
     const index = this.cabinets.indexOf(old);
-    const deployment = { ...this.wall.cabinets[index], blueprint: structuredClone(blueprint) };
+    this.wall.cabinets.splice(index, 1);
+    this.cabinets.splice(index, 1);
+    this.wall.spawners = this.wall.spawners?.filter((s) => s.cabinetId !== id);
+    this.wall.closures = this.wall.closures?.filter((s) => s.cabinetId !== id);
+  }
+  moveCabinet(id: string, x: number, y: number) {
+    const old = this.cabinet(id);
+    this.drainCabinetToRecoveryTray(id);
+    this.rebuildCabinet(old, old.blueprint, { x, y });
+  }
+  replaceCabinet(id: string, blueprint: CabinetBlueprint) {
+    this.rebuildCabinet(this.cabinet(id), blueprint);
+  }
+  private rebuildCabinet(old: Cabinet, blueprint: CabinetBlueprint, location?: Point) {
+    const id = old.id;
+    const index = this.cabinets.indexOf(old);
+    const deployment = { ...this.wall.cabinets[index], ...location, blueprint: structuredClone(blueprint) };
     const next = this.buildCabinet(deployment);
     next.ledger = old.ledger;
     next.lastFeed = old.lastFeed;
     for (const i of this.items.values()) if (i.owner === old) i.owner = next;
     for (const [port, shutter] of old.shutters) {
       next.shutters.get(port)?.setEnabled(shutter.isEnabled());
-      this.world.removeCollider(shutter, true);
     }
+    this.detach(old);
+    this.wall.closures = this.wall.closures?.filter((s) => s.cabinetId !== id || next.shutters.has(s.portId));
+    this.wall.cabinets[index] = deployment;
+    this.cabinets[index] = next;
+  }
+  private detach(old: Cabinet) {
+    for (const shutter of old.shutters.values()) this.world.removeCollider(shutter, true);
     for (const collider of old.walls) this.world.removeCollider(collider, true);
     for (const f of old.fixtures) {
       if (f.body) this.world.removeRigidBody(f.body);
       if (f.kind === 'conveyor' || f.kind === 'cam_hammer') this.load -= f.loadTorque ?? 1;
     }
-    this.wall.closures = this.wall.closures?.filter((s) => s.cabinetId !== id || next.shutters.has(s.portId));
-    this.wall.cabinets[index] = deployment;
-    this.cabinets[index] = next;
+  }
+  private buildConveyor(b: WallConveyor) {
+    this.load += b.loadTorque ?? 1;
+    return this.conveyors.push(this.world.createCollider(at(rectangle(b), b))) - 1;
+  }
+  addConveyor(conveyor: WallConveyor) {
+    const b = structuredClone(conveyor);
+    (this.wall.conveyors ??= []).push(b);
+    return this.buildConveyor(b);
+  }
+  removeConveyor(index: number) {
+    if (!Number.isInteger(index) || !this.conveyors[index]) throw new RangeError('Unknown conveyor');
+    this.world.removeCollider(this.conveyors.splice(index, 1)[0], true);
+    this.load -= this.wall.conveyors!.splice(index, 1)[0].loadTorque ?? 1;
   }
   // Timber chutes are always free, even when workshop stock is exhausted.
   addRamp(ramp: Box) {
@@ -214,7 +258,12 @@ export class FactorySimulation {
   }
   /** Copy the solver's contact caches as well as gameplay state. Handles survive serialization. */
   fork() {
-    const copy = new FactorySimulation({ ...this.getWallConfig(), cabinets: [], ramps: [] });
+    const copy = new FactorySimulation({
+      cabinets: [],
+      maxActiveItems: this.maxActiveItems,
+      baseRPM: this.baseRPM,
+      supplyTorque: this.supplyTorque,
+    });
     copy.world.free();
     copy.world = R.World.restoreSnapshot(this.world.takeSnapshot());
     Object.assign(copy.wall, this.getWallConfig());
@@ -228,6 +277,8 @@ export class FactorySimulation {
     copy.tray.push(...structuredClone(this.tray));
     Object.assign(copy.caught, structuredClone(this.caught));
     const collider = (s: R.Collider) => copy.world.getCollider(s.handle);
+    copy.conveyors.push(...this.conveyors.map(collider));
+    for (const [id, lid] of this.catcherShutters) copy.catcherShutters.set(id, collider(lid));
     copy.ramps.push(...this.ramps.map(collider));
     for (const { walls, shutters, fixtures, ...data } of this.cabinets) {
       copy.cabinets.push({
@@ -334,6 +385,24 @@ export class FactorySimulation {
       heatSec: 0,
     });
   }
+  // Check the current collider set directly. Scene queries can lag by one
+  // step after a build edit, or when two nozzles fire on the same tick.
+  private nozzleClear(p: Point, radius: number) {
+    const ball = new R.Ball(radius / PPM);
+    const center = meters(p);
+    let clear = true;
+    this.world.forEachCollider((c) => {
+      if (clear && c.isEnabled() && c.intersectsShape(ball, center, 0)) clear = false;
+    });
+    return clear;
+  }
+  private mouthClear(p: Point, radius: number) {
+    for (const i of this.items.values()) {
+      const q = position(i.body);
+      if (Math.hypot(p.x - q.x, p.y - q.y) < radius + MATERIALS[i.kind].radius) return false;
+    }
+    return true;
+  }
   offerArrival(id: string, arrival: Arrival) {
     const { kind, portId, position: origin, velocity, angle, spin, heatSec } = arrival;
     const c = this.cabinet(id),
@@ -346,10 +415,7 @@ export class FactorySimulation {
       !c.blueprint.ports.some((port) => port.id === portId && isIntake(port) && port.width >= 2 * r) ||
       !this.fits(kind) ||
       c.fixtures.some((f) => f.kind === 'input_gate' && f.active) ||
-      [...this.items.values()].some((i) => {
-        const q = position(i.body);
-        return Math.hypot(p.x - q.x, p.y - q.y) < r + MATERIALS[i.kind].radius;
-      })
+      !this.mouthClear(p, r)
     ) {
       row.rejected++;
       return false;
@@ -381,6 +447,23 @@ export class FactorySimulation {
         f.offset = stroke * (this.phase < 0.8 ? 1 - this.phase / 0.8 : (this.phase - 0.8) / 0.2);
         f.body!.setNextKinematicTranslation(meters(toWorld(c, { x: f.x, y: f.y + f.offset })));
       }
+    }
+  }
+  private driveWall(i: Item) {
+    const p = position(i.body);
+    for (const b of this.wall.conveyors ?? []) {
+      const cos = Math.cos(b.angle ?? 0),
+        sin = Math.sin(b.angle ?? 0);
+      const dx = p.x - b.x,
+        dy = p.y - b.y;
+      if (
+        Math.abs(dx * cos + dy * sin) > b.width / 2 ||
+        Math.abs(dy * cos - dx * sin + MATERIALS[i.kind].radius + b.height / 2) >= 3
+      )
+        continue;
+      const v = i.body.linvel();
+      const delta = ((b.strength ?? 120) * this.actualRPM) / 60 / PPM - (v.x * cos + v.y * sin);
+      i.body.setLinvel({ x: v.x + delta * cos, y: v.y + delta * sin }, true);
     }
   }
   private drive(i: Item, c: Cabinet) {
@@ -467,7 +550,13 @@ export class FactorySimulation {
       c.ledger[i.kind].delivered++;
       c.ledger[i.kind].final--;
       i.owner = undefined;
-      if (this.wall.gutterY === undefined && !this.wall.catchers && this.cabinets.length === 1) {
+      if (
+        this.wall.gutterY === undefined &&
+        !this.wall.catchers &&
+        !this.wall.feeders?.length &&
+        !this.wall.bounds &&
+        this.cabinets.length === 1
+      ) {
         this.remove(i);
         return;
       }
@@ -479,6 +568,7 @@ export class FactorySimulation {
         (port) => isIntake(port) && contains(portBox(target.blueprint, port), p, T),
       );
       if (!intake) continue;
+      if (target.fixtures.some((f) => f.kind === 'input_gate' && f.active)) continue;
       i.owner = target;
       target.lastFeed = this.tick;
       target.arrivals.push({
@@ -497,7 +587,9 @@ export class FactorySimulation {
       return;
     }
     const p = position(i.body);
-    const catcher = this.wall.catchers?.find((b) => contains(b, p));
+    const catcher = this.wall.catchers?.find(
+      (b) => !this.catcherShutters.get(b.id)?.isEnabled() && contains(b, p),
+    );
     if (catcher) {
       const counts = (this.caught[catcher.id] ??= {});
       counts[i.kind] = (counts[i.kind] ?? 0) + 1;
@@ -535,6 +627,19 @@ export class FactorySimulation {
         const closed = this.tick % s.period >= s.period - s.duration;
         this.setShutter(s.cabinetId, s.portId, closed);
       }
+      for (const b of this.wall.catchers ?? []) {
+        if (b.shutterPeriod && b.shutterDuration)
+          this.catcherShutters
+            .get(b.id)!
+            .setEnabled(this.tick % b.shutterPeriod >= b.shutterPeriod - b.shutterDuration);
+      }
+      for (const f of this.wall.feeders ?? []) {
+        const t = this.tick - (f.offset ?? 0);
+        if (t < 0 || t % f.intervalTicks !== 0 || !f.feed.length) continue;
+        const kind = f.feed[(t / f.intervalTicks) % f.feed.length];
+        if (!this.fits(kind) || !this.nozzleClear(f, MATERIALS[kind].radius)) continue;
+        this.create(kind, f).body.setLinvel({ x: f.vx ?? 0, y: f.vy ?? 0 }, true);
+      }
       this.phase = (this.phase + (this.actualRPM * DT) / 60) % 1;
       for (const c of this.cabinets) this.signals(c);
       for (const s of this.wall.spawners ?? []) {
@@ -555,6 +660,7 @@ export class FactorySimulation {
       const velocities = new Map<number, Point>();
       for (const i of this.items.values()) {
         if (i.owner) this.drive(i, i.owner);
+        else if (this.conveyors.length) this.driveWall(i);
         if (i.kind === 'raw_geode') velocities.set(i.id, i.body.linvel());
       }
       this.world.step();
@@ -592,6 +698,10 @@ export class FactorySimulation {
   /** Detached renderer data. Mutations never affect the running world. */
   getSnapshot() {
     return structuredClone({
+      bounds: this.wall.bounds,
+      feeders: this.wall.feeders ?? [],
+      conveyors: this.wall.conveyors ?? [],
+      catcherShutters: Object.fromEntries([...this.catcherShutters].map(([id, s]) => [id, s.isEnabled()])),
       ramps: this.wall.ramps ?? [],
       catchers: this.wall.catchers ?? [],
       gutterY: this.wall.gutterY,
@@ -633,4 +743,6 @@ function localPose(c: Cabinet, b: R.RigidBody) {
   return { x: p.x - c.x, y: p.y - c.y };
 }
 
-export type FactorySnapshot = ReturnType<FactorySimulation['getSnapshot']>;
+type LiveSnapshot = ReturnType<FactorySimulation['getSnapshot']>;
+type WallFields = 'bounds' | 'feeders' | 'conveyors' | 'catcherShutters';
+export type FactorySnapshot = Omit<LiveSnapshot, WallFields> & Partial<Pick<LiveSnapshot, WallFields>>;

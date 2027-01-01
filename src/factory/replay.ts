@@ -1,5 +1,5 @@
 import { FactorySimulation } from './factorySimulation';
-import type { Box, CabinetBlueprint, DeployedCabinet, FactoryWall } from './types';
+import type { Box, CabinetBlueprint, DeployedCabinet, FactoryWall, WallConveyor } from './types';
 
 export type ExternalCommand =
   | { cmd: 'shutter'; cabinetId: string; portId: string; closed: boolean }
@@ -7,6 +7,10 @@ export type ExternalCommand =
   | { cmd: 'drain'; cabinetId: string }
   | { cmd: 'add_cabinet'; cabinet: DeployedCabinet }
   | { cmd: 'replace_cabinet'; cabinetId: string; blueprint: CabinetBlueprint }
+  | { cmd: 'move_cabinet'; cabinetId: string; x: number; y: number }
+  | { cmd: 'remove_cabinet'; cabinetId: string }
+  | { cmd: 'add_conveyor'; conveyor: WallConveyor }
+  | { cmd: 'remove_conveyor'; index: number }
   | { cmd: 'add_ramp'; ramp: Box }
   | { cmd: 'remove_ramp'; index: number }
   | { cmd: 'spawners'; spawners: NonNullable<FactoryWall['spawners']> };
@@ -30,6 +34,15 @@ export function applyExternalCommand(sim: FactorySimulation, c: ExternalCommand)
       return sim.addCabinet(c.cabinet);
     case 'replace_cabinet':
       return sim.replaceCabinet(c.cabinetId, c.blueprint);
+    case 'move_cabinet':
+      return sim.moveCabinet(c.cabinetId, c.x, c.y);
+    case 'remove_cabinet':
+      return sim.removeCabinet(c.cabinetId);
+    case 'add_conveyor':
+      sim.addConveyor(c.conveyor);
+      break;
+    case 'remove_conveyor':
+      return sim.removeConveyor(c.index);
     case 'add_ramp':
       sim.addRamp(c.ramp);
       break;

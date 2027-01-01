@@ -13,7 +13,8 @@ import {
 import {
   balances,
   CHASSIS,
-  CHASSIS_CELL,
+  SUB_STEP,
+  type WallConveyor,
   type Point,
   type Box,
   type FailureProfile,
@@ -40,7 +41,24 @@ import {
   type InstalledVersions,
   type WorkshopStock,
 } from '../blueprints';
+import { FACTORY_LEVELS, evaluateLevelProgress, levelWall } from '../levels';
+import {
+  createCustomFamily,
+  createEmptyBlueprint,
+  loadCampaignSave,
+  resetCampaignSave,
+  saveCampaignSave,
+  type FactoryCampaignSave,
+} from '../storage';
 import './FactoryPrototype.css';
+
+const chassisNames = {
+  pocket_6x6: 'Pocket 6×6',
+  bench_10x6: 'Bench 10×6',
+  chimney_6x12: 'Chimney 6×12',
+  grand_12x10: 'Grand 12×10',
+};
+const numberLabel = (id: number) => String(id).padStart(2, '0');
 
 function bench(blueprint: CabinetBlueprint, intervalTicks = 60): FactoryWall {
   return {
@@ -60,7 +78,15 @@ type Cabinet = FactorySnapshot['cabinets'][number];
 type Props = { onBack: () => void };
 
 export default function FactoryPrototype({ onBack }: Props) {
-  const [preset, setPreset] = useState(0);
+  const [campaign, setCampaign] = useState(loadCampaignSave);
+  const [preset, setPreset] = useState<number | undefined>();
+  const [level, setLevel] = useState(
+    () => FACTORY_LEVELS.find((l) => !campaign.completedLevelIds.includes(l.id)) ?? FACTORY_LEVELS[0],
+  );
+  const [storageFailed, setStorageFailed] = useState(false);
+  function persist() {
+    setStorageFailed(!saveCampaignSave(campaign));
+  }
   const [generation, reset] = useState(0);
   const [simulation, setSimulation] = useState<ExactReplayRecorder>();
   const [fast, setFast] = useState(true);
@@ -72,7 +98,16 @@ export default function FactoryPrototype({ onBack }: Props) {
       .then(() => {
         if (disposed) return;
         // Apply the wall schedule in the viewer so manual overrides persist.
-        sim = new ExactReplayRecorder({ ...presets[preset].wall, closures: [] });
+        if (preset === undefined) {
+          const layout = campaign.levelLayouts[level.id];
+          const cabinets = (layout?.cabinets ?? []).map(({ id, x, y, familyId, version }) => ({
+            id,
+            x,
+            y,
+            blueprint: campaign.library[familyId][version - 1].blueprint,
+          }));
+          sim = new ExactReplayRecorder(levelWall(level, { ...layout, cabinets }));
+        } else sim = new ExactReplayRecorder({ ...presets[preset].wall, closures: [] });
         setSimulation(sim);
       })
       .catch(() => {
@@ -82,7 +117,7 @@ export default function FactoryPrototype({ onBack }: Props) {
       disposed = true;
       sim?.destroy();
     };
-  }, [preset, generation]);
+  }, [preset, generation, campaign, level]);
   if (!simulation)
     return (
       <main className="game-shell">
@@ -98,7 +133,18 @@ export default function FactoryPrototype({ onBack }: Props) {
       setFast={setFast}
       preset={preset}
       onBack={onBack}
-      restart={(index) => {
+      campaign={campaign}
+      level={preset === undefined ? level : undefined}
+      persist={persist}
+      storageFailed={storageFailed}
+      resetProgress={() => {
+        setSimulation(undefined);
+        setStorageFailed(false);
+        setCampaign(resetCampaignSave());
+        setLevel(FACTORY_LEVELS[0]);
+      }}
+      restart={(index, nextLevel) => {
+        if (nextLevel) setLevel(nextLevel);
         setSimulation(undefined);
         setPreset(index);
         reset((g) => g + 1);
@@ -112,21 +158,39 @@ function Workshop({
   fast,
   setFast,
   preset,
+  campaign,
+  level,
+  persist,
+  storageFailed,
+  resetProgress,
   onBack,
   restart,
 }: Props & {
   recorder: ExactReplayRecorder;
   fast: boolean;
   setFast: (value: boolean) => void;
-  preset: number;
-  restart: (index: number) => void;
+  preset?: number;
+  campaign: FactoryCampaignSave;
+  level?: (typeof FACTORY_LEVELS)[number];
+  persist: () => void;
+  storageFailed: boolean;
+  resetProgress: () => void;
+  restart: (index?: number, level?: (typeof FACTORY_LEVELS)[number]) => void;
 }) {
   const sim = recorder.simulation;
-  const [session] = useState(() => new LabSession(preset, fast));
+  const [session] = useState(() => new LabSession(preset, fast, campaign, level?.id));
   const { library, installed, stock, tracker } = session;
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  const [tool, setTool] = useState<'ramp' | BlueprintVersion>();
-  const [editing, setEditing] = useState<{ version: BlueprintVersion; profile?: FailureProfile }>();
+  const [libraryOpen, setLibraryOpen] = useState(!!level);
+  const [hint, setHint] = useState(false);
+  const [chassis, setChassis] = useState<keyof typeof CHASSIS>('pocket_6x6');
+  const [completion, setCompletion] = useState<'pending' | 'open' | 'dismissed'>('pending');
+  const moving = useRef<Cabinet | undefined>(undefined);
+  const [tool, setTool] = useState<'ramp' | 'conveyor' | BlueprintVersion>();
+  const [editing, setEditing] = useState<{
+    version?: BlueprintVersion;
+    blueprint: CabinetBlueprint;
+    profile?: FailureProfile;
+  }>();
   const [target, setTarget] = useState<BlueprintVersion>();
   const resume = useRef(false);
   const pointer = useRef<Point | undefined>(undefined);
@@ -134,14 +198,14 @@ function Workshop({
   const [snapshot, show] = useState(() => sim.getSnapshot());
   const [selected, select] = useState(0);
   const cabinet = snapshot.cabinets[selected] ?? snapshot.cabinets[0];
-  const [playing, play] = useState(true);
+  const [playing, play] = useState(!level);
   const [speed, setSpeed] = useState(1);
   const [auto, setAuto] = useState(true);
   const [lastDrain, setLastDrain] = useState<string>();
   const canvas = useRef<HTMLCanvasElement>(null);
   const camera = useRef<Camera | null>(null);
   const drag = useRef<{ x: number; y: number; start: Camera } | null>(null);
-  const schedule = presets[preset].wall.closures?.[0];
+  const schedule = preset === undefined ? undefined : presets[preset].wall.closures?.[0];
   const frame = useRef(snapshot);
 
   function refresh() {
@@ -150,21 +214,52 @@ function Workshop({
       session.history.set(frame.current.tick, { status: tracker.status(), stock: { ...stock } });
     show(frame.current);
   }
+  function saveLayout() {
+    refresh();
+    if (!level) return;
+    const { cabinets, ramps, conveyors } = frame.current;
+    campaign.levelLayouts[level.id] = {
+      cabinets: cabinets.map(({ id, x, y }) => {
+        const { familyId, version } = installed[id];
+        return { id, x, y, familyId, version };
+      }),
+      ramps,
+      conveyors,
+    };
+    persist();
+  }
+  function loadLayout(reference: boolean) {
+    if (!level) return;
+    if (reference) {
+      const { cabinets, ramps, conveyors } = level.referenceSolution;
+      campaign.levelLayouts[level.id] = {
+        cabinets: cabinets.map(({ id, x, y, familyId, version }) => ({ id, x, y, familyId, version })),
+        ramps,
+        conveyors,
+      };
+    } else delete campaign.levelLayouts[level.id];
+    persist();
+    restart();
+  }
   function seek(tick: number) {
     play(false);
     setTool(undefined);
-    pointer.current = origin.current = undefined;
+    cancelDrag();
     recorder.seek(Math.max(recorder.oldestTick, tick));
     refresh();
     if (!frame.current.cabinets[selected]) select(0);
     setLastDrain(undefined);
   }
-  function edit(version: BlueprintVersion, id?: string) {
+  function edit(version?: BlueprintVersion, id?: string) {
     resume.current = playing;
     play(false);
     setTool(undefined);
     refresh();
-    setEditing({ version, profile: id ? recorder.simulation.captureFailureProfile(id) : undefined });
+    setEditing({
+      version,
+      blueprint: version?.blueprint ?? createEmptyBlueprint(chassis, 'Custom Box'),
+      profile: id ? recorder.simulation.captureFailureProfile(id) : undefined,
+    });
   }
   function close() {
     setEditing(undefined);
@@ -173,10 +268,14 @@ function Workshop({
     refresh();
   }
   function save(bp: CabinetBlueprint, certs: WorkbenchCertResult) {
-    const version = publishVersion(library, editing!.version.familyId, bp, {
+    const seals = {
       brass: summary(certs.brass),
       gold: summary(certs.gold),
-    });
+    };
+    const version = editing?.version
+      ? publishVersion(library, editing.version.familyId, bp, seals)
+      : createCustomFamily(library, bp.name, bp, seals);
+    if (level) persist();
     setEditing(undefined);
     if (previewRetrofit(frame.current, installed, version).cabinets.length) setTarget(version);
     else close();
@@ -207,7 +306,7 @@ function Workshop({
   useEffect(() => {
     const board = canvas.current!;
     const observer = new ResizeObserver(() => {
-      camera.current = null;
+      camera.current = fitView(board, frame.current);
     });
     observer.observe(board);
     function zoom(event: WheelEvent) {
@@ -259,12 +358,16 @@ function Workshop({
       if (frame.current !== painted || camera.current !== lastCamera || pointer.current !== lastPointer) {
         lastPointer = pointer.current;
         const preview =
-          tool === 'ramp'
-            ? { ramp: makeRamp(frame.current, origin.current, lastPointer) }
-            : tool
-              ? placement(frame.current, tool, !!tracker, lastPointer)
-              : undefined;
-        paintFactory(board, frame.current, camera.current, cabinet.id, preview);
+          moving.current && lastPointer && origin.current
+            ? movePreview(frame.current, moving.current, origin.current, lastPointer)
+            : tool === 'conveyor'
+              ? { conveyor: makeConveyor(frame.current, origin.current, lastPointer) }
+              : tool === 'ramp'
+                ? { ramp: makeRamp(frame.current, origin.current, lastPointer) }
+                : tool
+                  ? placement(frame.current, tool, !!tracker, lastPointer)
+                  : undefined;
+        paintFactory(board, frame.current, camera.current, cabinet?.id, preview);
         painted = frame.current;
         lastCamera = camera.current;
       }
@@ -272,10 +375,20 @@ function Workshop({
     }
     raf = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(raf);
-  }, [recorder, playing, speed, cabinet.id, advance, tool, tracker]);
+  }, [recorder, playing, speed, cabinet?.id, advance, tool, tracker]);
 
   const s = snapshot;
   const past = s.tick < recorder.latestTick && !playing;
+  const progress = level && evaluateLevelProgress(level, s);
+  useEffect(() => {
+    if (!level || !progress?.completed || completion !== 'pending' || past || editing || target) return;
+    if (!campaign.completedLevelIds.includes(level.id)) {
+      campaign.completedLevelIds.push(level.id);
+      persist();
+    }
+    play(false);
+    setCompletion('open');
+  }, [level, progress?.completed, completion, past, editing, target, campaign, persist]);
   const historical = session.history.get(s.tick);
   const status = historical?.status ?? tracker?.status();
   const shownStock = s.tick < recorder.latestTick && historical ? historical.stock : stock;
@@ -288,21 +401,39 @@ function Workshop({
     };
   }
   function cancelDrag() {
+    moving.current = undefined;
     drag.current = null;
     origin.current = pointer.current = undefined;
   }
   function finish(e: PointerEvent<HTMLCanvasElement>) {
     const d = drag.current,
-      start = origin.current;
+      start = origin.current,
+      body = moving.current;
     cancelDrag();
     if (!d || !camera.current) return;
     const point = position(e);
     const wall = frame.current;
+    if (body && start && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) {
+      const g = movePreview(wall, body, start, point).ghost;
+      if (g?.valid && (g.x !== body.x || g.y !== body.y)) {
+        recorder.command({ cmd: 'move_cabinet', cabinetId: body.id, x: g.x, y: g.y });
+        saveLayout();
+      }
+      return;
+    }
+    if (tool === 'conveyor') {
+      const conveyor = makeConveyor(wall, start, point);
+      if (conveyor) {
+        recorder.command({ cmd: 'add_conveyor', conveyor });
+        saveLayout();
+      }
+      return;
+    }
     if (tool === 'ramp') {
       const ramp = makeRamp(wall, start, point);
       if (ramp) {
         recorder.command({ cmd: 'add_ramp', ramp });
-        refresh();
+        saveLayout();
       }
       return;
     }
@@ -311,7 +442,7 @@ function Workshop({
       const ghost = placement(wall, tool, !!tracker, point).ghost;
       if (!ghost?.valid) return;
       const next = { ...stock };
-      if (!applyCostDelta(next, tool.stampCost)) return;
+      if (!level && !applyCostDelta(next, tool.stampCost)) return;
       const { id, x, y } = ghost;
       recorder.command({ cmd: 'add_cabinet', cabinet: { id, x, y, blueprint: tool.blueprint } });
       Object.assign(stock, next);
@@ -319,7 +450,7 @@ function Workshop({
       select(wall.cabinets.length);
       setTool(undefined);
       setLibraryOpen(false);
-      refresh();
+      saveLayout();
       return;
     }
     const index = wall.cabinets.findIndex((c) => inside(point, c, 24));
@@ -328,6 +459,14 @@ function Workshop({
       setLibraryOpen(false);
     }
   }
+  const stats = (
+    <div className="factory-stats">
+      <b>{s.actualRPM.toFixed(1)} RPM</b>
+      <span title="Active + Tray + Reserved / Max">
+        {s.activeItemCount} + {s.recoveryTray.length} + {s.reservedSlots} / {s.maxActiveItems}
+      </span>
+    </div>
+  );
   return (
     <>
       <main className="factory-lab" inert={!!editing}>
@@ -335,11 +474,29 @@ function Workshop({
           <button onClick={onBack} aria-label="Back to Menu" title="Back to Menu">
             <ArrowLeft /> Menu
           </button>
+          <nav className="level-strip" aria-label="Campaign levels">
+            <b>Levels</b>
+            {FACTORY_LEVELS.map((l) => (
+              <button
+                key={l.id}
+                title={l.title}
+                aria-label={'Level ' + numberLabel(l.id)}
+                aria-pressed={level === l}
+                onClick={() => restart(undefined, l)}
+              >
+                {numberLabel(l.id)}
+                {campaign.completedLevelIds.includes(l.id) && ' ✓'}
+              </button>
+            ))}
+          </nav>
           <select
             aria-label="Factory preset"
-            value={preset}
+            value={preset ?? ''}
             onChange={(e) => restart(Number(e.target.value))}
           >
+            <option value="" disabled>
+              Freeplay / Lab
+            </option>
             {presets.map(({ name }, i) => (
               <option value={i} key={name}>
                 {name}
@@ -358,6 +515,7 @@ function Workshop({
               title={playing ? 'Pause' : 'Play'}
             >
               {playing ? <Pause /> : <Play />}
+              {level && (playing ? 'Pause' : 'Play')}
             </button>
             <button
               aria-label="Step"
@@ -389,6 +547,9 @@ function Workshop({
               Fast Timing{fast !== session.fast ? ' · on reset' : ''}
             </button>
           )}
+          <button aria-pressed={!tool} onClick={() => setTool(undefined)}>
+            {level ? 'Select / Move' : 'Select / Pan'}
+          </button>
           <button
             disabled={past}
             aria-pressed={tool === 'ramp'}
@@ -396,24 +557,52 @@ function Workshop({
           >
             Add Ramp
           </button>
-          {tool === 'ramp' && (
+
+          <button
+            disabled={past}
+            aria-pressed={tool === 'conveyor'}
+            onClick={() => setTool(tool === 'conveyor' ? undefined : 'conveyor')}
+          >
+            Add Conveyor
+          </button>
+
+          {level && (
             <button
-              disabled={!s.ramps.length}
-              onClick={() => {
-                recorder.command({ cmd: 'remove_ramp', index: s.ramps.length - 1 });
-                refresh();
-              }}
+              disabled={past || !(s.cabinets.length || s.ramps.length || s.conveyors.length)}
+              onClick={() => loadLayout(false)}
             >
-              Remove Last Ramp
+              Clear Board
             </button>
           )}
-          <div className="factory-stats">
-            <b>{s.actualRPM.toFixed(1)} RPM</b>
-            <span title="Active + Tray + Reserved / Max">
-              {s.activeItemCount} + {s.recoveryTray.length} + {s.reservedSlots} / {s.maxActiveItems}
-            </span>
-          </div>
+          {!level && stats}
         </header>
+        {level && progress && (
+          <div className="lab-hud campaign-goal frosted-pill">
+            <div>
+              <h3>
+                Level {numberLabel(level.id)} · {level.title}
+              </h3>
+              {level.subtitle}
+            </div>
+            <div className="orders">
+              {!playing && !past && <b className="build-tag">Build</b>}
+              {progress.outputs.map((o) => (
+                <b key={o.id} className={o.wrongCount ? 'wrong' : o.met ? 'met' : ''}>
+                  {o.label} {o.count}/{o.target}
+                  {o.wrongCount ? ' · ' + o.wrongCount + ' wrong' : o.met ? ' ✓' : ''}
+                  {o.shutterClosed ? ' · Closed' : ''}
+                </b>
+              ))}
+            </div>
+            {stats}
+            <button aria-expanded={hint} onClick={() => setHint(!hint)}>
+              Hint
+            </button>
+            <button onClick={() => loadLayout(true)}>Load Reference</button>
+            {hint && <p>{level.hint}</p>}
+            {storageFailed && <p role="alert">Storage unavailable. Changes last for this session only.</p>}
+          </div>
+        )}
         {status && <ScenarioHUD status={status} stock={shownStock} />}
         <div className="factory-board">
           <canvas
@@ -424,10 +613,19 @@ function Workshop({
               if (!camera.current || e.button) return;
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { x: e.clientX, y: e.clientY, start: camera.current };
-              if (tool) origin.current = pointer.current = position(e);
+              const p = position(e);
+              if (!tool && level && !past) {
+                const index = s.cabinets.findIndex((c) => inside(p, c, 24));
+                if (index >= 0) {
+                  moving.current = s.cabinets[index];
+                  select(index);
+                  setLibraryOpen(false);
+                }
+              }
+              if (tool || moving.current) origin.current = pointer.current = p;
             }}
             onPointerMove={(e) => {
-              if (tool && camera.current) {
+              if ((tool || moving.current) && camera.current) {
                 pointer.current = position(e);
                 return;
               }
@@ -445,13 +643,39 @@ function Workshop({
             onPointerCancel={cancelDrag}
             onPointerUp={finish}
           />
+          {tool === 'ramp' && (
+            <button
+              className="board-undo"
+              disabled={!s.ramps.length}
+              onClick={() => {
+                recorder.command({ cmd: 'remove_ramp', index: s.ramps.length - 1 });
+                saveLayout();
+              }}
+            >
+              Remove Last Ramp
+            </button>
+          )}
+          {tool === 'conveyor' && (
+            <button
+              className="board-undo"
+              disabled={!s.conveyors.length}
+              onClick={() => {
+                recorder.command({ cmd: 'remove_conveyor', index: s.conveyors.length - 1 });
+                saveLayout();
+              }}
+            >
+              Remove Last Conveyor
+            </button>
+          )}
           {(tool || past) && (
             <div className="lab-tip">
               {past
                 ? 'Replay · Return to Live to edit'
-                : tool === 'ramp'
-                  ? 'Drag across open board · Free ramp'
-                  : 'Click to stamp · Teal marks a valid position'}
+                : tool === 'conveyor'
+                  ? 'Drag horizontally in the direction of travel'
+                  : tool === 'ramp'
+                    ? 'Drag across open board · Free ramp'
+                    : 'Click to stamp · Teal marks a valid position'}
             </div>
           )}
         </div>
@@ -467,15 +691,36 @@ function Workshop({
               <Wrench /> Inspector
             </button>
             <button aria-pressed={libraryOpen} onClick={() => setLibraryOpen(true)}>
-              Blueprints
+              {level ? 'Library' : 'Blueprints'}
             </button>
           </nav>
           {libraryOpen ? (
             <>
-              {!tracker && <p>Workshop Stock · {materials(stock)}</p>}
+              {level && (
+                <>
+                  <h2>Workshop Library</h2>
+                  <div className="factory-row new-box">
+                    <select
+                      aria-label="Chassis"
+                      value={chassis}
+                      onChange={(e) => setChassis(e.target.value as keyof typeof CHASSIS)}
+                    >
+                      {Object.entries(chassisNames).map(([k, name]) => (
+                        <option key={k} value={k}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                    <button className="primary" disabled={past} onClick={() => edit()}>
+                      + New Cabinet
+                    </button>
+                  </div>
+                </>
+              )}
+              {!level && !tracker && <p>Workshop Stock · {materials(stock)}</p>}
               {Object.values(library).map((versions) => {
                 const v = versions[versions.length - 1];
-                const affordable = canAfford(stock, v.stampCost);
+                const affordable = !!level || canAfford(stock, v.stampCost);
                 return (
                   <section key={v.id}>
                     <div className="factory-row">
@@ -492,7 +737,11 @@ function Workshop({
                     <p>
                       <b>{v.blueprint.name}</b>
                     </p>
-                    <p>Stamp · {materials(v.stampCost)}</p>
+                    {level ? (
+                      <small className="size-badge">{chassisNames[v.blueprint.chassis]}</small>
+                    ) : (
+                      <p>Stamp · {materials(v.stampCost)}</p>
+                    )}
                     {!affordable && <small>Insufficient stock</small>}
                     <div className="factory-row">
                       <button disabled={past} onClick={() => edit(v)}>
@@ -503,7 +752,7 @@ function Workshop({
                         aria-pressed={tool === v}
                         onClick={() => setTool(tool === v ? undefined : v)}
                       >
-                        {tool === v ? 'Cancel stamp' : 'Stamp Copy'}
+                        {tool === v ? 'Cancel stamp' : level ? 'Stamp' : 'Stamp Copy'}
                       </button>
                     </div>
                     {previewRetrofit(s, installed, v).swaps.length > 0 && v.version > 1 && (
@@ -524,7 +773,19 @@ function Workshop({
                   </section>
                 );
               })}
+              {level && (
+                <button
+                  className="wide"
+                  onClick={() => {
+                    if (window.confirm('Reset all levels and delete custom blueprints?')) resetProgress();
+                  }}
+                >
+                  Reset Progress
+                </button>
+              )}
             </>
+          ) : !cabinet ? (
+            <p>Choose a cabinet from the Library and stamp it onto the board.</p>
           ) : (
             <>
               <div className="factory-row">
@@ -562,6 +823,21 @@ function Workshop({
               >
                 Edit on Workbench
               </button>
+              {level && (
+                <button
+                  disabled={past}
+                  className="wide"
+                  onClick={() => {
+                    recorder.command({ cmd: 'remove_cabinet', cabinetId: cabinet.id });
+                    delete installed[cabinet.id];
+                    select(0);
+                    setLibraryOpen(true);
+                    saveLayout();
+                  }}
+                >
+                  Remove Cabinet
+                </button>
+              )}
               <section>
                 <label>
                   <span className="factory-row">
@@ -618,7 +894,7 @@ function Workshop({
                   );
                 })}
               </section>
-              <Tests key={cabinet.id + installed[cabinet.id].id} sim={sim} cabinet={cabinet} tick={s.tick} />
+              <Tests key={cabinet.id + installed[cabinet.id]?.id} sim={sim} cabinet={cabinet} tick={s.tick} />
               <Ledger cabinet={cabinet} />
               <section>
                 <div className="factory-row">
@@ -676,15 +952,37 @@ function Workshop({
             Live
           </button>
         </footer>
+        {level && completion === 'open' && (
+          <Completion
+            title={level.title}
+            next={
+              level.id < FACTORY_LEVELS.length
+                ? () => restart(undefined, FACTORY_LEVELS[level.id])
+                : undefined
+            }
+            replay={() => restart()}
+            keep={() => {
+              setCompletion('dismissed');
+              play(true);
+            }}
+          />
+        )}
         {target && (
-          <Retrofit target={target} snapshot={s} session={session} recorder={recorder} close={close} />
+          <Retrofit
+            target={target}
+            snapshot={s}
+            session={session}
+            recorder={recorder}
+            close={close}
+            onApplied={saveLayout}
+          />
         )}
       </main>
       {editing && (
         <div className="lab-overlay" role="dialog" aria-label="Cabinet Workbench">
           <CabinetWorkbench
-            initialBlueprint={editing.version.blueprint}
-            versionLabel={editing.version.id}
+            initialBlueprint={editing.blueprint}
+            versionLabel={editing.version?.id ?? 'New cabinet'}
             failureProfile={editing.profile}
             onClose={close}
             onSaveVersion={save}
@@ -692,6 +990,45 @@ function Workshop({
         </div>
       )}
     </>
+  );
+}
+
+function Completion({
+  title,
+  next,
+  replay,
+  keep,
+}: {
+  title: string;
+  next?: () => void;
+  replay: () => void;
+  keep: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog className="lab-retrofit frosted-pill" aria-label="Level Complete" ref={dialog} onCancel={keep}>
+      <h2>✓ Level Complete</h2>
+      <h3>{title}</h3>
+      <p>Your cabinets stay saved in the Workshop Library for every level.</p>
+      {next && (
+        <button className="wide primary" onClick={next}>
+          Next Level →
+        </button>
+      )}
+      <div className="factory-row">
+        <button className="wide" onClick={keep}>
+          Keep Watching
+        </button>
+        <button className="wide" onClick={replay}>
+          Replay Level
+        </button>
+      </div>
+    </dialog>
   );
 }
 
@@ -829,8 +1166,20 @@ class LabSession {
   tracker?: ScenarioTracker;
   history = new Map<number, { status: Status; stock: WorkshopStock }>();
   fast: boolean;
-  constructor(preset: number, fast: boolean) {
+  constructor(
+    preset: number | undefined,
+    fast: boolean,
+    campaign: FactoryCampaignSave,
+    readonly levelId?: number,
+  ) {
     this.fast = fast;
+    if (preset === undefined && levelId) {
+      this.library = campaign.library;
+      for (const c of campaign.levelLayouts[levelId]?.cabinets ?? [])
+        this.installed[c.id] = this.library[c.familyId][c.version - 1];
+      return;
+    }
+    if (preset === undefined) return;
     if (!preset) {
       this.tracker = new ScenarioTracker({ fastMode: fast });
       this.history.set(0, { status: this.tracker.status(), stock: { ...this.stock } });
@@ -931,7 +1280,9 @@ function Retrofit({
   session,
   recorder,
   close,
+  onApplied,
 }: {
+  onApplied: () => void;
   target: BlueprintVersion;
   snapshot: FactorySnapshot;
   session: LabSession;
@@ -957,12 +1308,16 @@ function Retrofit({
       {!!awaitingDrain && <p>Occupied copies drain to the recovery tray before deployment.</p>}
       {(['canary', 'batch'] as const).map((mode) => {
         const plan = mode === 'batch' ? batch : previewRetrofit(snapshot, installed, target, mode);
-        const affordable = canAfford(stock, plan.costDelta);
+        // Supply the exact positive costs for a free campaign retrofit.
+        const budget = session.levelId
+          ? Object.fromEntries(Object.entries(plan.costDelta).map(([k, n]) => [k, Math.max(0, n)]))
+          : stock;
+        const affordable = canAfford(budget, plan.costDelta);
         return (
           <section key={mode}>
             <b>{plan.swaps.map((c) => c.id).join(', ') || 'No eligible copies'}</b>
             <p>
-              Stock · {materials(plan.costDelta, true)}
+              {session.levelId ? 'Free retrofit' : 'Stock · ' + materials(plan.costDelta, true)}
               <br />
               Torque · {plan.torqueDelta > 0 ? '+' : ''}
               {plan.torqueDelta} Nm
@@ -972,7 +1327,10 @@ function Retrofit({
               className="wide primary"
               disabled={!affordable || !plan.swaps.length}
               onClick={() => {
-                if (executeRetrofit(recorder, installed, target, stock, mode).applied) close();
+                if (executeRetrofit(recorder, installed, target, budget, mode).applied) {
+                  onApplied();
+                  close();
+                }
               }}
             >
               {mode === 'batch' ? 'Retrofit All Compatible' : 'Canary Deploy (1 Copy)'}
@@ -1010,8 +1368,11 @@ function intersects(c: Point, size: Pick<Box, 'width' | 'height'>, r: Box) {
     Math.abs(dy * a - dx * b) < v + w * B + h * A
   );
 }
+function onBoard(wall: FactorySnapshot, p: Point) {
+  return !wall.bounds || (p.x >= 0 && p.y >= 0 && p.x <= wall.bounds.width && p.y <= wall.bounds.height);
+}
 function makeRamp(wall: FactorySnapshot, a?: Point, b?: Point): Box | undefined {
-  if (!a || !b) return;
+  if (!a || !b || !onBoard(wall, a) || !onBoard(wall, b)) return;
   const ramp = {
     x: (a.x + b.x) / 2,
     y: (a.y + b.y) / 2,
@@ -1022,7 +1383,35 @@ function makeRamp(wall: FactorySnapshot, a?: Point, b?: Point): Box | undefined 
   if (ramp.width >= 20 && !wall.cabinets.some((c) => intersects(c, CHASSIS[c.blueprint.chassis], ramp)))
     return ramp;
 }
-function placement(wall: FactorySnapshot, v: BlueprintVersion, scenario: boolean, p?: Point) {
+function makeConveyor(wall: FactorySnapshot, a?: Point, b?: Point): WallConveyor | undefined {
+  if (!a || !b || !onBoard(wall, a) || !onBoard(wall, { x: b.x, y: a.y })) return;
+  const belt = {
+    x: (a.x + b.x) / 2,
+    y: a.y,
+    width: Math.abs(b.x - a.x),
+    height: 14,
+    strength: b.x > a.x ? 180 : -180,
+  };
+  if (belt.width >= 20 && !wall.cabinets.some((c) => intersects(c, CHASSIS[c.blueprint.chassis], belt)))
+    return belt;
+}
+function movePreview(wall: FactorySnapshot, c: Cabinet, start: Point, p: Point) {
+  const { width, height } = CHASSIS[c.blueprint.chassis];
+  return placement(
+    wall,
+    { familyId: c.id, blueprint: c.blueprint },
+    false,
+    { x: c.x + width / 2 + p.x - start.x, y: c.y + height / 2 + p.y - start.y },
+    c.id,
+  );
+}
+function placement(
+  wall: FactorySnapshot,
+  v: Pick<BlueprintVersion, 'familyId' | 'blueprint'>,
+  scenario: boolean,
+  p?: Point,
+  movingId?: string,
+) {
   const { width, height } = CHASSIS[v.blueprint.chassis];
   const slots = scenario
     ? Object.entries(SLOT_ANCHORS)
@@ -1031,19 +1420,23 @@ function placement(wall: FactorySnapshot, v: BlueprintVersion, scenario: boolean
     : [];
   if (!p) return { slots };
   const slot = slots.find((s) => p.x >= s.x && p.x <= s.x + s.width && p.y >= s.y && p.y <= s.y + s.height);
-  const snap = (n: number) => Math.round(n / CHASSIS_CELL) * CHASSIS_CELL;
+  const snap = (n: number) => Math.round(n / SUB_STEP) * SUB_STEP;
   const x = slot?.x ?? snap(p.x - width / 2),
     y = slot?.y ?? snap(p.y - height / 2);
-  const id = slot?.id ?? v.familyId + '-' + wall.cabinets.length;
+  let n = wall.cabinets.length;
+  while (wall.cabinets.some((c) => c.id === v.familyId + '-' + n)) n++;
+  const id = movingId ?? slot?.id ?? v.familyId + '-' + n;
   const box = { x: x + width / 2, y: y + height / 2, width, height };
   const valid =
     (!slot ||
       (v.familyId === 'sorter' &&
         v.blueprint.chassis === 'bench_10x6' &&
         v.blueprint.ports.some(isIntake))) &&
+    (!wall.bounds ||
+      (x >= 0 && y >= 0 && x + width <= wall.bounds.width && y + height <= wall.bounds.height)) &&
     (!wall.gutterY || y + height < wall.gutterY) &&
-    !wall.cabinets.some((c) => intersects(c, CHASSIS[c.blueprint.chassis], box)) &&
+    !wall.cabinets.some((c) => c.id !== movingId && intersects(c, CHASSIS[c.blueprint.chassis], box)) &&
     !slots.some((s) => s !== slot && intersects(s, s, box)) &&
-    ![...wall.ramps, ...wall.catchers].some((r) => intersects({ x, y }, box, r));
+    ![...wall.ramps, ...wall.catchers, ...(wall.conveyors ?? [])].some((r) => intersects({ x, y }, box, r));
   return { slots, ghost: { id, x, y, width, height, valid, blueprint: v.blueprint } };
 }

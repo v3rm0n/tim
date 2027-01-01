@@ -134,10 +134,34 @@ export function balances(ledger: MaterialLedger) {
       r.offered === r.accepted + r.rejected,
   );
 }
+export interface CeilingFeeder extends Point {
+  id: string;
+  intervalTicks: number;
+  feed: FactoryItemKind[];
+  offset?: number;
+  vx?: number;
+  vy?: number;
+}
+export interface WallConveyor extends Box {
+  strength?: number;
+  loadTorque?: number;
+}
+export interface Catcher extends Box {
+  id: string;
+  expectedKind?: FactoryItemKind;
+  targetCount?: number;
+  label?: string;
+  isScrapSink?: boolean;
+  shutterPeriod?: number;
+  shutterDuration?: number;
+}
 export interface FactoryWall {
+  bounds?: { width: number; height: number };
+  feeders?: CeilingFeeder[];
+  conveyors?: WallConveyor[];
   cabinets: DeployedCabinet[];
   ramps?: Box[];
-  catchers?: (Box & { id: string })[];
+  catchers?: Catcher[];
   gutterY?: number;
   spawners?: { cabinetId: string; intervalTicks: number; offset?: number; feed?: FactoryItemKind[] }[];
   closures?: { cabinetId: string; portId: string; period: number; duration: number }[];

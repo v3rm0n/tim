@@ -1,6 +1,6 @@
 import { portBox, wallSegments } from '../chassisGeometry';
 import type { FactorySnapshot } from '../factorySimulation';
-import { CHASSIS, MATERIALS, type Box, type Point } from '../types';
+import { CHASSIS, MATERIALS, type Box, type Point, type WallConveyor } from '../types';
 
 export interface Camera extends Point {
   scale: number;
@@ -9,8 +9,9 @@ type Cabinet = FactorySnapshot['cabinets'][number];
 type Paint = string | CanvasGradient;
 
 export function fitView(canvas: HTMLCanvasElement, scene: FactorySnapshot): Camera {
-  const width = Math.max(...scene.cabinets.map((c) => c.x + CHASSIS[c.blueprint.chassis].width));
-  const height = scene.gutterY ?? CHASSIS[scene.cabinets[0].blueprint.chassis].height;
+  const width =
+    scene.bounds?.width ?? Math.max(...scene.cabinets.map((c) => c.x + CHASSIS[c.blueprint.chassis].width));
+  const height = scene.bounds?.height ?? scene.gutterY ?? CHASSIS[scene.cabinets[0].blueprint.chassis].height;
   const scale = Math.min(canvas.clientWidth / (width + 210), canvas.clientHeight / (height + 210));
   return {
     scale,
@@ -26,6 +27,7 @@ export function paintFactory(
   selected: string,
   preview?: {
     ramp?: Box;
+    conveyor?: WallConveyor;
     slots?: (Box & { id: string })[];
     ghost?: Box & { valid: boolean; blueprint: Cabinet['blueprint'] };
   },
@@ -131,7 +133,49 @@ export function paintFactory(
   g.save();
   g.translate(camera.x, camera.y);
   g.scale(camera.scale, camera.scale);
-  const pitch = scene.cabinets.length > 1 ? 64 : 36;
+  const materialColors = {
+    iron_nugget: ['#f5f8ff', '#64696c', '#21242a'],
+    rubber_husk: ['#eaa17e', '#cb674a', '#93452e'],
+    cured_rubber: ['#fff0b7', '#ff5526', '#a02110'],
+    carbon_charge: ['#595552', '#302d2d', '#171615'],
+    raw_geode: ['#b8a790', '#817062', '#524133'],
+    raw_crystal: ['white', '#2edbcf', '#156661'],
+    slag_gravel: ['#837d76', '#514e4a', '#312c27'],
+  };
+  function belt(b: WallConveyor) {
+    g.save();
+    g.translate(b.x, b.y);
+    g.rotate(b.angle ?? 0);
+    const half = b.width / 2,
+      direction = Math.sign(b.strength ?? 1);
+    shadow(8);
+    rect(-half, -b.height / 2, b.width, 36, '#353733', dark, 16);
+    shadow(0);
+    const angle = scene.phase * Math.PI * 4 * direction;
+    for (let i = -half + 18; i <= half - 14; i += 36) {
+      dot(i, 11, 12, gradient(i, -1, i, 23, steel), dark);
+      dot(i + 7 * Math.cos(angle), 11 + 7 * Math.sin(angle), 3, '#fff8df');
+    }
+    for (let i = -half + 30; i < half - 12; i += 54)
+      line('#926630', 4, i, -34, i + direction * 10, -25, i, -16);
+    g.restore();
+  }
+  const pitch = scene.bounds ? 80 : scene.cabinets.length > 1 ? 64 : 36;
+  g.save();
+  if (scene.bounds) {
+    const { width: w, height: h } = scene.bounds;
+    shadow(24);
+    rect(-46, -46, w + 92, h + 92, gradient(0, -46, w, h, oak), brown, 9);
+    shadow(0);
+    for (const y of [-23, h + 23]) beam({ x: w / 2, y, width: w + 92, height: 46 });
+    for (const x of [-23, w + 23]) {
+      beam({ x, y: h / 2, width: 46, height: h });
+      for (const y of [-23, h + 23]) screw(x, y, 10);
+    }
+    rect(0, 0, w, h, gradient(0, 0, w, h, ['#fff8ed', '#F2EADF', '#eaddcb']), brown);
+    g.clip();
+    rect(0, 0, w, h, gradient(0, 0, 0, 60, ['#5a361b45', '#5a361b00']));
+  }
   const left = -camera.x / camera.scale,
     top = -camera.y / camera.scale;
   for (let x = Math.floor(left / pitch) * pitch; x < left + W / camera.scale; x += pitch)
@@ -140,8 +184,24 @@ export function paintFactory(
       dot(x, y, pitch * 0.095, '#947960');
       dot(x, y - 1, pitch * 0.073, '#624833');
     }
+  g.restore();
+  for (const f of scene.feeders ?? []) {
+    const { x, y } = f;
+    shadow(9);
+    rect(x - 39, -38, 78, y + 38, gradient(x - 39, 0, x + 39, 0, brass), brown, 6);
+    shadow(0);
+    beam({ x, y, width: 96, height: 13 }, brass);
+    const width = Math.max(112, f.feed.length * 33 + 18);
+    rect(x - width / 2, -48, width, 43, gradient(0, -48, 0, -5, brass), brown, 12);
+    f.feed.forEach((kind, i) => {
+      const cx = x + (i - (f.feed.length - 1) / 2) * 33;
+      dot(cx, -27, 13, gradient(cx - 6, -40, cx + 6, -14, materialColors[kind]), dark);
+    });
+  }
+  for (const b of scene.conveyors ?? []) belt(b);
   for (const ramp of scene.ramps) beam(ramp);
-  for (const b of scene.catchers) {
+  let previousRight = -Infinity;
+  for (const b of [...scene.catchers].sort((a, b) => a.x - b.x)) {
     const x = b.x - b.width / 2,
       y = b.y - b.height / 2;
     for (let i = 0; i <= 8; i++)
@@ -156,10 +216,53 @@ export function paintFactory(
         y + (i * b.height) / 4,
       );
     beam({ ...b, y, height: 10 }, brass);
-    const count = Object.values(scene.caught[b.id] ?? {}).reduce((a, b) => a + b, 0);
-    label(b.id + ' · ' + count, b.x, y + b.height, Math.max(112, b.width * 0.88), 34);
+    const counts = scene.caught[b.id] ?? {};
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    if (!scene.bounds) {
+      label(b.id + ' · ' + total, b.x, y + b.height, Math.max(112, b.width * 0.88), 34);
+      continue;
+    }
+    const count = b.expectedKind ? (counts[b.expectedKind] ?? 0) : total;
+    const wrong = count !== total;
+    const met = !!b.targetCount && count >= b.targetCount;
+    const edge = wrong ? '#ab3628' : met ? '#13694f' : b.isScrapSink ? '#916935' : '#385556';
+    if (wrong) rect(x, y, b.width, b.height, '#c5372820', edge, 10, 6);
+    if (scene.catcherShutters?.[b.id]) {
+      g.save();
+      rect(x - 5, y - 14, b.width + 10, 28, '#edc571', brown, 6);
+      g.clip();
+      for (let i = x - 26; i < x + b.width; i += 28) line('#bc3827', 13, i, y + 14, i + 24, y - 14);
+      g.restore();
+    }
+    const text =
+      (wrong ? '! ' : met ? '✓ ' : '') +
+      (b.label ?? b.id) +
+      ' ' +
+      count +
+      (b.targetCount ? '/' + b.targetCount : '');
+    const font = Math.min(36, Math.max(24, 12 / camera.scale));
+    g.font = 'bold ' + font + 'px "DM Sans", sans-serif';
+    const width = g.measureText(text).width + 36;
+    const cx = Math.max(previousRight + width / 2 + 12, b.x);
+    previousRight = cx + width / 2;
+    const cy = scene.bounds.height + 8;
+    line(edge, 4, b.x, y + b.height, cx, cy);
+    rect(
+      cx - width / 2,
+      cy - 30,
+      width,
+      60,
+      wrong || met ? edge : b.isScrapSink ? '#f6e4be' : '#fffcf5',
+      edge,
+      30,
+      3,
+    );
+    g.fillStyle = wrong || met ? 'white' : edge;
+    g.textBaseline = 'middle';
+    g.textAlign = 'center';
+    g.fillText(text, cx, cy + 1);
   }
-  if (scene.gutterY) {
+  if (scene.gutterY && !scene.bounds) {
     beam({ x: 1200, y: scene.gutterY, width: 2520, height: 38, angle: 0.018 }, brass);
     label('RECOVERY', 2220, scene.gutterY + 18, 208, 42);
   }
@@ -325,15 +428,7 @@ export function paintFactory(
   for (const item of scene.items) {
     const { kind, x, y, heatSec } = item,
       r = MATERIALS[kind].radius;
-    const colors = {
-      iron_nugget: ['#f5f8ff', '#64696c', '#21242a'],
-      rubber_husk: ['#eaa17e', '#cb674a', '#93452e'],
-      cured_rubber: ['#fff0b7', '#ff5526', '#a02110'],
-      carbon_charge: ['#595552', '#302d2d', '#171615'],
-      raw_geode: ['#b8a790', '#817062', '#524133'],
-      raw_crystal: ['white', '#2edbcf', '#156661'],
-      slag_gravel: ['#837d76', '#514e4a', '#312c27'],
-    }[kind];
+    const colors = materialColors[kind];
     g.save();
     g.translate(x, y);
     if (heatSec > 0) {
@@ -365,6 +460,12 @@ export function paintFactory(
       shadow(0);
       if (kind === 'cured_rubber') dot(0, 0, r * 0.73, 'transparent', '#ffcf80');
     }
+    g.restore();
+  }
+  if (preview?.conveyor) {
+    g.save();
+    g.globalAlpha = 0.6;
+    belt(preview.conveyor);
     g.restore();
   }
   if (preview?.ramp) beam(preview.ramp, ['#fffcea', '#ffdfab', '#be8954']);
