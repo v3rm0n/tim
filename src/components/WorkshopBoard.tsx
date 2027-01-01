@@ -114,6 +114,13 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [simSpeed, setSimSpeed] = useState<SimSpeed>(1);
   const [autoReset, setAutoReset] = useState(loadAutoReset);
   const linkPaths = useRef(new Map<string, Path2D>());
+  const [goalVisible, setGoalVisible] = useState(!!level);
+  useEffect(() => {
+    if (!goalVisible) return;
+    const timer = window.setTimeout(() => setGoalVisible(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [goalVisible]);
+
   const [hintStep, setHintStep] = useState(0);
   const referencePart = level?.solutionParts?.[0];
   const hintCount = referencePart ? 3 : 2;
@@ -467,6 +474,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     canUndo: !history.draft && history.past.length > 0,
     canRedo: !history.draft && history.future.length > 0,
     onHistory: stepHistory, autoReset, onToggleAutoReset: handleToggleAutoReset, onBack,
+    goalControl: level ? { visible: goalVisible, setVisible: setGoalVisible } : undefined,
     hintControl: level ? {
       label: hintStep === hintCount ? 'Hide puzzle hint' : `Show hint ${hintStep + 1} of ${hintCount}`,
       advance: () => {
@@ -581,7 +589,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           )}
           <BoardMessages
             alignRight={messageOnRight}
-            goal={level?.goalDescription}
+            goal={goalVisible ? level?.goalDescription : undefined}
             hint={hint}
             progress={mode === 'play' ? runStatus : undefined}
             failure={workshopError ?? runFailure}

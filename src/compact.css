@@ -58,10 +58,9 @@
     align-items: center;
     justify-content: center;
     padding: 0 !important;
-    min-height: min(44px, (100cqh - 46px) / 9);
+    min-height: min(44px, (100cqh - 46px) / 10);
     width: 100% !important;
   }
-  .sandbox .board-controls button { min-height: min(44px, (100cqh - 46px) / 10); }
   .board-controls button, .workshop:not(.sandbox) .utility-panel button { border-radius: 9px; height: auto; }
   .utility-panel button svg { width: 19px; height: 19px; }
   .utility-panel > div, .utility-panel span, .level-caption { display: none; }

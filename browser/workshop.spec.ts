@@ -192,3 +192,20 @@ test('the spring aim arrow follows the launch angle in Build', async ({ page }) 
   await expect.poll(() => colorAt(716, 440)).toEqual(teal);
   await expect.poll(() => colorAt(700, 438)).not.toEqual(teal);
 });
+
+test('the level goal times out and can be reopened independently of hints', async ({ page }) => {
+  await page.clock.install();
+  await openPuzzle(page, /air mail/i);
+  const goal = page.locator('[data-kind=goal]');
+  await expect(goal).toBeVisible();
+  await page.getByRole('button', { name: 'Show hint 1 of 3' }).click();
+  await page.clock.fastForward(4100);
+  await expect(goal).toBeHidden();
+  await expect(page.locator('[data-kind=hint]')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Show level goal' }).click();
+  await expect(goal).toBeVisible();
+  await page.clock.fastForward(4100);
+  await expect(goal).toBeHidden();
+  await expect(page.locator('[data-kind=hint]')).toBeVisible();
+});

@@ -185,3 +185,14 @@ test('zoom, pan, edit and fit preserve the sandbox and recent parts', async ({ p
   await tapBoard(page, 600, 360);
   await expect(button(page, 'Unlock piece')).toBeVisible();
 });
+
+test('the phone flag restores the goal after the caption times out', async ({ page }) => {
+  await page.clock.install();
+  await puzzle(page, /first roll/i);
+  const goal = 'Get the steel ball into the basket.';
+  await expect(page.locator('.phone-caption')).toContainText(goal);
+  await page.clock.fastForward(4100);
+  await expect(page.locator('.phone-caption')).not.toContainText(goal);
+  await button(page, 'Goal and hint').tap();
+  await expect(page.getByRole('dialog')).toContainText(goal);
+});

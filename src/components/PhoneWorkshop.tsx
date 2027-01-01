@@ -77,7 +77,8 @@ function WorkshopMenu({ transport: t, open, close, showUndo }: {
 export function PhoneWorkshop({ height, caption, level, number, transport: t, tray, interaction, editor, line,
   connections, onDone, onRemove, onExample, zoomed, onZoom, toast, failure, hint, countdown, progress, satisfied, detail }: PhoneProps) {
   const [sheet, setSheet] = useState<Sheet>();
-  const [intro, setIntro] = useState(true);
+  const intro = t.goalControl?.visible;
+  const dismissIntro = () => t.goalControl?.setVisible(false);
   const build = t.mode === 'build';
   const running = !build && !t.paused;
   const draft = interaction.kind === 'connect' ? interaction.draft : null;
@@ -94,7 +95,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
   const close = () => setSheet(undefined);
   const open = (next: Sheet) => {
     if (running) t.onTogglePause();
-    setIntro(false);
+    dismissIntro();
     setSheet(next);
   };
   const brief = () => open(level ? 'goal' : 'examples');
@@ -103,7 +104,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
   let message = level?.goalDescription ?? 'Choose a part or try an example machine.';
   let action = brief;
   let Icon = level ? Lightbulb : Wrench;
-  if (level && (title.length > 15 || message.length > 80)) {
+  if (level && (!intro || title.length > 15 || message.length > 80)) {
     label = num;
     message = total ? `${title} · ${total} ${total === 1 ? 'goal' : 'goals'}` : title;
     Icon = Flag;
@@ -131,7 +132,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
 
   return (
     <>
-      <div className="phone-left" onPointerDown={() => setIntro(false)}>
+      <div className="phone-left" onPointerDown={dismissIntro}>
         <div className="phone-cluster">
           <button aria-label="Workshop menu" onClick={() => open('menu')}><Menu /></button>
           {level ? <button className="phone-flag" aria-label="Goal and hint" onClick={brief}>
@@ -156,7 +157,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
         </div>
       </div>
 
-      <div className="phone-right" onPointerDown={() => setIntro(false)}>
+      <div className="phone-right" onPointerDown={dismissIntro}>
         <PhoneParts {...tray} active={showParts} sandbox={t.isSandbox} height={height} selected={armed}
           caption={level ? num + ' · ' + title : undefined} />
         {!build ? <>
@@ -179,7 +180,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
       {failure ? <div role="alert" className="phone-notice phone-danger">{failure}</div>
         : toast ? <div key={toast} role="status" className="phone-notice">{toast}</div>
         : !caption && intro && build && !selected && !draft && level &&
-          <div className="phone-notice phone-intro" onAnimationEnd={() => setIntro(false)}>{level.goalDescription}</div>}
+          <div className="phone-notice phone-intro">{level.goalDescription}</div>}
 
       {sheet === 'menu' && <WorkshopMenu transport={t} open={open} close={close} showUndo={tiny} />}
       {sheet === 'sound' && <PhoneDialog title="Sound" onClose={close}>

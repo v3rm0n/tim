@@ -7,6 +7,7 @@ import {
   Redo2,
   TimerReset,
   ArrowLeft,
+  Flag,
   HelpCircle,
   Download,
   Upload,
@@ -33,6 +34,7 @@ interface TopTransportBarProps {
   autoReset: boolean;
   onToggleAutoReset: () => void;
   onBack: () => void;
+  goalControl?: { visible: boolean; setVisible: (visible: boolean) => void };
   hintControl?: { label: string; advance: () => void };
   onSaveSandbox: () => void;
   onLoadSandbox: () => void;
@@ -57,6 +59,7 @@ export function TopTransportBar({
   autoReset,
   onToggleAutoReset,
   onBack,
+  goalControl,
   hintControl,
   onSaveSandbox,
   onLoadSandbox,
@@ -80,6 +83,15 @@ export function TopTransportBar({
           </>
         ) : (
           <>
+            {goalControl && (
+              <button onClick={() => goalControl.setVisible(!goalControl.visible)} aria-expanded={goalControl.visible}
+                title={goalControl.visible ? 'Hide level goal' : 'Show level goal'}
+                onKeyDown={event => {
+                  if (event.code === 'Space') event.stopPropagation();
+                }}>
+                <Flag aria-hidden="true" />
+              </button>
+            )}
             {hintControl && (
               <button onClick={hintControl.advance} title={hintControl.label} aria-label={hintControl.label}>
                 <HelpCircle />
