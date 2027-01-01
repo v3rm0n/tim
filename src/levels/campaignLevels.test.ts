@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clampToBoard, findOverlapPoint, hasAdjustableLength, maxPartLength, minPartLength, snapAngle, snapToGrid } from '../engine/geometry';
 import { compatibleLinks, getValidLinkInfo, routeIds, tieRope, toggleLink } from '../engine/linkTargets';
 import { PART_CATALOG } from '../engine/partCatalog';
@@ -10,6 +10,9 @@ import { MACHINE_LEVELS } from './machineLevels';
 import { MASTER_LEVELS } from './masterLevels';
 
 beforeAll(initRapier);
+
+// Yield between synchronous simulations so Vitest can receive progress acknowledgements on slower runners.
+afterEach(() => new Promise<void>(resolve => setTimeout(resolve, 0)));
 
 const bySlug = (slug: string) => ALL_LEVELS.find(level => level.slug === slug)!;
 
