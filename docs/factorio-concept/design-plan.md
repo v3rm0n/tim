@@ -1,8 +1,8 @@
-# Encapsulated Contraption Modules — *The Incredible Machine* × *Factorio* Design Plan (Rev. 3 · Milestone 0 Spec Freeze)
+# Encapsulated Contraption Modules — *The Incredible Machine* × *Factorio* Design Plan (Revision 4 · Level-Based Factory Campaign)
 
-> **Working Concept:** *The Cabinetmaker's Factory* — A physicalized side-view factory builder set on a sunlit Scandinavian workshop pegboard wall, where you invent continuous Rube Goldberg contraptions inside fixed oak-and-brass cabinets, stress-test and certify them, and bolt them together under real gravity.
+> **The Cabinetmaker's Factory** is a **Level-Based Factory Campaign**. Each level gives you a framed, sunlit birch pegboard. One brass ceiling input drops a mix of raw materials. Build or stamp oak-and-brass **Contraption Cabinets** and connect them with open ramps, conveyors, drive belts and launchers. Fill the labeled baskets along the bottom edge to clear the board.
 >
-> *Revision 3 freezes the four-cabinet reference wall, certification tests, thermal rules, replay modes and recovery behavior. Section 11 defines the fixture for the Section 10 verification gates.*
+> **Your Workshop Library travels with you.** Every cabinet you build, edit or certify stays in your personal blueprint collection permanently. Each puzzle adds tools you can stamp straight into the next level.
 
 ---
 
@@ -16,6 +16,11 @@
 4. **Wall vs. Cabinet Boundary (*"Cabinets Do the Work; the Wall Connects Them"*):**
    - **Cabinet-mounted only:** All active sorting, processing, thermal, and assembly fixtures (magnets, fans, sieves, anvils, drop-hammers, focal heaters, presses, induction coils, escapements). This protects chassis compression puzzles and certification integrity.
    - **Open macro wall:** General transport and routing infrastructure (ramps, curved chutes, shared conveyors, drive shafts/belts, mirrors, passive/powered launchers & catchers, wall spawners/deliveries, floor reclamation gutter). Ordinary wall ramps may passively separate items through gravity, bounce or momentum. Dedicated processing and active sorting fixtures stay inside cabinets.
+
+### Campaign board and completion
+Each board follows the [macro wall composition](concept-01-macro-wall.jpg). Read the mix and cadence at the single top inlet, then trace a route to **one bottom basket per required product**. Each label shows the product and live count, such as `Iron 7/10`. Separate labeled bins take surplus or scrap where needed.
+
+A basket credits a matching body once on receipt and retires it. Wrong materials stay on the board for recovery. A closed shutter physically blocks entry. Disposal records scrap once, and neither disposal nor gutter recovery advances a quota. Clear the level when **all product counts reach their targets**. The counters measure cumulative deliveries, so a temporary stall preserves progress.
 
 ### Aesthetic Continuity
 Built directly on [The Indirect Method's design language](../design-plan.md):
@@ -51,16 +56,21 @@ The four proportional chassis silhouettes (`POCKET 6×6`, `BENCH 10×6`, `CHIMNE
 - **Free Prototyping:** Tinkering inside the workbench uses infinite unlocked parts so experimentation never feels punishing.
 - Perimeter ports snap to discrete slots along the oak walls, defining the physical interface to the macro wall.
 
+### Persistent Personal Blueprint Library Across Levels
+- **Build and save.** The Workshop Library automatically keeps each new cabinet, including unfinished designs. Name it on the bench and save edits as immutable versions. A restart, level change or game reload preserves the collection.
+- **Stamp and adapt.** Open the Library on any later board and choose a version by chassis, ports, seal and tested throughput. A stamp builds an empty instance from the saved layout and settings using the current board’s stock. Loose items, stored energy and delivery counts stay with their board.
+- **Certify and retrofit.** The seal and test profile belong to the exact version tested. An edited version needs its own test. Existing copies stay pinned until the player selects a retrofit under Section 6. Earlier versions remain available for other boards.
+
 ### Macro Layer — The Workshop Pegboard Wall
-- **Competing Spatial Incentives:** Feed spawners and delivery chutes sit at deliberately inconvenient elevations and lateral offsets so layouts require real trade-offs between wall space, lifting torque, yield, and exposed ballistic shortcuts.
-- **Early Duplication Milestone:** Delivery demand scales early enough that the player needs a **second copy of their own invention within the first 15–20 minutes**, establishing the core Factorio × TIM rhythm immediately.
+- **Routing challenge.** Lateral offsets between the ceiling input and bottom baskets reward compact layouts, shared drives and well-aimed ballistic shortcuts. Leave room for the gutter below the basket mouths.
+- **Duplication.** Level 4 doubles the feed through the same inlet. Players can split the stream across copies or improve one design. Freeplay targets the first duplicate within 15–20 minutes.
 - **Flush Mounting vs. Open-Air Plumbing:** Matching port slots on adjacent cabinets couple flush with zero air gap; spacing cabinets apart opens room for ramps, shared conveyors, drive shafts, optical beams, and parabolic arcs.
 - **Oak Roofs as Debris Armor:** Sealed cabinets physically shield their internals from stray items overflowing from upper tiers, magnetic fields, and airflow; only open throats and optical apertures cross the frame.
 - **Floor Reclamation Gutter (Balanced, Not Free):** A sloped brass trough runs along the bottom of the wall to catch spilled stock. Recovering spilled items consumes real lifting torque, vertical wall height, and sorting bandwidth—and the HUD displays **Recirculation Rate** alongside net deliveries (e.g., `20/min delivered · 65/min recirculated`) so sloppy dump-and-recycle loops visibly reveal their overhead.
 
 ### Anti-Soft-Lock Bootstrap Economy
 - **Free Workbench, Paid Wall Deployment:** Stamping cabinets onto the wall consumes manufactured stock proportional to chassis size and internal parts; deleting or downsizing refunds parts.
-- **Guaranteed Recoverability:** Basic open-wall timber ramps/chutes are free or generously capped, starting stock is recoverable upon teardown, and a permanent base delivery order (`Iron`) always replenishes construction stock so a failed prototype can never soft-lock the player.
+- **Guaranteed Recoverability:** Basic open-wall timber ramps/chutes are free or generously capped, starting stock is recoverable upon teardown, and each correct Iron delivery replenishes construction stock even after the basket meets its quota so a failed prototype can never soft-lock the player.
 
 ---
 
@@ -228,10 +238,12 @@ Every manufactured item is a real rigid body whose physical properties govern ho
 
 ## 9. De-Crowded Tech Tree (Tiers 0 → 4)
 
+The tiers group engineering capabilities. The starter campaign introduces the permanent magnet with the first Bench Box so Level 1 can teach magnetic sorting. Section 11 sets the campaign pace for duplication, Gold certification and the Pocket Box.
+
 | Tier | Theme & New Feedstock | Chassis & Key Parts | Signature Chains | Core Engineering Tension |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tier 0** | **Gravity & Brass**<br>*Mixed Iron + Rubber Husks* | **`10×6` Bench Box**<br>Planks, Adjustable Counterweight Seesaws (with travel stops), Passive Singulator, Chutes, Floor Gutter | Passive mass sorting into sustained delivery | Zero power—clean return-to-rest balance & singulation before burst feeds |
-| **Tier 1** | **Crushing, Torque & Duplication**<br>*Raw Geodes* | **`6×12` Chimney Box**<br>Permanent Magnet, Fan, Slotted Sieve, Continuous Gerbil Wheel, Through-Axles, Conveyors, 1:1 Gears, Cam Drop-Hammer, **Jack-in-the-Box** *(first whimsical continuous winder/launcher!)* | Geode Cracking (`Crystal + 2× Slag`) via hammer or tall drop; bounce separation; first vertical lift; **first mandatory blueprint duplication** | **2:1 Slag byproduct ratio** (30 geodes/min → 90 bodies/min out) & height-vs-torque trade-offs |
+| **Tier 0** | **Gravity & Brass**<br>*Mixed Iron + Rubber Husks* | **`10×6` Bench Box**<br>Permanent Magnet, Planks, Adjustable Counterweight Seesaws (with travel stops), Passive Singulator, Chutes, Floor Gutter | Magnetic or passive mass sorting into sustained delivery | Zero power—clean return-to-rest balance & singulation before burst feeds |
+| **Tier 1** | **Crushing, Torque & Duplication**<br>*Raw Geodes* | **`6×12` Chimney Box**<br>Fan, Slotted Sieve, Continuous Gerbil Wheel, Through-Axles, Conveyors, 1:1 Gears, Cam Drop-Hammer, **Jack-in-the-Box** *(first whimsical continuous winder/launcher!)* | Geode Cracking (`Crystal + 2× Slag`) via hammer or tall drop; bounce separation; first vertical lift; **blueprint duplication** | **2:1 Slag byproduct ratio** (30 geodes/min → 90 bodies/min out) & height-vs-torque trade-offs |
 | **Tier 2A** | **Rubber Curing & Gold Seals**<br>*(Existing feedstocks)* | **`6×6` Pocket Box**<br>Lamp, Magnifying Glass, Mirrors, Lens Ports, Momentary Pressure Switch, Reversible Input Gate, Teal Wires, Spillover Weir | Focal Kiln (`Rubber Husk → Cured Rubber Ball`, self-ejecting kilns!) | **Thermal dwell & sustained backpressure:** backed-up kilns char rubber $\rightarrow$ Gold-Seal stall-safe engineering & down-boxing into `6×6` |
 | **Tier 2B** | **Clay & Hot-Forging**<br>*Raw Clay Slugs* | Escapement / Metered Throat, Anvil Heat-Transfer | `Clay Slug → Ceramic Bead`; **Hot-Forging** (`Iron → Hot Iron → Stamped Gear`) | **Sticky transport & ~4s cooling window:** tight kiln-to-anvil coupling or ballistic hot-throws |
 | **Tier 3** | **Electricity, Presses & Ballistics**<br>*(Higher-rate spawners; optional gerbil feed pellets)* | **`12×10` Grand Cabinet**<br>Generator, Solar Panel, Electric Motor, Laser, Electromagnet, 2:1 Gears, Flywheel, Boxing Glove Press, Ballistic Catcher & Muzzle | `Raw Crystal → Optical Lens`; 2-input Press Assembly (`Drive Assembly`, `Clockwork Core`) | **1:1 Input Synchronization** (paired escapements + optical sensors prevent cradle jams) & flywheel torque smoothing |
@@ -241,7 +253,7 @@ Every manufactured item is a real rigid body whose physical properties govern ho
 
 ## 10. Vertical-Slice Prototype Spec & Codebase Audit
 
-### Target Milestone 0: The 4-Cabinet Playable Slice
+### Target Milestone 0: The Freeplay/Sandbox 4-Cabinet Playable Slice
 Before building Tiers 2B–4, prove the entire crossover on **one workshop wall**:
 - **Wall Setup:** 2× `Bench (10×6)`, 1× `Chimney (6×12)`, and 1× player-chosen fourth cabinet (`Bench`, `Chimney`, or `Pocket 6×6`).
 - **Materials:** `Iron Nuggets`, `Rubber Husks`, `Raw Geodes` $\rightarrow$ `Raw Crystals`, `Slag Gravel`, `Cured Rubber Balls`, `Carbon Charge`.
@@ -277,7 +289,27 @@ Grounded in the current *Indirect Method* implementation:
 
 ---
 
-## 11. Milestone 0 Reference Scenario Appendix — Frozen 4-Cabinet Wall Spec
+## 11. Starter Campaign — Six Levels
+
+Each row describes one fresh board. The Library carries forward even if you leave a board unfinished. The last column suggests how to grow your collection. The product baskets determine completion.
+
+| Level | Single brass ceiling input | Bottom basket targets | Disposal | Workshop Library progression |
+| --- | --- | --- | --- | --- |
+| **1 · First Sort** | Iron + Rubber | 10 Iron | Surplus Bin for husks | Build and save your first **Magnetic Sorter** in a Bench Box. Pull iron aside and let husks roll past. |
+| **2 · Geode Harvest** | Iron + Geodes | 10 Iron + 8 Crystals | Slag Bin | Stamp the Level 1 Sorter. Feed its nonmagnetic output into a new **Chimney Geode Crusher**. Separate bouncing crystals from gravel and save the Crusher. |
+| **3 · Three-Way Workshop** | Iron + Rubber + Geodes | 10 Iron + 8 Crystals + 8 Cured Rubber | Scrap Bin | Reuse the Sorter and Crusher. Split husks from heavy geodes with a counterweighted seesaw inside a cabinet. Build and save a **Rubber Curing Kiln**. |
+| **4 · Double Shift** | Iron + Rubber + Geodes at **2×** Level 3 speed | 20 Iron + 14 Crystals + 12 Cured Rubber | Scrap Bin | Stamp duplicate Library cabinets or save faster `v2` blueprints to handle the doubled flow. |
+| **5 · Shutter Shift** | Iron + Rubber + Geodes | 14 Iron + 8 Crystals + 8 Cured Rubber | Scrap Bin | Periodic shutters close the product baskets. Upgrade the Library Sorter to **Gold Seal** on the bench and use **Retrofit All Copies** to handle backups. |
+| **6 · Tight Quarters** | Iron + Rubber + Geodes | 12 Iron + 8 Crystals + 8 Cured Rubber | Scrap Bin | A compact oak frame leaves less routing space. Down-box the Sorter into a **`6×6` Pocket Box**, check its connections and save it alongside the original. |
+
+Board labels use **Iron** for Iron Nuggets, **Rubber** for Rubber Husks, **Geodes** for Raw Geodes, **Crystals** for Raw Crystals and **Cured Rubber** for Cured Rubber Balls. Keep disposal bins open during shutter cycles. Plan for two pieces of Slag Gravel per cracked geode, so even the first eight crystals need a route for sixteen pieces of gravel.
+
+---
+
+## 12. Freeplay/Sandbox — Frozen Milestone 0 Four-Cabinet Benchmark
+
+This continuous wall retains three ceiling sources, timed demand phases and sustained rate targets for the Section 10 verification gates. Run it independently of the six single-input campaign boards.
+
 
 ### Wall geometry and routing
 Use a **40×28-cell wall** at **80 board units per cell** (`3200×2240`). Coordinates below are in cells from the upper-left corner, with positive y downward. Cabinet coordinates mark top-left anchors. The gutter and Recovery Tray sit at `y=28`. Start the scenario with Tier 1 available and unlock Tier 2A before minute 20.
