@@ -29,6 +29,28 @@ async function playToWin(page: Page, level: string) {
   await expect(page.getByRole('dialog', { name: new RegExp(`Level ${level} complete`, 'i') })).toBeVisible({ timeout: 10000 });
 }
 
+test('puzzle tiles keep the illustration, number and best score separate', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('tim_puzzle_records_v1', '{"1":{"parts":2,"seconds":13.5}}');
+  });
+  await page.goto('/');
+  const tile = page.locator('.level-tiles').getByRole('button', { name: /first roll, completed, best 2 parts · 13\.5s/i });
+  await expect(tile).toBeVisible();
+  for (const [width, height] of [[1344, 756], [1024, 768], [320, 568], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    const box = (await tile.boundingBox())!;
+    const art = (await tile.locator('canvas').boundingBox())!;
+    const number = (await tile.locator('.level-number').boundingBox())!;
+    const score = (await tile.locator('.level-best').boundingBox())!;
+    expect(art.height).toBeGreaterThan(20);
+    expect(art.y + art.height).toBeLessThanOrEqual(number.y);
+    expect(number.y + number.height).toBeLessThanOrEqual(score.y);
+    expect(score.x).toBeGreaterThan(box.x);
+    expect(score.x + score.width).toBeLessThan(box.x + box.width);
+    expect(score.y + score.height).toBeLessThan(box.y + box.height);
+  }
+});
+
 test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('tim_completed_levels_v1')) {
@@ -66,6 +88,10 @@ test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   await page.getByTitle('Rotate Right (E)').click();
   await playToWin(page, '01');
   await expect(page.getByText('New best · Fewest parts', { exact: true })).toBeVisible();
+  const frame = (await page.locator('.workshop-backdrop').boundingBox())!;
+  const panel = (await page.getByRole('dialog').boundingBox())!;
+  expect(panel.x + panel.width / 2).toBeCloseTo(frame.x + frame.width / 2, 1);
+  expect(panel.y + panel.height / 2).toBeCloseTo(frame.y + frame.height / 2, 1);
   await page.getByRole('button', { name: 'Replay' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /plank, 0 remaining/i })).toBeVisible();
@@ -134,7 +160,7 @@ test('resizes a bonus-challenge plank and undoes the length edit', async ({ page
   await expect(length).toHaveValue('120');
 });
 
-test('desktop frames include the tray and switch back on compact tablets', async ({ page }) => {
+test('desktop frames include the controls and tray, keep the floor aligned and switch back on compact tablets', async ({ page }) => {
   await openPuzzle(page, /split-second exchange/i);
   for (const mode of ['puzzle', 'sandbox']) {
     if (mode === 'sandbox') {
@@ -158,7 +184,15 @@ test('desktop frames include the tray and switch back on compact tablets', async
         await expect(frame).toBeInViewport({ ratio: 1 });
         const wood = (await frame.boundingBox())!;
         expect(wood.x).toBeCloseTo(bounds.x, 1);
-        expect(wood.height).toBeCloseTo(bounds.height, 1);
+        expect(wood.width / wood.height).toBeCloseTo(16 / 9, 2);
+        expect(wood.width).toBeCloseTo(Math.min(width, height * 16 / 9), 1);
+        expect(wood.y + wood.height).toBeCloseTo(bounds.y + bounds.height, 1);
+        expect(wood.y).toBeLessThan(bounds.y);
+        const transport = (await page.locator('.transport-panel').boundingBox())!;
+        expect(transport.x + transport.width / 2).toBeCloseTo(wood.x + wood.width / 2, 1);
+        expect(transport.y).toBeGreaterThan(wood.y);
+        if (mode === 'sandbox') expect(transport.y + transport.height).toBeLessThan(bounds.y);
+        expect(tools.y + tools.height / 2).toBeCloseTo(wood.y + wood.height / 2, 1);
         expect(wood.x + wood.width).toBeGreaterThan(tools.x + tools.width);
       }
     }
@@ -189,6 +223,8 @@ test('dragging back to the tray cancels placement and clicking still adds a part
   await expect(guides).toBeVisible();
   const axes = await guides.evaluate(path => path.getBoundingClientRect());
   expect(axes.width).toBeCloseTo(wood.width - 2 * 24 * field.width / 1280, 1);
+  expect(axes.y).toBeCloseTo(wood.y + 24 * field.width / 1280, 1);
+  expect(axes.y + axes.height).toBeCloseTo(field.y + field.height - 24 * field.width / 1280, 1);
   await page.mouse.move(tray.x + tray.width / 2, tray.y + tray.height / 2);
   await page.mouse.up();
   await expect(plank).toBeVisible();

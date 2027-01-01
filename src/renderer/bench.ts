@@ -2,6 +2,40 @@ import { type BakedSprite, oval, paint, Pen, sheen } from './finishes';
 import type { Sprite } from './lighting';
 import { getSprite } from './spriteAtlas';
 
+let ball: { steel: BakedSprite; holes: BakedSprite } | undefined;
+
+// The reflection belongs to the window. Only the three finger holes
+// revolve with the ball. Both layers come from the same 206 × 207 texture.
+export function steelBallLayers() {
+  if (ball) return ball;
+  const image = getSprite('steel_ball');
+  if (!image) return;
+  const steel = paint(56, 56, ctx => {
+    ctx.drawImage(image, 0, 0, 56, 56);
+    // Blend in the undrilled quadrant across the axis of the key light.
+    ctx.globalCompositeOperation = 'destination-out';
+    const fade = ctx.createLinearGradient(32, 24, 38, 18);
+    fade.addColorStop(0, '#0000');
+    fade.addColorStop(1, '#000');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, 56, 56);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.transform(0, 1, 1, 0, 0, 0);
+    ctx.drawImage(image, 0, 0, 56, 56);
+  });
+  const holes = paint(56, 56, ctx => {
+    ctx.scale(56 / image.width, 56 / image.height);
+    for (const [x, y, rx, ry, angle] of [[133, 32, 16, 10, .51], [163, 33, 14, 7, .84], [168, 75, 16, 11, 1.2]]) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, angle, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.drawImage(image, 0, 0);
+  });
+  return ball = { steel, holes };
+}
+
 // The hub is cut from its housing so it can turn without rotating the
 // casting, its screws, or the shadow under the feet.
 export function drawHub(ctx: Pen, image: Sprite, x: number, y: number, radius: number,

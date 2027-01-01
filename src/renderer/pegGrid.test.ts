@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { getLinkPortPos, selectionFrame, snapToGrid } from '../engine/geometry';
-import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS } from '../types/game';
-import { holeX, holeY, laserMounts, nearestPegHole, shelfMount } from './pegGrid';
+import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, PEG_SPACING } from '../types/game';
+import { desktopGrid, holeX, holeY, laserMounts, nearestPegHole, shelfMount, titleGrid } from './pegGrid';
 
 describe('Pegboard registration', () => {
+  it.each([5, 9])('fits the concept grid across the board and a %i-column tray without moving the mounts', extra => {
+    const width = BOARD_WIDTH + extra * PEG_SPACING;
+    const height = width * BOARD_HEIGHT / BOARD_WIDTH;
+    const top = height - BOARD_HEIGHT;
+    const { holes, mounts } = desktopGrid(width, top);
+    expect(holes.holeX).toHaveLength(46);
+    expect(holes.holeY).toHaveLength(25);
+    expect(holes.holeX[0] / width).toBeCloseTo(titleGrid.holeX[0] / BOARD_WIDTH);
+    expect(holes.holeY[0] / height).toBeCloseTo(titleGrid.holeY[0] / BOARD_HEIGHT);
+    expect(mounts).toEqual(desktopGrid(width, 0).mounts);
+    for (const side of [-1, 1] as const) {
+      const { hole } = shelfMount({ x: 520, y: 340 }, Math.PI / 12, 220, 9, side, 12, mounts);
+      expect(holes.holeX).toContain(hole.x);
+      expect(holes.holeY).toContain(hole.y + top);
+    }
+  });
+
   it('keeps the dial beside the upright selection as the plank rotates and changes length', () => {
     const p = { id: 'p', type: 'plank', x: 420, y: 330, angle: 0, flipped: false, locked: false } as const;
     for (const width of [60, 220, 520]) {

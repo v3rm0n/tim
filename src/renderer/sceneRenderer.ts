@@ -71,6 +71,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   } = opts;
 
   const partMap = new Map<string, RuntimePartState>();
+  const grid = opts.background?.mounts;
   for (const p of parts) partMap.set(p.id, p);
 
   // Normally the wood shows through from the shared frame. Zoom and the
@@ -135,7 +136,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   ctx.rect(inset, inset, BOARD_WIDTH - 2 * inset, BOARD_HEIGHT - 2 * inset);
   ctx.clip();
   for (const p of parts) {
-    if (p.id !== draggingId) drawPart(ctx, p, { pass: 'cast' });
+    if (p.id !== draggingId) drawPart(ctx, p, { pass: 'cast', grid });
   }
   drawLightShafts(ctx, lasers, timeSec);
   ctx.restore();
@@ -174,14 +175,14 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     } else if (wired.has(p.id)) {
       // A plugged-in lead drapes over its housing and mounting pegs,
       // but still runs behind unrelated scenery and moving objects.
-      drawPart(ctx, p, { pass: 'surface' });
+      drawPart(ctx, p, { pass: 'surface', grid });
     } else {
       bgParts.push(p);
     }
   }
 
   for (const draw of cables) draw();
-  for (const p of bgParts) drawPart(ctx, p, { pass: 'surface', deferBeltForeground: true });
+  for (const p of bgParts) drawPart(ctx, p, { pass: 'surface', grid, deferBeltForeground: true });
   // Drive belts wrap the front of the hubs. Twine and signal wires run behind.
   for (const draw of belts) draw();
   // The belt runs behind the runner and the jack, even on a vertical drive.
@@ -194,8 +195,8 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     ctx.restore();
   }
   for (const draw of fittings) draw();
-  for (const p of frontOverlayParts) drawMounts(ctx, p, false, 'surface');
-  for (const p of fgParts) drawPart(ctx, p, { pass: 'surface' });
+  for (const p of frontOverlayParts) drawMounts(ctx, p, false, 'surface', grid);
+  for (const p of fgParts) drawPart(ctx, p, { pass: 'surface', grid });
   for (const p of bgParts) {
     if (p.type === 'bucket') drawBucketFront(ctx, p);
   }
@@ -203,14 +204,17 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
 
   // The beam stays visible on the glass even while a mirror is being positioned.
   const draggingOptics = draggedPart && ['mirror', 'laser', 'flashlight', 'bulb', 'solar_panel', 'magnifier'].includes(draggedPart.type);
-  if (draggedPart && draggingOptics) drawPart(ctx, draggedPart, { elevated: true });
+  if (draggedPart && draggingOptics) drawPart(ctx, draggedPart, { elevated: true, grid });
   drawLasers(ctx, lasers);
   drawLightHighlights(ctx, lasers, timeSec);
   for (const p of fgParts) if (p.popped) drawBalloonBurst(ctx, p);
-  if (celebration) drawCelebration(ctx, celebration);
+  if (celebration) {
+    const basket = frontOverlayParts.some(p => p.x === celebration.x && p.y === celebration.y);
+    drawCelebration(ctx, celebration, basket);
+  }
 
   if (draggedPart) {
-    if (!draggingOptics) drawPart(ctx, draggedPart, { elevated: true });
+    if (!draggingOptics) drawPart(ctx, draggedPart, { elevated: true, grid });
     if (overlapPoint) drawOverlapWarning(ctx, draggedPart, overlapPoint);
   }
 
@@ -380,33 +384,44 @@ function drawForceFields(
       ctx.translate(p.x, p.y);
       ctx.rotate(p.angle);
       ctx.scale(dirSign, 1);
-      ctx.translate(0, -21);
-      const wind = ctx.createLinearGradient(26, 0, 164, 0);
+      ctx.translate(0, -24);
+      const wind = ctx.createLinearGradient(30, 0, 174, 0);
       wind.addColorStop(0, '#ffffff00');
-      wind.addColorStop(0.35, '#ffffffed');
-      wind.addColorStop(0.72, '#ffffffcd');
+      wind.addColorStop(0.27, '#ffffffeb');
+      wind.addColorStop(0.66, '#ffffffba');
       wind.addColorStop(1, '#ffffff00');
       ctx.strokeStyle = wind;
       ctx.lineCap = 'round';
       for (let i = -1; i <= 1; i++) {
-        const y = i * 14;
-        const bend = Math.sin(spin / 6 + i * 2) * 8;
-        ctx.beginPath();
-        ctx.moveTo(27, y);
-        ctx.bezierCurveTo(76, y + bend, 92, y - bend, 119, y * 1.52);
-        ctx.quadraticCurveTo(143, y * 1.8 + bend, 164, y * 1.8);
-        ctx.lineWidth = 10;
-        ctx.globalAlpha = 0.22;
-        ctx.stroke();
-        ctx.lineWidth = 3.3;
-        ctx.globalAlpha = 0.84;
-        ctx.stroke();
+        const y = i * 15;
+        const bend = Math.sin(spin / 6 + i * 2) * 7;
+        const wisp = new Path2D();
+        wisp.moveTo(30, y);
+        wisp.bezierCurveTo(70, y + bend, 78, y - bend, 107, y * 1.4);
+        wisp.quadraticCurveTo(136, y * 1.85 + bend, 174, y * 1.8);
+        ctx.lineWidth = 9;
+        ctx.globalAlpha = 0.2;
+        ctx.stroke(wisp);
+        // A narrow moving glint runs along one edge of each translucent wisp.
         ctx.save();
-        ctx.setLineDash([15, 108]);
-        ctx.lineDashOffset = -spin * 4.5 + i * 42;
-        ctx.lineWidth = 1.7;
-        ctx.stroke();
+        ctx.translate(0, -1.6);
+        ctx.lineWidth = 2.8;
+        ctx.globalAlpha = 0.68;
+        ctx.stroke(wisp);
+        ctx.setLineDash([19, 84]);
+        ctx.lineDashOffset = -spin * 5 + i * 42;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.92;
+        ctx.stroke(wisp);
         ctx.restore();
+      }
+      ctx.fillStyle = '#fffefa';
+      for (let i = 0; i < 10; i++) {
+        const t = (spin / 19 + i * .381) % 1;
+        ctx.globalAlpha = Math.sin(t * Math.PI) * .85;
+        ctx.beginPath();
+        ctx.arc(33 + 117 * t, (23 + t * 16) * Math.sin(i * 2.3 + t), i % 3 ? 1 : 1.55, 0, 2 * Math.PI);
+        ctx.fill();
       }
       ctx.restore();
     }
@@ -458,12 +473,12 @@ function drawLasers(ctx: CanvasRenderingContext2D, lasers: LaserSegment[]): void
     ctx.strokeStyle = color;
     ctx.stroke();
   }
-  stroke(17, 'rgba(255, 65, 36, 0.045)');
-  stroke(12, 'rgba(255, 65, 36, 0.075)');
-  stroke(8, 'rgba(255, 61, 31, 0.14)');
-  stroke(5, 'rgba(255, 54, 28, 0.28)');
-  stroke(3, '#fb462b');
-  stroke(1.4, '#ffb290');
+  stroke(19, '#ff66340b');
+  stroke(13, '#ff663418');
+  stroke(8, '#ff63322b');
+  stroke(5, '#ff55324d');
+  stroke(3.6, '#f37255');
+  stroke(1.65, '#fff3d4');
 
   // A single highlight on the glass at each turn, after the whole beam.
   for (const seg of lasers) {
@@ -485,7 +500,7 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
   const { halfWidth, halfHeight, handle, side } = selectionFrame(part);
   ctx.save();
   ctx.translate(part.x, part.y);
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 2;
   ctx.setLineDash([6, 4]);
   ctx.strokeStyle = part.locked ? interfaceColors.locked : interfaceColors.tealDark;
   ctx.strokeRect(-halfWidth, -halfHeight, halfWidth * 2, halfHeight * 2);
@@ -512,8 +527,8 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
   ctx.fillStyle = '#fffdf6';
   for (const x of [-halfWidth, halfWidth]) {
     for (const y of [-halfHeight, halfHeight]) {
-      ctx.fillRect(x - 4, y - 4, 8, 8);
-      ctx.strokeRect(x - 4, y - 4, 8, 8);
+      ctx.fillRect(x - 4.5, y - 4.5, 9, 9);
+      ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
     }
   }
   ctx.restore();
@@ -532,11 +547,12 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
   for (let step = -9; step <= 9; step++) {
     const a = step * Math.PI / 36;
     const mark = step % 3 === 0;
-    ctx.lineWidth = mark ? 1.7 : 0.9;
-    const inner = mark ? 53 : 58;
+    ctx.lineWidth = mark ? 1.6 : 0.8;
+    const inner = step === 0 ? 44 : mark ? 54 : 58;
+    const outer = step === 0 ? 70 : Math.abs(step) === 9 ? 65 : 62;
     ctx.beginPath();
     ctx.moveTo(-25 + Math.cos(a) * inner, Math.sin(a) * inner);
-    ctx.lineTo(-25 + Math.cos(a) * 62, Math.sin(a) * 62);
+    ctx.lineTo(-25 + Math.cos(a) * outer, Math.sin(a) * outer);
     ctx.stroke();
   }
   ctx.restore();
@@ -546,8 +562,11 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
   ctx.shadowBlur = 7 * scale;
   ctx.shadowOffsetY = 4 * scale;
   ctx.beginPath();
-  ctx.arc(0, 0, 19, 0, Math.PI * 2);
-  ctx.fillStyle = '#faf7f0';
+  ctx.arc(0, 0, 20, 0, Math.PI * 2);
+  const glass = ctx.createLinearGradient(-12, -16, 12, 16);
+  glass.addColorStop(0, '#fffdf8');
+  glass.addColorStop(1, '#eeeae2');
+  ctx.fillStyle = glass;
   ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.strokeStyle = 'white';

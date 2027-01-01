@@ -1,18 +1,44 @@
-import { BOARD_HEIGHT, BOARD_WIDTH, PEG_SPACING, Point } from '../types/game';
+import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, PEG_SPACING, Point } from '../types/game';
 
 // The art has 46 columns by 25 rows. The editor's 20-unit placement snap
 // stays independent so existing builds keep their positions and rotations.
-function axis(size: number, count: number) {
-  return Array.from({ length: count }, (_, i) => size / 2 + (i - (count - 1) / 2) * PEG_SPACING);
+function axis(size: number, count: number, pitch = PEG_SPACING) {
+  return Array.from({ length: count }, (_, i) => size / 2 + (i - (count - 1) / 2) * pitch);
 }
 export const holeX = axis(BOARD_WIDTH, 46);
 export const holeY = axis(BOARD_HEIGHT, 25);
+const standardGrid = { holeX, holeY };
+export type PegGrid = typeof standardGrid;
 
-function indexOfNearest(axis: number[], value: number) {
-  return Math.max(0, Math.min(axis.length - 1, Math.round((value - axis[0]) / PEG_SPACING)));
+// In the 1344 × 756 artwork the first and last holes are inset 53px
+// horizontally and 51px vertically. Share the pitch across both screens.
+export const titleRail = 22;
+export const holeRadius = 3.35;
+export const titleGrid = {
+  holeX: axis(BOARD_WIDTH, holeX.length, 26.2),
+  holeY: axis(BOARD_HEIGHT, holeY.length, 26),
+};
+
+export function desktopGrid(width: number, top: number) {
+  const scale = width / BOARD_WIDTH;
+  const columns = titleGrid.holeX.map(x => x * scale);
+  const rows = titleGrid.holeY.map(y => BOARD_HEIGHT - (BOARD_HEIGHT - y) * scale);
+  // The tray and header are outside the interactive canvas. Hardware
+  // positions are in playfield coordinates, not in frame coordinates.
+  const mounts = {
+    holeX: columns.filter(x => x <= BOARD_WIDTH - FRAME_THICKNESS),
+    holeY: rows.filter(y => y >= FRAME_THICKNESS + 8),
+  };
+  const holes = { holeX: columns, holeY: rows.map(y => y + top).filter(y => y >= FRAME_THICKNESS + 8) };
+  return { holes, mounts, radius: holeRadius * scale };
 }
 
-export function nearestPegHole(x: number, y: number): Point {
+function indexOfNearest(axis: number[], value: number) {
+  const pitch = axis[1] - axis[0];
+  return Math.max(0, Math.min(axis.length - 1, Math.round((value - axis[0]) / pitch)));
+}
+
+export function nearestPegHole(x: number, y: number, { holeX, holeY } = standardGrid): Point {
   return { x: holeX[indexOfNearest(holeX, x)], y: holeY[indexOfNearest(holeY, y)] };
 }
 
@@ -24,7 +50,8 @@ export function shelfMount(
   width: number,
   underside: number,
   side: -1 | 1,
-  clearance: number
+  clearance: number,
+  { holeX, holeY } = standardGrid
 ) {
   const c = Math.cos(angle),
     s = Math.sin(angle);
@@ -66,7 +93,7 @@ export function shelfMount(
 
 // The barrel has two mounting tabs. Prefer parallel feet below the plate,
 // but allow either tab to use the opposite edge near the board frame.
-export function laserMounts(center: Point, angle: number, clearance: number) {
+export function laserMounts(center: Point, angle: number, clearance: number, { holeX, holeY } = standardGrid) {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   const col = indexOfNearest(holeX, center.x);

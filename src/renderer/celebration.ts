@@ -1,15 +1,17 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, Point } from '../types/game';
 import { Pen, sheen } from './finishes';
+import { getSprite } from './spriteAtlas';
+import { paintSprite } from './lighting';
 
 // Lit face, reverse and folded edge of each paper stock.
 const paper = [
-  ['#ff9572', '#dc583c', '#9c3928'],
-  ['#6cc5bf', '#217f80', '#185359'],
-  ['#ffe48a', '#f2ac29', '#b5691f'],
-  ['#fff8c5', '#edbd59', '#ad702b'],
+  ['#ffab8f', '#dc755a', '#b55141'],
+  ['#9fc9bd', '#518986', '#3f6866'],
+  ['#ffebae', '#e3b559', '#bb8947'],
+  ['#fff8d3', '#f1cc81', '#b88742'],
 ];
 const tau = 2 * Math.PI;
-const perSide = 24;
+const perSide = 12;
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 
 export function createCelebration(goal: Point, reducedMotion: boolean) {
@@ -21,16 +23,16 @@ export function createCelebration(goal: Point, reducedMotion: boolean) {
     const spread = (Math.floor(i / 2) + Math.random()) / perSide;
     const angle = spread * 1.35;
     const dx = side * Math.sin(angle), dy = -Math.cos(angle);
-    const speed = random(450, 1020);
+    const speed = random(330, 700);
     return {
       x: dx * 36,
       y: dy * 36,
-      vx: dx * Math.min(speed, Math.max(0, room - 74) * 2.6),
+      vx: dx * Math.min(speed * 0.62, Math.max(0, room - 74) * 2.6),
       vy: dy * speed * headroom,
-      fallSpeed: random(145, 245),
+      fallSpeed: random(95, 160),
       delay: random(0, 0.17),
       duration: random(1.55, 2.2),
-      size: random(0.75, 1.24),
+      size: random(0.56, 0.92),
       phase: random(0, tau),
       spin: random(3, 8) * (Math.random() < 0.5 ? -1 : 1),
       color: paper[(i + Math.floor(i / 4)) % paper.length],
@@ -103,16 +105,17 @@ function drawChime(ctx: Pen, age: number, still: boolean) {
   glow.addColorStop(0, '#fff5a22b');
   glow.addColorStop(0.45, '#ffe1809e');
   glow.addColorStop(1, '#ffc14c00');
-  ctx.globalAlpha = Math.max(0, 1 - age / 0.7);
+  const duration = still ? 0.7 : 1.6;
+  ctx.globalAlpha = Math.max(0, 1 - (age / duration) ** 2);
   ctx.fillStyle = glow;
   ctx.fillRect(-95, -95, 190, 190);
 
   ctx.lineCap = 'round';
   for (let i = 0; i < 2; i++) {
-    const t = still ? age / 0.7 : (age - i * 0.12) / 0.72;
+    const t = still ? age / duration : (age - i * 0.14) / duration;
     if (t < 0 || t >= 1) continue;
-    const r = still ? 62 + i * 10 : 55 + (1 - (1 - t) ** 2) * 54 - i * 5;
-    ctx.globalAlpha = (1 - t) * 0.9;
+    const r = still ? 35 + i * 10 : 31 + (1 - (1 - t) ** 2) * 21 - i * 7;
+    ctx.globalAlpha = (1 - t ** 3) * 0.9;
     ctx.beginPath();
     for (const a of [0, Math.PI]) {
       ctx.moveTo(r * Math.cos(a - 0.72), r * Math.sin(a - 0.72));
@@ -128,13 +131,13 @@ function drawChime(ctx: Pen, age: number, still: boolean) {
 
   // Stagger the small foil glints along the upper edge of the burst.
   for (let i = 0; i < 7; i++) {
-    const t = still ? age / 0.7 : (age - (i * 3 % 7) * 0.067) / 0.54;
+    const t = still ? age / duration : (age - (i * 3 % 7) * 0.085) / 1.1;
     if (t <= 0 || t >= 1) continue;
     const a = -Math.PI + (i + 0.5) * Math.PI / 7;
-    const d = 66 + (i % 3) * 19 + (still ? 0 : t * 32);
+    const d = 42 + (i % 3) * 12 + (still ? 0 : t * 18);
     ctx.save();
     ctx.translate(d * Math.cos(a), d * Math.sin(a));
-    const s = still ? 0.75 : Math.sin(t * Math.PI);
+    const s = still ? 0.56 : Math.sin(t * Math.PI) * .64;
     ctx.scale(s, s);
     ctx.globalAlpha = still ? 1 - t : 1;
     ctx.beginPath();
@@ -152,14 +155,22 @@ function drawChime(ctx: Pen, age: number, still: boolean) {
   }
 }
 
-export function drawCelebration(ctx: Pen, burst: Celebration) {
+export function drawCelebration(ctx: Pen, burst: Celebration, basket = false) {
   ctx.save();
   ctx.beginPath();
   const inset = FRAME_THICKNESS;
   ctx.rect(inset, inset, BOARD_WIDTH - 2 * inset, BOARD_HEIGHT - 2 * inset);
   ctx.clip();
   ctx.translate(burst.x, burst.y);
-  if (burst.age < 1) drawChime(ctx, burst.age, !burst.pieces.length);
+  // The small chime sits on the winning basket's rim only during the
+  // celebration, so it never looks like a second strike target in Build.
+  const bell = basket && getSprite('bell');
+  if (bell && burst.y > inset + 82) {
+    ctx.translate(burst.x + 70 > BOARD_WIDTH - inset ? -38 : 38, -57);
+    ctx.globalAlpha = Math.max(0, Math.min(1, (burst.duration - burst.age) / .32));
+    paintSprite(ctx, bell, -22, -22, 52, 52, 'both', 16, false);
+  }
+  if (burst.age < 1.8) drawChime(ctx, burst.age, !burst.pieces.length);
   for (const piece of burst.pieces) {
     const t = burst.age - piece.delay;
     if (t > 0 && t < piece.duration) drawPaper(ctx, piece, t);

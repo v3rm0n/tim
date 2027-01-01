@@ -1,4 +1,5 @@
 import { bakeSprite, type BakedSprite, type Pen } from './finishes';
+import { BOARD_HEIGHT, BOARD_WIDTH } from '../types/game';
 
 export type Sprite = HTMLImageElement | BakedSprite;
 export type LightPass = 'cast' | 'surface' | 'both';
@@ -26,14 +27,14 @@ function masks(img: Sprite, w: number, h: number): Shadow {
   const height = Math.max(1, Math.round(painted ? img.height / 4 : h));
   function blur(radius: number) {
     return bakeSprite(width + padding * 2, height + padding * 2, ctx => {
-      ctx.shadowColor = '#3b2216';
+      ctx.shadowColor = '#472b15';
       ctx.shadowBlur = radius;
       // Keep the source out of the mask, even along translucent edges.
       ctx.shadowOffsetX = ctx.canvas.width;
       ctx.drawImage(img, padding - ctx.canvas.width, padding, width, height);
     });
   }
-  const shadow = { contact: blur(3), sun: blur(8), ambient: blur(20), width, height };
+  const shadow = { contact: blur(2.5), sun: blur(6), ambient: blur(15), width, height };
   cache.set(img, shadow);
   return shadow;
 }
@@ -57,26 +58,34 @@ export function paintSprite(
   const shadow = masks(img, w, h);
   const px = (padding * w) / shadow.width,
     py = (padding * h) / shadow.height;
-  const transform = ctx.getTransform();
-  // Project the same upper-left light into each part's local axes, even
-  // when flipped or spinning. Keep the shadow under all the solid parts.
-  const dx = (transform.a * 0.84 + transform.b) / Math.hypot(transform.a, transform.b);
-  const dy = (transform.c * 0.84 + transform.d) / Math.hypot(transform.c, transform.d);
+  // Invert the part transform so the sun stays fixed even for a spinning
+  // rotor seen edge-on. Its blades and its guard cast onto the same spot.
+  const { a, b, c, d } = ctx.getTransform();
+  const det = a * d - b * c;
+  const sx = 0.94 * ctx.canvas.width / BOARD_WIDTH;
+  const sy = ctx.canvas.height / BOARD_HEIGHT;
+  const dx = (d * sx - c * sy) / det;
+  const dy = (a * sy - b * sx) / det;
   const alpha = ctx.globalAlpha;
   function layer(mask: BakedSprite, offset: number, opacity: number) {
     ctx.globalAlpha = alpha * opacity;
     ctx.drawImage(mask, x - px + dx * offset, y - py + dy * offset, w + 2 * px, h + 2 * py);
   }
   if (pass !== 'surface') {
-    const offset = depth * 1.72 + (lifted ? 18 : 0);
-    layer(shadow.ambient, offset * 0.78, 0.21);
-    layer(shadow.sun, offset, lifted ? 0.09 : 0.13);
-    layer(shadow.sun, offset * 0.77, 0.13);
-    layer(shadow.sun, offset * 0.52, 0.11);
-    if (!lifted) layer(shadow.sun, offset * 0.28, 0.11);
+    // Sample the thickness of the part along the light ray. A sharp edge
+    // at its foot opens into a broad penumbra towards the end of the cast.
+    const reach = depth * 2.35;
+    const lift = lifted ? 19 : 0;
+    const strength = Math.min(1.28, 0.56 + 14 / Math.min(w, h)) * (lifted ? 0.73 : 1);
+    layer(shadow.ambient, lift + reach * 0.86, 0.17 * strength);
+    layer(shadow.ambient, lift + reach * 0.64, 0.16 * strength);
+    layer(shadow.sun, lift + reach * 0.47, 0.13 * strength);
+    layer(shadow.sun, lift + reach * 0.32, 0.12 * strength);
+    layer(shadow.sun, lift + reach * 0.19, 0.12 * strength);
+    layer(lifted ? shadow.sun : shadow.contact, lift + reach * 0.07, 0.14 * strength);
   }
   if (pass !== 'cast') {
-    if (!lifted) layer(shadow.contact, Math.min(3, depth * 0.32), 0.28);
+    if (!lifted) layer(shadow.contact, Math.min(2.3, depth * 0.32), 0.23);
     ctx.globalAlpha = alpha;
     ctx.drawImage(img, x, y, w, h);
   }

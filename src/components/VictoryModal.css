@@ -24,14 +24,14 @@
   width: 90px;
   margin: 0 auto 12px;
   overflow: visible;
-  filter: drop-shadow(1px 2px 1px #76431333) drop-shadow(2px 5px 4px #b2792438);
+  filter: saturate(.72) drop-shadow(1px 2px 1px #76431326) drop-shadow(2px 5px 4px #b2792426);
 }
 .victory-bell__body { transform-origin: 64px 10px; }
 .victory-bell__clapper { transform-origin: 64px 35px; }
 
 .victory-panel h2 {
   margin: 0;
-  font-size: 23px;
+  font-size: 24px;
   line-height: 1.2;
   letter-spacing: -.025em;
   font-weight: 600;
@@ -45,7 +45,14 @@
   color: #525452;
 }
 #victory-stats span { text-transform: uppercase; }
-.victory-best { display: block; margin-top: .35em; color: var(--teal-dark); }
+.victory-best {
+  display: block;
+  margin-top: .4em;
+  color: var(--teal-dark);
+  font-size: 13px;
+  font-weight: 600;
+  text-wrap: balance;
+}
 .victory-actions, .victory-actions button {
   display: flex;
   align-items: center;
@@ -66,7 +73,7 @@
 .victory-panel .victory-next, .victory-panel .victory-next:not(:disabled):hover {
   flex: 1.55;
   color: white;
-  background: #537c7f;
+  background: #587f82;
 }
 .victory-replay { flex: 1; background: #76685824; }
 .victory-actions button:focus-visible { outline: 2px solid #34646a; outline-offset: 2px; }
@@ -98,6 +105,10 @@
   .victory-bell__rays { animation: victory-chime 750ms 110ms ease-in-out backwards; }
 }
 
+@container (min-width: 751px) {
+  .victory-panel:has(.victory-best) { padding-block: 20px 22px; }
+  .victory-panel:has(.victory-best) #victory-stats { margin-bottom: 14px; }
+}
 @container (max-width: 750px) {
   .victory-panel { padding: 12px 24px 18px; width: min(310px, 94cqw); }
   .victory-bell { width: 80px; margin-bottom: 5px; }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240">
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".009 .21" numOctaves="3" seed="39" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 .24
+                           0 0 0 0 .11
+                           0 0 0 0 .04
+                           .16 0 0 0 -.045"/>
+  </filter>
+  <path d="M0 0H640V240H0Z" filter="url(#grain)"/>
+</svg>

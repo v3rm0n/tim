@@ -128,6 +128,8 @@ All concept art sheets are preserved in `docs/concept-art/` as the permanent vis
 
 The [hero board](concept-art/pass1-a-hero-board.jpg) sets the light direction and the [parts sheet](concept-art/pass2-a-kit-of-parts.jpg) sets material colors. The newer [WebP sprites](../public/sprites/) use the same upper-left light. The renderer adds shadows on the pegboard.
 
+- Compare the campaign picker and the **Chain reaction** sandbox example with the artwork at 1344 × 756. Both desktop frames share a [46-column, 25-row grid](../src/renderer/pegGrid.ts). Mounts use the holes inside the playfield. Placement still snaps every 20 board units.
+- The [steel ball](../src/renderer/bench.ts) uses separate layers for the reflection and finger holes. When replacing the [206 × 207 texture](../public/sprites/steel_ball.png), align the three ellipses with the new holes and check that the highlight stays at the upper left as the ball rolls.
 - The [parts study](concept-art/parts-study/README.md) contains the source sheets for the 16 updated pieces. Their WebPs use four pixels per board unit. The [part renderer](../src/renderer/partRenderer.ts) advances the cat and mouse through four poses by distance travelled. Register their paws on the bottom edge of each frame.
 - The [jack-in-the-box](../src/renderer/jackBox.ts) uses a [768 × 512 sprite sheet](../public/sprites/jackSheet.webp). Keep the winding screw at (241, 217) aligned with the belt axle. The hinge sits six units in from the launch side so the lid swings in the direction of the throw. Draw the lid, spring and jester in front of the belt.
 - The bulb rope follows the pin when flipped. The rocket fins and flashlight foot contact the shelf at the same height as their physics bodies.

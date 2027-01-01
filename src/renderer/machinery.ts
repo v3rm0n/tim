@@ -1,6 +1,31 @@
 import { GEAR_PITCH, GEAR_TEETH } from '../engine/drives';
-import { type BakedSprite, paint, sheen } from './finishes';
+import { type BakedSprite, oval, paint, sheen } from './finishes';
 import { getSprite } from './spriteAtlas';
+
+let pulley: BakedSprite | undefined;
+
+// A turned cheek inside the groove, with the original slotted axle exposed.
+export function pulleySprite() {
+  const wheel = getSprite('pulley'), stock = getSprite('brassBlank');
+  if (!wheel || !stock) return wheel;
+  return pulley ??= paint(48, 48, c => {
+    c.drawImage(wheel, 0, 0, 48, 48);
+    c.translate(24, 24);
+    c.beginPath();
+    c.arc(0, 0, 16.9, 0, 2 * Math.PI);
+    c.arc(0, 0, 7.3, 0, 2 * Math.PI, true);
+    c.clip('evenodd');
+    c.drawImage(stock, -18, -18, 36, 36);
+    const lathe = c.createRadialGradient(0, 0, 7, 0, 0, 17);
+    lathe.addColorStop(0, '#59371599');
+    lathe.addColorStop(0.18, '#7e551b44');
+    lathe.addColorStop(0.6, '#e6b8701a');
+    lathe.addColorStop(0.78, '#ffe8ad80');
+    lathe.addColorStop(0.88, '#623b1da6');
+    lathe.addColorStop(1, '#4d30093d');
+    oval(c, 0, 0, 17, 17, lathe);
+  });
+}
 
 let gear: BakedSprite | undefined;
 

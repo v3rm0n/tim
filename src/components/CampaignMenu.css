@@ -92,7 +92,7 @@
   gap: .75cqw;
   padding: 0 1.35cqw;
   font-weight: 600;
-  font-size: 1.4cqw;
+  font-size: 1.48cqw;
   letter-spacing: -.02em;
 }
 .sandbox-open svg { fill: var(--teal); color: var(--teal); }
@@ -137,10 +137,10 @@
   .campaign-scroll { scroll-behavior: smooth; }
 }
 .level-groups {
-  width: 56.2cqw;
+  width: 56cqw;
   height: 100%;
   margin: auto;
-  padding: .75cqw 0 1cqw;
+  padding: .75cqw 0 .85cqw;
   display: grid;
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 1.26cqw;
@@ -149,41 +149,52 @@
 .level-group {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: .82cqw;
+  gap: .95cqw;
   border-radius: 1.15cqw;
-  padding: 1.05cqw 1.35cqw 1.25cqw;
-  background: linear-gradient(130deg, #fffdf9b8, #faf5eaa1);
+  padding: 1.12cqw 1.35cqw 1.25cqw;
+  background: linear-gradient(130deg, #fbf8f1df, #f2ede5d9);
+  box-shadow: inset 0 1px 3px #ffffffc9, 0 2px 3px #38231617, .18cqw .48cqw .7cqw #41281330;
   color: #363a3a;
 }
 .level-group h2 {
   text-align: center;
   text-transform: uppercase;
   margin: 0;
-  font-size: 1.45cqw;
+  font-size: 1.5cqw;
   line-height: 1.15;
-  letter-spacing: -.02em;
+  letter-spacing: -.01em;
   font-weight: 600;
 }
 .level-group h2 span { color: #78552c; }
 .level-tiles {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1.18cqw;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.3cqw;
 }
 .level-tiles button {
   position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 1.4cqw;
+  grid-template-rows: minmax(0, 1fr) minmax(1.4cqw, max-content);
   justify-items: center;
   align-items: center;
   padding: .42cqw .12cqw .38cqw;
   border: 1px solid #fffef9;
   border-radius: .91cqw;
-  background: linear-gradient(130deg, #fffcf6ef, #f8f6f1e0);
+  background: linear-gradient(130deg, #fcfcf8c2, #f6f6f2b5);
   box-shadow: inset 0 1px 3px #fff, inset 0 -2px 4px #d8caba2e,
-    0 2px 3px #4e321d1c, .2cqw .49cqw .65cqw #54341936;
+    0 2px 3px #38231617, .15cqw .46cqw .58cqw #41281330;
 }
-.level-icon { --thumbnail-size: 5.45cqw; filter: drop-shadow(.17cqw .25cqw .2cqw #55331530); }
+.level-icon {
+  /* Fit the illustration in the space left by the name and personal best. */
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  filter: saturate(.8) drop-shadow(.07cqw .12cqw .06cqw #55331522) drop-shadow(.35cqw .38cqw .25cqw #5e391e29);
+}
+.level-icon canvas { --thumbnail-size: min(100cqw, 100cqh); }
 .level-number {
   font-size: 1.17cqw;
   font-weight: 500;
@@ -191,7 +202,7 @@
   line-height: 1.05;
 }
 .level-number span { display: none; }
-.level-tiles button:has(.level-best) { grid-template-rows: minmax(0, 1fr) 1.4cqw 1.2cqw; }
+.level-tiles button:has(.level-best) { grid-template-rows: minmax(0, 1fr) minmax(1.4cqw, max-content) 1.2cqw; }
 .level-best {
   color: var(--teal-dark);
   font-size: .88cqw;
@@ -202,14 +213,15 @@
   white-space: nowrap;
 }
 .level-tiles [aria-current], .level-tiles button:is(:hover, :focus-visible) {
-  border-color: var(--teal);
-  box-shadow: inset 0 0 0 .14cqw var(--teal), 0 2px 3px #4e321d26, .2cqw .49cqw .65cqw #54341936;
+  border-color: #749698;
+  box-shadow: inset 0 0 0 .14cqw #749698, 0 2px 3px #4e321d26, .2cqw .49cqw .65cqw #54341936;
 }
 .level-tiles button:is(:hover, :focus-visible) { z-index: 1; background: #fffdf7; }
 .menu-header button:focus-visible, .level-tiles button:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 2px; }
 .level-next, .level-complete { position: absolute; pointer-events: none; }
 .level-next { right: .72cqw; top: .72cqw; width: 1.38cqw; height: 1.38cqw; color: var(--teal); }
 .level-complete {
+  z-index: 1;
   display: grid;
   place-items: center;
   right: -.5cqw;
@@ -224,7 +236,6 @@
 }
 .level-complete svg { rotate: 14deg; filter: drop-shadow(0 1px #ffeba7); }
 @media (min-width: 1101px) and (min-height: 561px) {
-  .level-group:only-child { grid-row: 2; }
   .level-tiles :is([aria-current], button:hover, button:focus-visible) .level-number {
     font-size: .78cqw;
     font-weight: 650;
@@ -271,9 +282,8 @@
     border-radius: 9px;
     padding: 3px 0 5px;
   }
-  .level-icon { --thumbnail-size: clamp(38px, 11.6cqw, 74px); }
   .level-number { font-size: 15px; }
-  .level-tiles button:has(.level-best) { grid-template-rows: minmax(0, 1fr) 15px 13px; }
+  .level-tiles button:has(.level-best) { grid-template-rows: minmax(0, 1fr) 17px 14px; }
   .level-best { font-size: clamp(8px, 2.45cqw, 12px); }
   .level-next { width: 12px; height: 12px; top: 4px; right: 4px; }
   .level-complete { width: 19px; top: -4px; right: -4px; }
@@ -322,6 +332,12 @@
     .campaign-progress { padding: 0 8px; gap: 5px; margin-left: 2px; }
     .level-group { padding: 10px 8px; }
   }
+  @container (max-width: 540px) {
+    .level-tiles:has(.level-best) button { min-height: 88px; }
+    .level-tiles button:has(.level-best) { grid-template-rows: minmax(0, 1fr) 17px 24px; }
+    .level-best { font-size: 10px; line-height: 1.15; }
+    .level-best span { display: block; font-size: 0; }
+  }
   @container (max-width: 375px) {
     .workshop-title { gap: 6px; height: 52px; }
     .workshop-title img { width: 29px; height: 29px; }
@@ -347,7 +363,6 @@
     .level-group { padding: 7px 10px 9px; gap: 5px; }
     .level-group h2 { font-size: 14px; }
     .level-tiles button { height: clamp(58px, 20dvh, 86px); }
-    .level-icon { --thumbnail-size: clamp(35px, 13dvh, 60px); }
     @container (max-width: 710px) {
       .sandbox-open span, .campaign-progress svg, .workshop-title img { display: none; }
       .sandbox-open { width: 40px; }

@@ -5,11 +5,12 @@ import { drawCandleFire, drawExhaust, litRocket } from './fire';
 import { oval, screw } from './finishes';
 import { drawJackBody, drawJackTop } from './jackBox';
 import { drawMischief } from './mischief';
-import { gearSprite, shearSprite } from './machinery';
+import { gearSprite, pulleySprite, shearSprite } from './machinery';
 import { drawRunner } from './gerbil';
 import { bladeSpread } from '../engine/scissors';
 import { partModule } from '../parts/registry';
-import { drawHub, springFrame, switchFrame, trapdoorFrame } from './bench';
+import { drawPlankIcon } from '../parts/plank';
+import { drawHub, springFrame, steelBallLayers, switchFrame, trapdoorFrame } from './bench';
 import { drawConveyor } from './conveyor';
 import { drawBelt } from './belt';
 import { shaft } from './linkGeometry';
@@ -18,7 +19,8 @@ import { trapdoorPose } from '../engine/geometry';
 import { getPartDimensions } from '../engine/partCatalog';
 import { getSprite } from './spriteAtlas';
 import { LightPass, paintSprite, Sprite } from './lighting';
-import { drawMounts } from './mounts';
+import { bracketFrame, drawMounts } from './mounts';
+import type { PegGrid } from './pegGrid';
 
 export { nearestPegHole } from './pegGrid';
 
@@ -74,7 +76,7 @@ function directionArrow(ctx: CanvasRenderingContext2D, r: number, state: Runtime
 export function drawPart(
   ctx: CanvasRenderingContext2D,
   state: RuntimePartState,
-  options?: { elevated?: boolean; isPreviewIcon?: boolean; pass?: LightPass; skipMounts?: boolean; deferBeltForeground?: boolean }
+  options?: { elevated?: boolean; isPreviewIcon?: boolean; pass?: LightPass; grid?: PegGrid; skipMounts?: boolean; deferBeltForeground?: boolean }
 ): void {
   if (state.sheltered || state.popped) return;
   if (state.broken || state.spent || state.exited) {
@@ -87,14 +89,15 @@ export function drawPart(
   const dims = getPartDimensions(state.type, state.props);
 
   const pass = options?.pass ?? 'both';
-  if (!isIcon && !options?.skipMounts) drawMounts(ctx, state, elevated, pass);
+  if (!isIcon && !options?.skipMounts) drawMounts(ctx, state, elevated, pass, options?.grid);
 
   function sprite(img: Sprite, x: number, y: number, w: number, h: number, depth = 22) {
     paintSprite(ctx, img, x, y, w, h, pass, depth, elevated, isIcon);
   }
   const details = !isIcon && pass !== 'cast';
   ctx.save();
-  if (details && (state.awaitingSignal || (state.props?.requiresPower && !state.supplied))) ctx.globalAlpha *= 0.62;
+  if (details && state.props?.requiresPower && !state.supplied) ctx.globalAlpha *= 0.62;
+  else if (details && state.awaitingSignal) ctx.globalAlpha *= 0.85;
   ctx.translate(state.x, state.y);
   const registered = partModule(state.type);
   if (registered) {
@@ -177,11 +180,13 @@ export function drawPart(
     }
 
     case 'steel_ball': {
-      ctx.rotate(state.angle);
       const r = dims.radius ?? 28;
-      const sp = getSprite('steel_ball');
-      if (sp) {
-        sprite(sp, -r, -r, r * 2, r * 2);
+      const ball = steelBallLayers();
+      if (!ball) break;
+      sprite(ball.steel, -r, -r, r * 2, r * 2);
+      if (pass !== 'cast') {
+        ctx.rotate(state.angle);
+        ctx.drawImage(ball.holes, -r, -r, r * 2, r * 2);
       }
       break;
     }
@@ -327,7 +332,13 @@ export function drawPart(
       if (!body) break;
       if (!isIcon) ctx.imageSmoothingQuality = 'medium';
       sprite(body, -35, -37, 70, 72);
-      if (pass !== 'cast') drawHub(ctx, body, 0, -3, 13.5, state.spinAngle ?? 0, 231, 234, 90);
+      if (pass !== 'cast') {
+        // A brass pinion inside the belt, concentric with the steel hub.
+        const pinion = gearSprite();
+        const spin = state.spinAngle ?? 0;
+        if (pinion) drawHub(ctx, pinion, 0, -3, 14, spin, pinion.width / 2, pinion.height / 2, pinion.width / 2);
+        drawHub(ctx, body, 0, -3, 5, spin, 231, 234, 32);
+      }
       if (details) directionArrow(ctx, r, state);
       break;
     }
@@ -352,7 +363,7 @@ export function drawPart(
     case 'pulley': {
       const r = dims.radius ?? 24;
       if (!isIcon) ctx.imageSmoothingQuality = 'medium';
-      const sp = getSprite('pulley');
+      const sp = pulleySprite();
       if (sp) {
         ctx.save();
         ctx.rotate(state.spinAngle ?? 0);
@@ -527,6 +538,28 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
 
   ctx.scale(size / 100, size / 100);
   switch (type) {
+    case 'plank': {
+      const bracket = bracketFrame(22);
+      if (bracket) {
+        ctx.fillStyle = '#62594d';
+        ctx.beginPath();
+        ctx.ellipse(74, 70, 13, 3, 0, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.drawImage(bracket, 66, 36, 16, 35);
+      }
+      const board = getSprite('plank');
+      ctx.translate(50, 54);
+      if (board) drawPlankIcon(ctx, board);
+      break;
+    }
+    case 'laser': {
+      ctx.translate(49, 51);
+      ctx.rotate(-0.48);
+      ctx.fillStyle = '#dc6b54';
+      ctx.fillRect(30, -1.4, 25, 2.8);
+      piece('laser', -6, 0, .93);
+      break;
+    }
     case 'mouse':
       piece('mouse', 50, 50, 1.56);
       break;
@@ -541,7 +574,13 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
       } else piece('jack_box', 44, 74, .56);
       break;
     case 'domino':
-      for (let i = 3; i >= 0; i--) piece('domino', 18 + i * 21, 56 - i * 4);
+      for (let i = 3; i >= 0; i--) {
+        ctx.save();
+        ctx.translate(7 + i * 21, 28 - i * 4);
+        ctx.transform(1, -.29, 0, 1, 0, 0);
+        piece('domino', 10, 32);
+        ctx.restore();
+      }
       break;
     case 'seesaw':
       piece('seesaw', 50, 64, .48);
@@ -552,8 +591,8 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
       piece(load ?? 'rubber_ball', 28, load === 'steel_ball' ? 28 : 33, .85);
       break;
     case 'motor': {
-      const motor = piece('motor', 29, 65, .76);
-      const conveyor = piece('conveyor', 63, 24, .62);
+      const motor = piece('motor', 27, 62, .72);
+      const conveyor = piece('conveyor', 71, 29, .52);
       drawBelt(ctx, shaft(motor.part, motor.scale), shaft(conveyor.part, conveyor.scale), 0, true);
       break;
     }
@@ -616,6 +655,7 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, siz
   }
 
   const sp = type === 'gear' ? gearSprite()
+    : type === 'pulley' ? pulleySprite()
     : type === 'switch' ? switchFrame(false)
     : type === 'trapdoor' ? trapdoorFrame()
     : getSprite(type);

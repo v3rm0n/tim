@@ -4,7 +4,8 @@ import { Point, RuntimePartState } from '../types/game';
 import { LightPass, paintSprite } from './lighting';
 import { type BakedSprite, paint, sheen } from './finishes';
 import { getSprite } from './spriteAtlas';
-import { laserMounts, nearestPegHole, shelfMount } from './pegGrid';
+import { laserMounts, nearestPegHole, type PegGrid, shelfMount } from './pegGrid';
+import { plankSprite } from './materials';
 
 type Finish = 'steel' | 'wood' | 'brass';
 type Pen = CanvasRenderingContext2D;
@@ -12,7 +13,7 @@ type Pen = CanvasRenderingContext2D;
 // Only extend the plain strip between the rolled lip and screw. The
 // crosshead in the 198 × 270 texture sits at (99, 193), over the hole.
 const brackets = new Map<number, BakedSprite>();
-function bracketFrame(reach: number) {
+export function bracketFrame(reach: number) {
   const part = getSprite('bracket');
   if (!part) return null;
   const cached = brackets.get(reach);
@@ -22,9 +23,30 @@ function bracketFrame(reach: number) {
     ctx.drawImage(part, 0, 0, 198, 77, 0, 0, 18, 7);
     ctx.drawImage(part, 0, 77, 198, 39, 0, 7, 18, reach - 14);
     ctx.drawImage(part, 0, 116, 198, 154, 0, reach - 7, 18, 14);
+    // Keep the crosshead legible under the shelf at playing scale.
+    ctx.drawImage(part, 65, 159, 68, 68, 5, reach - 4, 8, 8);
   });
   brackets.set(reach, frame);
   return frame;
+}
+
+let dowel: BakedSprite | undefined;
+
+function dowelHead() {
+  const end = getSprite('dowel');
+  if (!end) return null;
+  return dowel ??= paint(22, 22, ctx => {
+    ctx.drawImage(end, 0, 0, 22, 22);
+    // A maple end cap with the growth rings showing through the bevel.
+    ctx.globalCompositeOperation = 'source-atop';
+    const rim = ctx.createRadialGradient(9, 8, 1, 11, 11, 11);
+    rim.addColorStop(0, '#fff3d3a6');
+    rim.addColorStop(.64, '#f2d5a878');
+    rim.addColorStop(.83, '#ffe4b68f');
+    rim.addColorStop(1, '#6d3c25cc');
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, 0, 22, 22);
+  });
 }
 
 function mount(ctx: Pen, anchor: Point, hole: Point, finish: Finish, elevated: boolean) {
@@ -58,7 +80,7 @@ function mount(ctx: Pen, anchor: Point, hole: Point, finish: Finish, elevated: b
     ctx.rotate(Math.atan2(x, -y));
     const colors = brass
       ? ['#6c4221', '#f5e1b5', '#d1aa6c', '#865a30', '#533018']
-      : ['#925833', '#edc18a', '#dbac79', '#c28955', '#87522e'];
+      : ['#82583b', '#f7ddb7', '#dcb992', '#b08a69', '#775034'];
     ctx.fillStyle = sheen(ctx.createLinearGradient(-width / 2, 0, width / 2, 0), colors);
     ctx.beginPath();
     ctx.roundRect(-width / 2, -length - 1, width, length + 3, 2);
@@ -66,13 +88,13 @@ function mount(ctx: Pen, anchor: Point, hole: Point, finish: Finish, elevated: b
     ctx.restore();
   }
 
-  const head = getSprite(brass ? 'fastener' : 'dowel');
-  const radius = brass ? 7.5 : 10.5;
+  const head = brass ? getSprite('fastener') : dowelHead();
+  const radius = brass ? 7.5 : 11;
   if (head) paintSprite(ctx, head, -radius, -radius, radius * 2, radius * 2, 'surface', 6, elevated);
   ctx.restore();
 }
 
-export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean, pass: LightPass) {
+export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean, pass: LightPass, grid?: PegGrid) {
   const dims = getPartDimensions(state.type, state.props);
   const style = state.locked ? 'steel' : 'wood';
   const c = Math.cos(state.angle),
@@ -84,24 +106,22 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
     if (pass === 'cast') return;
     const a = world(x, y),
       target = world(x, y + offset);
-    mount(ctx, a, nearestPegHole(target.x, target.y), finish, elevated);
+    mount(ctx, a, nearestPegHole(target.x, target.y, grid), finish, elevated);
   }
   function pair(width: number, underside: number) {
     if (pass === 'cast') return;
-    const left = shelfMount(state, state.angle, width, underside, -1, state.locked ? 15 : 12);
-    const right = shelfMount(state, state.angle, width, underside, 1, state.locked ? 15 : 12);
+    const left = shelfMount(state, state.angle, width, underside, -1, state.locked ? 15 : 12, grid);
+    const right = shelfMount(state, state.angle, width, underside, 1, state.locked ? 15 : 12, grid);
     mount(ctx, left.anchor, left.hole, style, elevated);
     if (right.hole.x !== left.hole.x || right.hole.y !== left.hole.y) {
       mount(ctx, right.anchor, right.hole, style, elevated);
     }
   }
   function shelf(w: number, y: number, h: number) {
-    const plank = getSprite('plank');
-    if (!plank) return;
     ctx.save();
     ctx.translate(state.x, state.y);
     ctx.rotate(state.angle);
-    paintSprite(ctx, plank, -w / 2, y, w, h, pass, 22, elevated);
+    paintSprite(ctx, plankSprite(w), -w / 2, y, w, h, pass, 22, elevated);
     ctx.restore();
   }
 
@@ -184,7 +204,7 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
       break;
     case 'laser':
       if (pass === 'cast') break;
-      for (const { anchor, hole } of laserMounts(state, state.angle, state.locked ? 15 : 12)) {
+      for (const { anchor, hole } of laserMounts(state, state.angle, state.locked ? 15 : 12, grid)) {
         mount(ctx, anchor, hole, style, elevated);
       }
       break;
@@ -192,13 +212,12 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
       peg(0, 4, 8);
       break;
     case 'basket': {
-      // The two studs live above the rim, with their straps overlapping
-      // the back hoop. The rim itself is the horizontal crossbar.
+      // Short clips fasten the basket at the rear hoop, clear of the opening.
       const y = -dims.height / 2 + 5;
       if (pass !== 'cast') {
         for (const side of [-1, 1]) {
           const anchor = { x: state.x + side * dims.width * 0.34, y: state.y + y };
-          mount(ctx, anchor, nearestPegHole(anchor.x, anchor.y - 21), 'brass', elevated);
+          mount(ctx, anchor, nearestPegHole(anchor.x, anchor.y, grid), 'brass', elevated);
         }
       }
       const back = getSprite('basketBack');

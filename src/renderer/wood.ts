@@ -25,6 +25,7 @@ export function veneer(width: number, height: number, scale: number, strength: n
     };
   }
   const bend = field(5, Math.ceil(height / 18));
+  const rings = field(3, Math.ceil(height / 8));
   const bands = field(5, Math.ceil(height / 4));
   const fibres = field(9, Math.ceil(height * 1.35));
   const pores = field(Math.ceil(width / 3), Math.ceil(height * 2.3));
@@ -33,8 +34,12 @@ export function veneer(width: number, height: number, scale: number, strength: n
     const y = j / pixels.height;
     for (let i = 0; i < pixels.width; i++) {
       const x = i / pixels.width;
-      const v = y + (bend(x, y) * 3.5 + Math.sin(x * 12.566 + y * 6.283) * 1.5) / height;
-      const grain = bands(x, v) * 0.78 + fibres(x, v) * 1.15 + pores(x, v) * 0.55 + noise() * 0.54;
+      const v = y + (bend(x, y) * 4 + Math.sin(x * 12.566 + y * 6.283) * 1.65) / height;
+      // Narrow bands of latewood drift through the longer, paler fibres.
+      const phase = v * Math.round(height / 4) + rings(x, v) * 1.5;
+      const latewood = Math.max(0, Math.cos(phase * 2 * Math.PI)) ** 4;
+      const grain = bands(x, v) * 0.9 + fibres(x, v) * 1.25 + pores(x, v) * 0.67
+        + noise() * 0.52 - (latewood - 0.19) * 0.44;
       pixels.data[p++] = grain < 0 ? 87 : 255;
       pixels.data[p++] = grain < 0 ? 44 : 249;
       pixels.data[p++] = grain < 0 ? 16 : 225;

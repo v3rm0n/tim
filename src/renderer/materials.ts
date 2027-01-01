@@ -20,33 +20,29 @@ function timber(width = 220) {
     ctx.beginPath();
     ctx.roundRect(0, 0, width, 18, 1.3);
     ctx.clip();
-    ctx.fillStyle = sheen(ctx.createLinearGradient(0, 0, 0, 18), [
-      '#f9e3be',
-      '#e9cba4',
-      '#e4c29a',
-      '#d2aa84',
-    ]);
+    ctx.fillStyle = sheen(ctx.createLinearGradient(0, 0, 0, 18),
+      ['#f2d8b8', '#e3c29d', '#ddba95', '#d2a880']);
     ctx.fillRect(0, 0, width, 18);
-    birchGrain ??= veneer(320, 18, 4, 50);
+    birchGrain ??= veneer(320, 18, 4, 58);
     for (let x = 0; x < width; x += 320) {
       ctx.drawImage(birchGrain, x, 0, 320, 18);
     }
     ctx.fillStyle = sheen(ctx.createLinearGradient(0, 0, width, 0), [
-      '#ffe9c340',
-      '#fff3e14d',
-      '#9c6a3f26',
+      '#fff2da23',
+      '#fff3e126',
+      '#a5623c19',
     ]);
     ctx.fillRect(0, 0, width, 18);
-    ctx.fillStyle = '#fff6dcaf';
-    ctx.fillRect(0, 0, width, 1.2);
-    ctx.fillRect(0, 0, 1.1, 17);
-    ctx.fillStyle = '#915c3333';
-    ctx.fillRect(0, 14.4, width, 3.6);
-    ctx.fillStyle = '#6732185c';
-    ctx.fillRect(0, 17, width, 1);
-    ctx.fillRect(width - 3, 0, 3, 18);
-    ctx.fillStyle = '#ffeac363';
-    ctx.fillRect(1, 13.8, width - 4, 0.65);
+    // Narrow, planed bevels leave the bearing surfaces on the collider.
+    ctx.fillStyle = '#fff4da99';
+    ctx.fillRect(0, 0, width, 1.1);
+    ctx.fillRect(0, 1, 1, 15);
+    ctx.fillStyle = sheen(ctx.createLinearGradient(0, 14, 0, 18),
+      ['#ffeac35e', '#93562b39', '#713c2452', '#4a200b87']);
+    ctx.fillRect(0, 14, width, 4);
+    ctx.fillStyle = sheen(ctx.createLinearGradient(width - 4, 0, width, 0),
+      ['#ffe7c672', '#9c63444c', '#5b301f72']);
+    ctx.fillRect(width - 4, 0, 4, 18);
   });
 }
 

@@ -159,7 +159,9 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
                           const num = padded(levelNumber(lvl.id));
                           const label = `${num} · ${lvl.title}`;
                           const record = records.get(lvl.id);
-                          const score = record && `${record.parts} ${record.parts === 1 ? 'part' : 'parts'} · ${record.seconds.toFixed(1)}s`;
+                          const parts = record && `${record.parts} ${record.parts === 1 ? 'part' : 'parts'}`;
+                          const time = record && `${record.seconds.toFixed(1)}s`;
+                          const score = record && `${parts} · ${time}`;
                           return (
                             <button
                               key={lvl.slug}
@@ -176,7 +178,7 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
                               {isCurrent && <Play aria-hidden="true" className="level-next" fill="currentColor" />}
                               <span className="level-icon"><PartThumbnail type={lvl.icon} load={lvl.iconLoad} size={100} levelIcon /></span>
                               <span className="level-number">{num}<span> · {lvl.title}</span></span>
-                              {score && <span className="level-best">{score}</span>}
+                              {score && <span className="level-best">{parts}<span> · </span>{time}</span>}
                             </button>
                           );
                         })}

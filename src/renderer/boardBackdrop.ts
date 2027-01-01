@@ -1,5 +1,5 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, PEG_SPACING } from '../types/game';
-import { holeX, holeY } from './pegGrid';
+import { desktopGrid, holeRadius, holeX, holeY, type PegGrid, titleGrid, titleRail } from './pegGrid';
 import { veneer } from './wood';
 
 interface TitleSpace {
@@ -16,14 +16,14 @@ export function getPegboardBackdrop(targetPixelW = 2560, targetPixelH = 1440, ti
   const compact = title?.compact;
   const W = compact ? title.width : BOARD_WIDTH;
   const H = compact ? title.height : BOARD_HEIGHT;
-  const F = compact ? 11 : FRAME_THICKNESS;
+  const F = compact ? 11 : title ? titleRail : FRAME_THICKNESS;
   const w = Math.max(W, Math.min(3840, Math.round(targetPixelW)));
   const h = Math.max(H, Math.min(2160, Math.round(targetPixelH)));
-  const key = `${w}:${h}:${W}:${H}:${title ? 'menu' : 'board'}`;
+  const key = `${w}:${h}:${W}:${H}:${F}`;
   if (cache && key === cacheKey) return cache;
 
   const canvas = document.createElement('canvas');
-  paintPegboard(canvas, w, h, { width: W, height: H, rail: F, compact });
+  paintPegboard(canvas, w, h, { width: W, height: H, rail: F, compact, holes: title && !compact ? titleGrid : undefined });
   cache = canvas;
   cacheKey = key;
   return canvas;
@@ -44,9 +44,11 @@ export function paintWorkshopBackdrop(canvas: HTMLCanvasElement, frame: DOMRect,
   // The phone surround also covers the caption and home indicator. Its
   // inner lip must meet the physics floor where objects and shadows stop.
   const bottom = x > 0 ? H - (y + BOARD_HEIGHT - FRAME_THICKNESS) : rail;
-  paintPegboard(canvas, w, h, { width: W, height: H, rail, bottom, offsetX: x, offsetY: y });
+  const grid = x > 0 ? undefined : desktopGrid(W, y);
+  paintPegboard(canvas, w, h, { width: W, height: H, rail, bottom, offsetX: x, offsetY: y,
+    holes: grid?.holes, radius: grid?.radius });
   return {
-    canvas, railPx: rail / scale, bottomPx: bottom / scale,
+    canvas, mounts: grid?.mounts, railPx: rail / scale, bottomPx: bottom / scale,
     x: x * w / W, y: y * h / H, width: BOARD_WIDTH * w / W, height: BOARD_HEIGHT * h / H,
   };
 }
@@ -65,6 +67,8 @@ interface BoardLayout {
   rail: number;
   bottom?: number;
   compact?: boolean;
+  holes?: PegGrid;
+  radius?: number;
   offsetX?: number;
   offsetY?: number;
 }
@@ -77,29 +81,12 @@ function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: 
   const scale = w / W;
   ctx.scale(scale, h / H);
 
-  // The window lights the left side of the board. Broad shadows fall across
-  // the top right and lower left, with a much smaller contact seam at the rails.
-  const cream = ctx.createLinearGradient(0, 0, W * 0.7, H);
-  cream.addColorStop(0, '#fff6e8');
-  cream.addColorStop(0.52, '#f7ecdd');
-  cream.addColorStop(1, '#f2e7d8');
+  const cream = ctx.createLinearGradient(0, 0, W * 0.28, H);
+  cream.addColorStop(0, '#f6ede1');
+  cream.addColorStop(0.52, '#f2e9d8');
+  cream.addColorStop(1, '#eee1d0');
   ctx.fillStyle = cream;
   ctx.fillRect(0, 0, W, H);
-  function pool(x: number, y: number, rx: number, ry: number, color: string) {
-    ctx.save();
-    ctx.translate(x * W, y * H);
-    ctx.scale(rx * W, ry * H);
-    const wash = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    wash.addColorStop(0, color);
-    wash.addColorStop(1, color.slice(0, 7) + '00');
-    ctx.fillStyle = wash;
-    ctx.fillRect(-1, -1, 2, 2);
-    ctx.restore();
-  }
-  pool(0.81, -0.02, 0.4, 0.51, '#65452f62');
-  pool(0.04, 1.05, 0.41, 0.46, '#6b46354e');
-  pool(0.9, 0.96, 0.35, 0.39, '#fff4dd60');
-  pool(0.28, 0.2, 0.42, 0.56, '#fff9ef87');
 
   function grain(tile: ReturnType<typeof veneer>, width: number, height: number) {
     ctx.save();
@@ -108,26 +95,24 @@ function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: 
     ctx.fillRect(0, 0, width * scale, height * scale);
     ctx.restore();
   }
-  grain(veneer(480, 210, scale, 8), W, H);
+  grain(veneer(480, 210, scale, 10), W, H);
 
   // Each recess has a dark upper edge, visible end grain and a thin lower lip.
-  const pitch = compact ? 22 : PEG_SPACING;
-  const columns = compact
-    ? Array.from({ length: Math.floor((W - 2 * F) / pitch) }, (_, i) => F + (i + 0.5) * pitch)
-    : pegAxis(holeX[0] + offsetX, W, F);
-  const rows = compact
-    ? Array.from({ length: Math.floor((H - 2 * F) / pitch) }, (_, i) => F + (i + 0.5) * pitch)
-    : pegAxis(holeY[0] + offsetY, H, F, bottom);
-  const r = compact ? 2.45 : 3.35;
+  const pitch = 22;
+  const compactAxis = (size: number) =>
+    Array.from({ length: Math.floor((size - 2 * F) / pitch) }, (_, i) => F + (i + 0.5) * pitch);
+  const columns = compact ? compactAxis(W) : layout.holes?.holeX ?? pegAxis(holeX[0] + offsetX, W, F);
+  const rows = compact ? compactAxis(H) : layout.holes?.holeY ?? pegAxis(holeY[0] + offsetY, H, F, bottom);
+  const r = compact ? 2.45 : layout.radius ?? holeRadius;
   for (const y of rows) {
     for (const x of columns) {
       ctx.beginPath();
       ctx.arc(x + 0.26, y + 0.58, r + 0.35, 0, Math.PI * 2);
-      ctx.fillStyle = '#fffdf5d9';
+      ctx.fillStyle = '#fffdf5b8';
       ctx.fill();
       const cut = ctx.createRadialGradient(x + 0.9, y + 1.15, 0.2, x, y, r);
-      cut.addColorStop(0, '#987658');
-      cut.addColorStop(0.55, '#785b44');
+      cut.addColorStop(0, '#88694f');
+      cut.addColorStop(0.55, '#735842');
       cut.addColorStop(0.82, '#5e4331');
       cut.addColorStop(1, '#937356');
       ctx.beginPath();
@@ -137,7 +122,7 @@ function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: 
     }
   }
 
-  const oak = veneer(580, 64, scale, 31);
+  const oak = veneer(720, 72, scale, 40);
   // Each miter joins the thicknesses of its two adjacent rails.
   const rails = [F, F, bottom, F];
   for (let side = 0; side < 4; side++) {
@@ -149,11 +134,11 @@ function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: 
     ctx.rotate((side * Math.PI) / 2);
     const length = side % 2 ? H : W;
     const shaded = side === 0 || side === 3;
-    const end = shaded ? F * 0.86 : F * 0.24;
+    const end = shaded ? F * 0.68 : F * 0.22;
     const seam = ctx.createLinearGradient(0, thickness, 0, thickness + end);
     seam.addColorStop(0, shaded ? '#40210dc4' : '#71462044');
-    seam.addColorStop(0.18, shaded ? '#4d2e1861' : '#71462019');
-    seam.addColorStop(0.6, shaded ? '#55331733' : '#71462009');
+    seam.addColorStop(0.16, shaded ? '#4d2e1859' : '#71462019');
+    seam.addColorStop(0.64, shaded ? '#55331739' : '#71462009');
     seam.addColorStop(1, '#55331700');
     ctx.fillStyle = seam;
     ctx.fillRect(start, thickness, length - start - finish, end);
@@ -167,9 +152,9 @@ function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: 
     ctx.clip();
     const rail = ctx.createLinearGradient(0, 0, 0, thickness);
     rail.addColorStop(0, shaded ? '#f5e1c6' : '#a58462');
-    rail.addColorStop(0.09, shaded ? '#e7ccaa' : '#d3b38f');
-    rail.addColorStop(0.8, shaded ? '#dcb994' : '#e5c7a6');
-    rail.addColorStop(0.89, shaded ? '#d9b791' : '#ecd1b0');
+    rail.addColorStop(0.09, shaded ? '#e9d1b3' : '#d4b28d');
+    rail.addColorStop(0.8, shaded ? '#dbba96' : '#e3c39c');
+    rail.addColorStop(0.89, shaded ? '#d1ab83' : '#ecd1b0');
     rail.addColorStop(0.96, shaded ? '#b79069' : '#fae4c8');
     rail.addColorStop(1, shaded ? '#825536' : '#cda882');
     ctx.fillStyle = rail;
@@ -179,9 +164,8 @@ function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: 
     grain(oak, length, thickness + side * 12);
     ctx.restore();
     const shade = ctx.createLinearGradient(0, 0, length, 0);
-    shade.addColorStop(0, '#65411f29');
-    shade.addColorStop(0.38, '#fff5db35');
-    shade.addColorStop(1, '#60402530');
+    shade.addColorStop(0, shaded ? '#fff5db25' : '#60402512');
+    shade.addColorStop(1, shaded ? '#60402520' : '#fff5db0f');
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, length, thickness);
     ctx.lineWidth = 1.6;
@@ -197,4 +181,18 @@ function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: 
     ctx.stroke();
     ctx.restore();
   }
+
+  // Two soft diagonal edges of one patch of sunlight. Carry them across
+  // the miters and holes so the rails and the board share a light source.
+  const slope = 1.32;
+  const span = (W + H * slope) / (1 + slope * slope);
+  const windowShade = ctx.createLinearGradient(0, H, span, H - slope * span);
+  windowShade.addColorStop(0.13, '#543a252c');
+  windowShade.addColorStop(0.16, '#543a251a');
+  windowShade.addColorStop(0.19, '#543a2500');
+  windowShade.addColorStop(0.72, '#48392200');
+  windowShade.addColorStop(0.755, '#48392217');
+  windowShade.addColorStop(0.785, '#48392227');
+  ctx.fillStyle = windowShade;
+  ctx.fillRect(0, 0, W, H);
 }
