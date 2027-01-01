@@ -2,7 +2,7 @@
 
 # The Indirect Method
 
-[Play the game on GitHub Pages](https://v3rm0n.github.io/tim/) · [Play on Tailscale Funnel](https://tim.bearded-stork.ts.net/) · [Design plan and original concept art](docs/design-plan.md)
+[Play the game](https://tim.maido.io/) · [Play on Tailscale Funnel](https://tim.bearded-stork.ts.net/) · [Design plan and original concept art](docs/design-plan.md)
 
 Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Campaign and challenge progress are saved separately in this browser on this origin. Use JSON export and import for sandbox builds.
 
@@ -90,11 +90,11 @@ The game ships with a [rendered music loop](src/audio/loose-screws.mp3). To chan
 
 ## Publish to GitHub Pages
 
-The [Pages workflow](.github/workflows/pages.yml) builds and publishes `dist/` on every push to `main`. It uses the Pages site's base path so the game can load its assets under `/tim/`.
+The [Pages workflow](.github/workflows/pages.yml) builds and publishes `dist/` to `tim.maido.io` on every push to `main`. The custom domain is configured in the repository's Pages settings, and Cloudflare DNS points `tim.maido.io` to `v3rm0n.github.io`.
+
+The canonical URL and social preview tags in [index.html](index.html) use `tim.maido.io`. The [sharing image](public/share.jpg) and description both include the puzzle count. Update both if the game grows.
 
 ## Publish to the existing Funnel
-
-The canonical URL and social preview tags in [index.html](index.html) point to the public Funnel. The [sharing image](public/share.jpg) and description both include the puzzle count. Update both if the game grows.
 
 Run from the project directory on maimini using the Colima Docker context. The game image contains a snapshot of the production build. Editing the source or running the dev server leaves the live site unchanged.
 
