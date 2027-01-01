@@ -40,6 +40,49 @@ async function swipe(page: Page, start: { x: number; y: number }, dx: number, dy
   }
 }
 
+test('First Roll keeps its ramps in portrait when detached sprite canvases draw blank', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    // Simulate losing the small canvas sources while the full board and image assets still draw.
+    const ctx = CanvasRenderingContext2D.prototype;
+    ctx.drawImage = new Proxy(ctx.drawImage, {
+      apply(draw, target, args) {
+        const source = args[0];
+        if (source instanceof HTMLCanvasElement && !source.isConnected && source.height < 720) return;
+        return Reflect.apply(draw, target, args);
+      },
+    });
+  });
+  await puzzle(page, /first roll/i);
+  const plank = button(page, /plank, 2 remaining/i);
+  const tray = (await plank.boundingBox())!;
+  const start = { x: tray.x + tray.width / 2, y: tray.y + tray.height / 2 };
+  const drop = await boardPoint(page, 520, 340);
+  await swipe(page, start, drop.x - start.x, drop.y - start.y);
+  await expect(button(page, /plank, 1 remaining/i)).toBeVisible();
+  const artwork = () => page.locator('.playfield canvas').evaluate(node => {
+    const canvas = node as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+    const pixel = (x: number, y: number) =>
+      ctx.getImageData(x * canvas.width / 1280, y * canvas.height / 720, 1, 1).data;
+    function timber(x: number, y: number) {
+      const [r, g, b, a] = pixel(x, y);
+      return a === 255 && r > g && g > b && r - b > 45;
+    }
+    return {
+      fixed: timber(260, 240),
+      placed: timber(520, 340),
+      bracket: pixel(181, 242)[0] < 150,
+      shadow: pixel(292, 278)[0] < 220,
+    };
+  });
+  const expected = { fixed: true, placed: true, bracket: true, shadow: true };
+  await expect.poll(artwork).toEqual(expected);
+  await button(page, 'Play').tap();
+  await expect(button(page, 'Pause')).toBeEnabled();
+  await expect.poll(artwork).toEqual(expected);
+});
+
 test('tap placement, direct drag and undo solve First Roll with touch alone', async ({ page }) => {
   await puzzle(page, /first roll/i);
   const planks = button(page, /plank, 2 remaining/i);

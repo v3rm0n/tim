@@ -1,8 +1,8 @@
 import { GEAR_PITCH, GEAR_TEETH } from '../engine/drives';
-import { paint, sheen } from './finishes';
+import { type BakedSprite, paint, sheen } from './finishes';
 import { getSprite } from './spriteAtlas';
 
-let gear: HTMLCanvasElement | undefined;
+let gear: BakedSprite | undefined;
 
 // The two machined faces meet at the engraved line. Keep the rim on the
 // simulation's pitch circle with tooth zero pointing right.
@@ -56,7 +56,7 @@ export function gearSprite() {
   });
 }
 
-let shear: HTMLCanvasElement | undefined;
+let shear: BakedSprite | undefined;
 
 // Register the source blade's slotted pivot (275,92) at the origin.
 // Offset the finger loop to (-30,8) in the same frame as handlePosition.

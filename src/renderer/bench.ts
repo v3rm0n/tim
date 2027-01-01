@@ -1,4 +1,4 @@
-import { oval, paint, Pen, sheen } from './finishes';
+import { type BakedSprite, oval, paint, Pen, sheen } from './finishes';
 import type { Sprite } from './lighting';
 import { getSprite } from './spriteAtlas';
 
@@ -17,8 +17,8 @@ export function drawHub(ctx: Pen, image: Sprite, x: number, y: number, radius: n
   ctx.restore();
 }
 
-const springFrames = new Map<number, HTMLCanvasElement>();
-let springFoot: HTMLCanvasElement | undefined;
+const springFrames = new Map<number, BakedSprite>();
+let springFoot: BakedSprite | undefined;
 export function springFrame(progress: number) {
   const coil = getSprite('spring');
   if (!coil) return null;
@@ -41,7 +41,7 @@ export function springFrame(progress: number) {
   return frame;
 }
 
-const switches = new Map<boolean, HTMLCanvasElement>();
+const switches = new Map<boolean, BakedSprite>();
 export function switchFrame(pressed: boolean) {
   const part = getSprite('switch');
   if (!part) return null;
@@ -64,7 +64,7 @@ export function switchFrame(pressed: boolean) {
   return frame;
 }
 
-let door: HTMLCanvasElement | undefined;
+let door: BakedSprite | undefined;
 export function trapdoorFrame() {
   const part = getSprite('trapdoor');
   if (!part) return null;

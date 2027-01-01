@@ -18,7 +18,7 @@ function captureTextures() {
       return canvas;
     },
   });
-  return (canvas: HTMLCanvasElement, u: number, v: number) => {
+  return (canvas: ReturnType<typeof lampTexture>, u: number, v: number) => {
     const index = (Math.floor(v * canvas.height) * canvas.width + Math.floor(u * canvas.width)) * 4;
     const data = pixels.get(canvas)!;
     return { blue: data[index + 2], alpha: data[index + 3] };

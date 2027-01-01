@@ -1,14 +1,14 @@
 import { CONVEYOR_ROLLER_INSET } from '../engine/geometry';
 import { BOARD_HEIGHT, BOARD_WIDTH, RuntimePartState } from '../types/game';
-import { paint, Pen } from './finishes';
+import { type BakedSprite, paint, Pen } from './finishes';
 import { drawHub } from './bench';
 import { getSprite } from './spriteAtlas';
 
 // Each length has its own silhouette and shadow masks. Only the straight
 // runs grow. Bearings stay centered on the two drive-belt attachment points.
-const frames = new Map<number, HTMLCanvasElement>();
+const frames = new Map<number, BakedSprite>();
 const radius = CONVEYOR_ROLLER_INSET;
-let beltStrip: HTMLCanvasElement | undefined;
+let beltStrip: BakedSprite | undefined;
 
 export function conveyorFrame(width: number) {
   const cached = frames.get(width);
@@ -50,7 +50,7 @@ export function conveyorFrame(width: number) {
 }
 
 export function drawConveyor(ctx: Pen, state: RuntimePartState, length: number,
-  sprite: (image: HTMLCanvasElement, x: number, y: number, w: number, h: number) => void,
+  sprite: (image: BakedSprite, x: number, y: number, w: number, h: number) => void,
   surface: boolean) {
   const width = Math.min(Math.hypot(BOARD_WIDTH, BOARD_HEIGHT), Math.max(90, length));
   const frame = conveyorFrame(width);

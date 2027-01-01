@@ -1,10 +1,12 @@
-export type Sprite = HTMLImageElement | HTMLCanvasElement;
+import { bakeSprite, type BakedSprite, type Pen } from './finishes';
+
+export type Sprite = HTMLImageElement | BakedSprite;
 export type LightPass = 'cast' | 'surface' | 'both';
 
 interface Shadow {
-  contact: HTMLCanvasElement;
-  sun: HTMLCanvasElement;
-  ambient: HTMLCanvasElement;
+  contact: BakedSprite;
+  sun: BakedSprite;
+  ambient: BakedSprite;
   width: number;
   height: number;
 }
@@ -19,20 +21,17 @@ function masks(img: Sprite, w: number, h: number): Shadow {
   if (cached) return cached;
   // The same timber surface is also used for very short shelves. Give
   // it a stable mask size regardless of which level is visited first.
-  const painted = img instanceof HTMLCanvasElement;
+  const painted = !(img instanceof HTMLImageElement);
   const width = Math.max(1, Math.round(painted ? img.width / 4 : w));
   const height = Math.max(1, Math.round(painted ? img.height / 4 : h));
   function blur(radius: number) {
-    const canvas = document.createElement('canvas');
-    canvas.width = width + padding * 2;
-    canvas.height = height + padding * 2;
-    const ctx = canvas.getContext('2d')!;
-    ctx.shadowColor = '#3b2216';
-    ctx.shadowBlur = radius;
-    // Keep the source out of the mask, even along translucent edges.
-    ctx.shadowOffsetX = canvas.width;
-    ctx.drawImage(img, padding - canvas.width, padding, width, height);
-    return canvas;
+    return bakeSprite(width + padding * 2, height + padding * 2, ctx => {
+      ctx.shadowColor = '#3b2216';
+      ctx.shadowBlur = radius;
+      // Keep the source out of the mask, even along translucent edges.
+      ctx.shadowOffsetX = ctx.canvas.width;
+      ctx.drawImage(img, padding - ctx.canvas.width, padding, width, height);
+    });
   }
   const shadow = { contact: blur(3), sun: blur(8), ambient: blur(20), width, height };
   cache.set(img, shadow);
@@ -40,7 +39,7 @@ function masks(img: Sprite, w: number, h: number): Shadow {
 }
 
 export function paintSprite(
-  ctx: CanvasRenderingContext2D,
+  ctx: Pen,
   img: Sprite,
   x: number,
   y: number,
@@ -64,7 +63,7 @@ export function paintSprite(
   const dx = (transform.a * 0.84 + transform.b) / Math.hypot(transform.a, transform.b);
   const dy = (transform.c * 0.84 + transform.d) / Math.hypot(transform.c, transform.d);
   const alpha = ctx.globalAlpha;
-  function layer(mask: HTMLCanvasElement, offset: number, opacity: number) {
+  function layer(mask: BakedSprite, offset: number, opacity: number) {
     ctx.globalAlpha = alpha * opacity;
     ctx.drawImage(mask, x - px + dx * offset, y - py + dy * offset, w + 2 * px, h + 2 * py);
   }

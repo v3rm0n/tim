@@ -1,4 +1,4 @@
-import { texture } from './finishes';
+import { type BakedSprite, texture } from './finishes';
 
 // A wrapping field lets the gas travel down the jet continuously, including
 // across the loop seam. The smaller eddies break up the cooler outer edge.
@@ -20,7 +20,7 @@ function noise(x: number, y: number) {
 }
 
 // Bake one small frame on first use and share it across all burning parts.
-const jets: HTMLCanvasElement[] = [];
+const jets: BakedSprite[] = [];
 export function jetFrame(seconds: number) {
   const frame = Math.round(seconds * 60) % 60;
   const flow = frame * 32 / 60;
@@ -39,7 +39,7 @@ export function jetFrame(seconds: number) {
 }
 
 // Soft, mottled puffs with a sunlit rim and a shaded underside.
-const clouds: HTMLCanvasElement[] = [];
+const clouds: BakedSprite[] = [];
 export function smokeTexture(index: number) {
   const variant = index % 4;
   return clouds[variant] ??= texture(96, 96, (u, v, data, i) => {
