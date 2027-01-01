@@ -177,6 +177,19 @@ describe('All puzzles', () => {
 });
 
 describe('Campaign balance', () => {
+  const exactAngles: Partial<Record<string, string[]>> = {
+    // Both chutes have to catch a vertical drop and feed the next ramp.
+    'curved-descent': ['curved-descent-solution-ch'],
+    'catch-the-wind': ['catch-the-wind-solution-chute'],
+    // These springs aim at a specific high switch, a loaded shelf or a high mouse landing.
+    'the-grand-machine': ['the-grand-machine-solution-sp'],
+    'return-flight': ['return-flight-solution-spring'],
+    catapult: ['spring'],
+    // These mats build height in place. The spring in Third Time Up clears the last wall.
+    'third-time-up': ['mat', 'bounce'],
+    'one-two-punch': ['mat'],
+  };
+
   it('only awards a terracotta strike on the Seesaw Launch bell', () => {
     const level = bySlug('seesaw-launch');
     const steel = level.solutionParts![0];
@@ -200,6 +213,20 @@ describe('Campaign balance', () => {
         const minimum = part.type === 'gear' ? 3 : part.type === 'magnet' ? 8 : 6;
         expect(successes, part.id).toBeGreaterThanOrEqual(minimum);
       }
+    });
+
+    it(`allows an adjacent angle except for deliberate aim in ${level.slug}`, () => {
+      const solution = level.solutionParts!;
+      const precise = solution.filter(part => {
+        const spec = PART_CATALOG[part.type];
+        if (!spec.rotatable || part.type === 'mirror' || part.type === 'flashlight') return false;
+        const step = spec.snapDegrees * Math.PI / 180;
+        return ![-step, step].some(delta => {
+          const rotated = solution.map(p => p === part ? { ...p, angle: p.angle + delta } : p);
+          return canPlace(level, rotated) && wins(level, rotated);
+        });
+      });
+      expect(precise.map(part => part.id)).toEqual(exactAngles[level.slug] ?? []);
     });
   }
 
@@ -484,10 +511,12 @@ describe('Final campaign acts', () => {
     });
   }
 
-  it('needs a reversal in the last gear train to deliver the cargo', () => {
+  it('needs the reversing drive and the side gear to deliver the cargo', () => {
     const finale = CAMPAIGN_LEVELS.find(l => l.slug === 'one-two-punch')!;
     const direct = { ...finale.solutionLinks![0], toId: 'out' };
     expect(wins(finale, finale.solutionParts, [direct])).toBe(false);
+    const withoutSideGear = { ...finale, parts: finale.parts.filter(part => part.id !== 'side') };
+    expect(wins(withoutSideGear)).toBe(false);
   });
 });
 

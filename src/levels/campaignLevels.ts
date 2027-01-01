@@ -91,7 +91,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 180 } },
     ],
     solutionParts: [
-      loose('spring-fling-solution-sp', 'spring', 320, 540, undefined, 15),
+      loose('spring-fling-solution-sp', 'spring', 320, 580, undefined, 15),
     ],
   },
   {
@@ -145,7 +145,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     solutionParts: [
       loose('curved-descent-solution-ch', 'chute', 280, 340),
-      loose('curved-descent-solution-pl', 'plank', 400, 440, { width: 180 }, 15),
+      loose('curved-descent-solution-pl', 'plank', 380, 440, { width: 180 }, 15),
     ],
   },
 
@@ -228,7 +228,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 160 } },
     ],
     solutionParts: [
-      loose('magnetic-shift-solution-bridge', 'plank', 680, 500, { width: 160 }),
+      loose('magnetic-shift-solution-bridge', 'plank', 660, 500, { width: 160 }),
       loose('magnetic-shift-solution-mag', 'magnet', 540, 200, { power: 0.6 }),
     ],
   },

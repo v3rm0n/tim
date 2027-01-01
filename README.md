@@ -58,7 +58,7 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - Try **Knock-on** to see a punch set off the bellows. Both parts live under Forces. Press their gold controls with a moving part. Let go between strikes. Flip reverses the direction and rotation changes the aim.
 - Select the **Boxing Glove** to see its maximum reach. A solid obstruction stops the punch. The glove can hit a switch, scissors, another button, a wheel or an unmarked bell.
 - A short puff from the **Bellows** pushes a balloon, domino or rubber ball and briefly spins a windmill. Steel, buckets and fishbowls are too heavy.
-- Find **Trampoline** under Structure. Land a ball on the fabric side to gain height on each bounce. Leave it level for repeat jumps or tilt it to redirect a moving ball.
+- Find **Trampoline** under Structure. Land a ball on the fabric side to gain height on each bounce. Leave it level for repeat jumps or tilt it to redirect a moving ball. Select a spring or trampoline in Build to see its launch direction.
 - Airflow appears during Play when a fan has power. Wire a trip switch to the fan to delay the breeze. A trip switch stays on until Reset after the first press. A light sensor sends a signal only while a beam hits it. Red dashes mark a wire that switches its device off.
 - Aim a fan at a windmill. Select the windmill, choose **Belt** and tap a gear or conveyor. Flip reverses the output.
 - Try **Wake up** to see a Gerbil Wheel in action. Belt it to a conveyor or gear. A firm hit from a ball, domino, bucket or boxing glove starts the gerbil wheel until Reset. Flip changes the direction. The motor still works continuously or from a wire.

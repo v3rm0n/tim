@@ -223,6 +223,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     if (selectedId && !draggingId) {
       const sel = partMap.get(selectedId);
       if (sel) {
+        if (sel.type === 'spring' || sel.type === 'trampoline') drawLaunchDirection(ctx, sel);
         drawSelectionOverlay(ctx, sel, opts.rotating);
       }
     }
@@ -230,6 +231,31 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
       drawLinkDraftOverlay(ctx, linkDraft, partMap, links);
     }
   }
+}
+
+function drawLaunchDirection(ctx: CanvasRenderingContext2D, part: PartInstance) {
+  const { height } = getPartDimensions(part.type, part.props);
+  const start = -height / 2 - 7;
+  const tip = start - 46;
+  ctx.save();
+  ctx.translate(part.x, part.y);
+  // Both pads add velocity along their upward normal in the simulation.
+  ctx.rotate(part.angle);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, start);
+  ctx.lineTo(0, tip);
+  ctx.moveTo(-9, tip + 11);
+  ctx.lineTo(0, tip);
+  ctx.lineTo(9, tip + 11);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#fffdf5';
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = interfaceColors.tealDark;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawHintPlacement(ctx: CanvasRenderingContext2D, part: PartInstance) {

@@ -58,7 +58,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       part('pop-goes-the-motor-shelf', 'plank', 320, 340, { width: 260 }),
       part('pop-goes-the-motor-pin', 'pin', 860, 440),
       part('pop-goes-the-motor-steel', 'steel_ball', 1000, 220),
-      part('pop-goes-the-motor-conv', 'conveyor', 920, 280, { width: 260 }),
+      part('pop-goes-the-motor-conv', 'conveyor', 920, 340, { width: 260 }),
       part('pop-goes-the-motor-goal', 'basket', 360, 600),
     ],
     links: [],
@@ -112,8 +112,8 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     ],
     solutionParts: [
       loose('double-duty-solution-gear', 'gear', 840, 160),
-      loose('double-duty-solution-fan', 'fan', 280, 200),
-      loose('double-duty-solution-ramp', 'plank', 640, 500, { width: 180 }, 15),
+      loose('double-duty-solution-fan', 'fan', 260, 200),
+      loose('double-duty-solution-ramp', 'plank', 620, 480, { width: 180 }, 15),
     ],
     solutionLinks: [
       { id: 'double-duty-solution-mill-gear', type: 'belt', fromId: 'double-duty-mill', toId: 'double-duty-gear' },
@@ -189,7 +189,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       part('the-works-output', 'gear', 1080, 420),
       part('the-works-conv', 'conveyor', 900, 480, { width: 240 }),
       part('the-works-rubber', 'rubber_ball', 920, 420),
-      part('the-works-goal', 'bell', 210, 420, { acceptBall: 'rubber_ball' }),
+      part('the-works-goal', 'bell', 210, 520, { acceptBall: 'rubber_ball' }),
       part('the-works-d4', 'domino', 680, 318),
       part('the-works-guard', 'plank', 860, 330, { width: 140 }, 30),
     ],

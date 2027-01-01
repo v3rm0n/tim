@@ -120,7 +120,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       loose('fan', 'fan', 120, 200),
       loose('mill', 'windmill', 300, 200),
       { ...loose('timer', 'fuse', 760, 220), flipped: true },
-      loose('ramp', 'plank', 780, 560, { width: 220 }, 30),
+      loose('ramp', 'plank', 760, 580, { width: 220 }, 30),
       loose('gen', 'generator', 220, 360),
       loose('turn', 'mirror', 540, 520, undefined, -45),
     ],

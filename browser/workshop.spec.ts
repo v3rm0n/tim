@@ -161,3 +161,21 @@ test('counts down to an automatic return to Build after an unsuccessful run', as
   await expect(page.getByTitle('Run contraption (Space)')).toBeEnabled();
   await expect(page.getByRole('button', { name: /plank, 2 remaining/i })).toBeVisible();
 });
+
+test('the spring aim arrow follows the launch angle in Build', async ({ page }) => {
+  await openPuzzle(page, /spring fling/i);
+  await dropPart(page, /spring, 1 remaining/i, 700, 500);
+  const canvas = page.locator('.playfield > canvas');
+  const colorAt = (x: number, y: number) => canvas.evaluate((node, point) => {
+    const board = node as HTMLCanvasElement;
+    const ctx = board.getContext('2d')!;
+    return Array.from(ctx.getImageData(
+      Math.round(point.x / 1280 * board.width), Math.round(point.y / 720 * board.height), 1, 1,
+    ).data);
+  }, { x, y });
+  const teal = [61, 103, 109, 255];
+  await expect.poll(() => colorAt(700, 438)).toEqual(teal);
+  await page.keyboard.press('e');
+  await expect.poll(() => colorAt(716, 440)).toEqual(teal);
+  await expect.poll(() => colorAt(700, 438)).not.toEqual(teal);
+});

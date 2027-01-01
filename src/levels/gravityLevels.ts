@@ -87,7 +87,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       loose('cargo', 'bucket', 1020, 560),
       loose('near', 'pulley', 240, 100),
       loose('far', 'pulley', 1000, 100),
-      loose('upper', 'plank', 480, 180, { width: 160 }, -15),
+      loose('upper', 'plank', 460, 180, { width: 160 }, -15),
       loose('lower', 'plank', 360, 240, { width: 160 }, -15),
     ],
     solutionLinks: [{ id: 'hoist', type: 'rope', fromId: 'pail', toId: 'cargo', viaIds: ['near', 'far'] }],
@@ -111,7 +111,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       part('weight', 'steel_ball', 720, 160),
       part('gate', 'trapdoor', 720, 220),
       part('wall', 'plank', 980, 560, { width: 140 }, 90),
-      part('catch', 'basket', 1100, 580, { acceptBall: 'steel_ball' }),
+      part('catch', 'basket', 1100, 580, { acceptBall: 'steel_ball', width: 164 }),
     ],
     links: [{ id: 'stay', type: 'rope', fromId: 'hook', toId: 'float' }],
     inventory: [

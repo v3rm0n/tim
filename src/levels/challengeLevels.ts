@@ -31,7 +31,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       part('hook', 'eye_hook', 880, 120),
       part('beam', 'seesaw', 792, 360),
       part('red', 'rubber_ball', 840, 314),
-      part('wall', 'plank', 1090, 580, { width: 140 }, 90),
+      part('wall', 'plank', 1090, 570, { width: 140 }, 90),
       part('right', 'basket', 1180, 560, { acceptBall: 'rubber_ball' }),
     ],
     links: [
@@ -50,7 +50,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     solutionParts: [
       loose('mill', 'windmill', 280, 160),
       loose('rev', 'gear', 580, 280),
-      loose('left-ramp', 'plank', 300, 540, { width: 220 }, -15),
+      loose('left-ramp', 'plank', 300, 560, { width: 220 }, -15),
       loose('fuse', 'fuse', 840, 240, { width: 160 }),
       loose('right-ramp', 'plank', 880, 460, { width: 180 }, 15),
       loose('spring', 'spring', 1000, 580, undefined, 15),

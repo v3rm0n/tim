@@ -171,7 +171,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       loose('bowl', 'fishbowl', 120, 320),
       loose('ship', 'rocket', 820, 460),
       loose('spring', 'spring', 660, 540),
-      loose('landing', 'plank', 1000, 300, { width: 280 }),
+      loose('landing', 'plank', 1000, 280, { width: 280 }),
     ],
     solutionLinks: [{ id: 'ignite', type: 'wire', fromId: 'button', toId: 'wax' }],
   },
