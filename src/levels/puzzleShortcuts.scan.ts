@@ -24,7 +24,7 @@ beforeAll(initRapier);
 for (const level of ALL_LEVELS) {
   if ((level.solutionParts?.length ?? 0) + (level.solutionLinks?.length ?? 0) < 2) continue;
 
-  it(`${level.slug} has no one-part shortcut on the coarse grid`, () => {
+  it(`${level.slug} has no one-part shortcut on the coarse grid`, async () => {
     const shortcuts: string[] = [];
     for (const item of level.inventory) {
       const spec = PART_CATALOG[item.type];
@@ -32,6 +32,8 @@ for (const level of ALL_LEVELS) {
         ? [0, 90, 180, 270] : [-45, -30, -15, 0, 15, 30, 45];
       const flips = spec.flippable && directional.has(item.type) ? [false, true] : [false];
       for (let x = stride; x < BOARD_WIDTH; x += stride) {
+        // Let the test worker report progress during long physics sweeps.
+        await new Promise<void>(resolve => setTimeout(resolve, 0));
         for (let y = stride; y < BOARD_HEIGHT; y += stride) {
           for (const degrees of angles) {
             for (const flipped of flips) {

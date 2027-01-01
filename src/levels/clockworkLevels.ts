@@ -25,7 +25,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
     ],
     links: [],
     inventory: [
-      { type: 'plank', count: 1, props: { width: 160 } },
+      { type: 'plank', count: 2, props: { width: 160 } },
       { type: 'gerbil', count: 1 },
       { type: 'gear', count: 1 },
       { type: 'jack_box', count: 1 },
@@ -84,7 +84,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
     goalDescription: 'Keep the fan running for two seconds and catch the steel ball in the left basket.',
     hints: [
       'Turn light into airflow, then use that airflow to change the return direction.',
-      'Route the laser beam under the screen to power the fan from the solar panel, catch its breeze to reverse the gear-driven conveyor, and bridge the final drop.',
+      'Route the laser beam under the screen to the solar panel and connect its power output to the fan. Catch the breeze to reverse the gear-driven conveyor under the upper ledge, then bridge the final drop.',
     ],
     objectives: [
       { kind: 'powered', label: 'Fan', targets: ['fan'], holdFor: 2 },
@@ -93,22 +93,24 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
     parts: [
       part('laser', 'laser', 140, 180),
       part('screen', 'plank', 500, 200, { width: 280 }, 90),
-      part('panel', 'solar_panel', 640, 400),
       part('fan', 'fan', 760, 200, socket),
       part('out', 'gear', 1100, 360),
       part('steel', 'steel_ball', 980, 420),
-      part('track', 'conveyor', 920, 500, { width: 240 }),
       part('basket', 'basket', 460, 620, { acceptBall: 'steel_ball' }),
     ],
-    links: [{ id: 'output', type: 'belt', fromId: 'out', toId: 'track' }],
+    links: [],
     inventory: [
       { type: 'mirror', count: 2 },
       { type: 'windmill', count: 1 },
       { type: 'gear', count: 1 },
       { type: 'plank', count: 1, props: { width: 180 } },
       { type: 'magnifier', count: 1 },
+      { type: 'solar_panel', count: 1 },
+      { type: 'conveyor', count: 1, props: { width: 240 } },
     ],
     solutionParts: [
+      loose('panel', 'solar_panel', 640, 400),
+      loose('track', 'conveyor', 920, 500, { width: 240 }),
       loose('upper', 'mirror', 340, 180, undefined, 45),
       loose('lower', 'mirror', 340, 400, undefined, 45),
       loose('mill', 'windmill', 960, 200),
@@ -116,6 +118,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       loose('bridge', 'plank', 660, 560, { width: 180 }, -15),
     ],
     solutionLinks: [
+      { id: 'output', type: 'belt', fromId: 'out', toId: 'track' },
       { id: 'supply', type: 'power', fromId: 'panel', toId: 'fan' },
       { id: 'drive', type: 'belt', fromId: 'mill', toId: 'reverse' },
     ],
@@ -126,7 +129,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
     goalDescription: 'Light the pull-cord bulb, break the roof and send the rocket out through the top of the board.',
     hints: [
       'The first launch should deliver weight to the mechanism that starts the second.',
-      'Wind the jack-in-the-box to toss the steel ball into the bucket hoist, then focus the pull-cord bulb onto a lengthened fuse leading to the rocket tail.',
+      'Aim the fan at the windmill to wind the jack-in-the-box. Put the bucket where it can catch the launched steel ball and hoist the pull-cord bulb. Focus the light onto a lengthened fuse.',
     ],
     objectives: [
       { kind: 'powered', label: 'Pull-cord bulb', targets: ['bulb'] },
@@ -134,10 +137,8 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       { kind: 'exit', edge: 'top', label: 'Exit', targets: ['ship'] },
     ],
     parts: [
-      part('fan', 'fan', 120, 180),
       part('steel', 'steel_ball', 240, 360),
       part('divider', 'plank', 460, 520, { width: 280 }, 90),
-      part('pail', 'bucket', 660, 480),
       part('bulb', 'bulb', 800, 240),
       part('ship', 'rocket', 1080, 460),
       part('pad', 'plank', 1080, 513, { width: 80 }),
@@ -152,8 +153,12 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       { type: 'magnifier', count: 1 },
       { type: 'fuse', count: 1 },
       { type: 'gear', count: 1 },
+      { type: 'fan', count: 1 },
+      { type: 'bucket', count: 1 },
     ],
     solutionParts: [
+      loose('fan', 'fan', 120, 180),
+      loose('pail', 'bucket', 660, 480),
       loose('box', 'jack_box', 240, 580),
       loose('mill', 'windmill', 280, 180),
       loose('guide', 'pulley', 700, 160),

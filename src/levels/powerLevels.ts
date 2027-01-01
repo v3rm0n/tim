@@ -21,7 +21,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'gerbil', count: 1 },
       { type: 'generator', count: 1 },
-      { type: 'mirror', count: 2 },
+      { type: 'mirror', count: 3 },
     ],
     solutionParts: [
       loose('runner', 'gerbil', 200, 360),
@@ -40,7 +40,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     goalDescription: 'Burn the seesaw tether and power the conveyor to deliver the steel ball.',
     hints: [
       'The drive can only start once the tether lets the moving load through.',
-      'Burn through the tether so the rubber ball crosses the divider into the gerbil wheel. Supply the motor from a generator and bridge the final gap.',
+      'Burn through the tether so the rubber ball crosses the divider into your gerbil wheel. Make a conveyor crossing on the right, supply its motor from a generator and bridge the final gap.',
     ],
     objectives: [
       { kind: 'released', label: 'Seesaw free', targets: ['beam'] },
@@ -53,19 +53,21 @@ export const POWER_LEVELS: LevelDefinition[] = [
       part('beam', 'seesaw', 312, 360),
       part('red', 'rubber_ball', 360, 314),
       part('pitWall', 'plank', 520, 600, { width: 180 }, 90),
-      part('runner', 'gerbil', 620, 540),
       part('motor', 'motor', 760, 220, { requiresPower: true }),
-      part('track', 'conveyor', 780, 420, { width: 200 }),
       part('cargo', 'steel_ball', 740, 360),
       part('catch', 'basket', 1160, 600, { acceptBall: 'steel_ball' }),
     ],
     links: [{ id: 'line', type: 'rope', fromId: 'hook', toId: 'beam', toSide: 1 }],
     inventory: [
-      { type: 'fuse', count: 1, props: { width: 160 } },
+      { type: 'fuse', count: 2, props: { width: 160 } },
       { type: 'plank', count: 2, props: { width: 180 } },
       { type: 'generator', count: 1 },
+      { type: 'gerbil', count: 1 },
+      { type: 'conveyor', count: 1, props: { width: 200 } },
     ],
     solutionParts: [
+      loose('runner', 'gerbil', 620, 540),
+      loose('track', 'conveyor', 780, 420, { width: 200 }),
       loose('timer', 'fuse', 360, 240, { width: 160 }),
       loose('guide', 'plank', 460, 440, { width: 180 }, 15),
       loose('gen', 'generator', 640, 320),
@@ -83,7 +85,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     goalDescription: 'Cut the swinging bucket onto the trip switch and fire the powered laser into the light sensor.',
     hints: [
       'Start the power supply and the release on separate paths.',
-      'Time a flipped fuse to drop the bucket onto the trip switch while wind-generated electricity supplies the laser. One tray part is a red herring.',
+      "Time a flipped fuse to drop the bucket onto the trip switch. Put the windmill in the fan's breeze so wind-generated electricity can supply the laser.",
     ],
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
@@ -97,8 +99,6 @@ export const POWER_LEVELS: LevelDefinition[] = [
       part('pail', 'bucket', 480, 300),
       part('button', 'switch', 920, 657),
       part('base', 'plank', 920, 686, { width: 120 }),
-      part('fan', 'fan', 120, 200),
-      part('mill', 'windmill', 300, 200),
       part('laser', 'laser', 280, 520, { requiresPower: true, initiallyPowered: false }),
       part('cell', 'sensor', 540, 240),
       part('bell', 'bell', 1080, 200),
@@ -113,8 +113,12 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { type: 'generator', count: 1 },
       { type: 'mirror', count: 1 },
       { type: 'gear', count: 1 },
+      { type: 'fan', count: 1 },
+      { type: 'windmill', count: 1 },
     ],
     solutionParts: [
+      loose('fan', 'fan', 120, 200),
+      loose('mill', 'windmill', 300, 200),
       { ...loose('timer', 'fuse', 760, 220), flipped: true },
       loose('ramp', 'plank', 780, 560, { width: 220 }, 30),
       loose('gen', 'generator', 220, 360),

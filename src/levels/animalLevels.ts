@@ -28,6 +28,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
     links: [],
     inventory: [
       { type: 'plank', props: { width: 200 }, count: 3 },
+      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('ramp', 'plank', 120, 520, { width: 200 }, 15),
@@ -42,7 +43,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
     goalDescription: 'Open the trapdoor and deliver the steel ball to the left basket while the cat watches the fish.',
     hints: [
       'Use the chase to release a heavy load that can feed the return trip.',
-      'Lure the cat over the trip switch to release the steel ball onto the conveyor, and power a reversed motor from the gerbil wheel on the right.',
+      'Lure the cat over the trip switch to release the steel ball onto your conveyor. Put the gerbil wheel below the falling weight and use its generator to power a reversed motor.',
     ],
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 1 },
@@ -56,9 +57,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('switch', 'switch', 520, 310),
       part('steel', 'steel_ball', 960, 140),
       { ...part('gate', 'trapdoor', 960, 260), flipped: true },
-      part('track', 'conveyor', 860, 480, { width: 280 }),
       part('starter', 'rubber_ball', 1140, 140),
-      part('runner', 'gerbil', 1140, 340),
       part('basket', 'basket', 420, 620, { acceptBall: 'steel_ball' }),
     ],
     links: [],
@@ -68,8 +67,12 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { type: 'motor', count: 1, props: socket },
       { type: 'plank', count: 1, props: { width: 200 } },
       { type: 'gear', count: 1 },
+      { type: 'conveyor', count: 1, props: { width: 280 } },
+      { type: 'gerbil', count: 1 },
     ],
     solutionParts: [
+      loose('track', 'conveyor', 860, 480, { width: 280 }),
+      loose('runner', 'gerbil', 1140, 340),
       loose('bowl', 'fishbowl', 600, 300),
       loose('gen', 'generator', 1140, 520),
       { ...loose('motor', 'motor', 920, 600, socket), flipped: true },
@@ -88,7 +91,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
     goalDescription: 'Get the mouse home and ring the bell with the steel ball.',
     hints: [
       'The first arrival can release the weight for the next stage.',
-      'Send the mouse across to the mouse hole to release the steel ball, and harness the upper breeze to generate power for a reversed conveyor drive.',
+      'Send the mouse across to its hole to release the steel ball. Place the conveyor below the platform and aim a fan at the windmill to power a reversed drive.',
     ],
     objectives: [
       { kind: 'triggered', label: 'Home', targets: ['home'] },
@@ -99,10 +102,8 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('start', 'plank', 920, 220, { width: 340 }),
       part('home', 'mouse_hole', 300, 280),
       part('end', 'plank', 360, 324, { width: 280 }),
-      part('fan', 'fan', 120, 140),
       part('steel', 'steel_ball', 870, 300),
       { ...part('gate', 'trapdoor', 870, 380), flipped: true },
-      part('track', 'conveyor', 640, 520, { width: 580 }),
       part('bell', 'bell', 218, 530, { acceptBall: 'steel_ball' }),
     ],
     links: [],
@@ -113,8 +114,12 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { type: 'generator', count: 1 },
       { type: 'motor', count: 1, props: socket },
       { type: 'spring', count: 1 },
+      { type: 'fan', count: 1 },
+      { type: 'conveyor', count: 1, props: { width: 580 } },
     ],
     solutionParts: [
+      loose('fan', 'fan', 120, 140),
+      loose('track', 'conveyor', 640, 520, { width: 580 }),
       { ...loose('cat', 'cat', 1020, 180), flipped: true },
       loose('bridge', 'plank', 620, 280, { width: 180 }),
       loose('mill', 'windmill', 280, 140),

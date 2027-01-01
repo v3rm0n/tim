@@ -28,7 +28,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'magnet', count: 1, props: { initiallyPowered: false, power: 0.4 } },
       { type: 'mirror', count: 2 },
-      { type: 'plank', count: 2, props: { width: 200 } },
+      { type: 'plank', count: 3, props: { width: 200 } },
     ],
     solutionParts: [
       loose('light-work-solution-magnet', 'magnet', 800, 180, { initiallyPowered: false, power: 0.4 }),
@@ -66,6 +66,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       { type: 'fan', count: 2 },
       { type: 'plank', count: 1, props: { width: 180 } },
       { type: 'motor', count: 1, props: { initiallyPowered: false } },
+      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('pop-goes-the-motor-solution-boost', 'fan', 480, 300, undefined, 30),
@@ -105,7 +106,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     ],
     links: [],
     inventory: [
-      { type: 'gear', count: 1 },
+      { type: 'gear', count: 2 },
       { type: 'fan', count: 1 },
       { type: 'plank', count: 1, props: { width: 180 } },
     ],
@@ -147,7 +148,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       { id: 'return-flight-swing', type: 'rope', fromId: 'return-flight-anchor', toId: 'return-flight-bucket' },
     ],
     inventory: [
-      { type: 'plank', count: 1, props: { width: 120 } },
+      { type: 'plank', count: 2, props: { width: 120 } },
       { type: 'steel_ball', count: 1 },
       { type: 'spring', count: 1 },
       { type: 'scissors', count: 1 },
@@ -200,7 +201,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'scissors', count: 1 },
       { type: 'balloon', count: 1 },
-      { type: 'domino', count: 1 },
+      { type: 'domino', count: 2 },
       { type: 'gear', count: 2 },
       { type: 'spring', count: 1 },
     ],

@@ -28,7 +28,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
     links: [{ id: 'release', type: 'rope', fromId: 'anchor', toId: 'pail' }],
     inventory: [
       { type: 'trampoline', count: 1 },
-      { type: 'plank', count: 1, props: { width: 180 } },
+      { type: 'plank', count: 2, props: { width: 180 } },
       { type: 'spring', count: 1 },
     ],
     solutionParts: [
@@ -69,6 +69,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { type: 'scissors', count: 1 },
       { type: 'bellows', count: 1 },
       { type: 'trampoline', count: 1 },
+      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('ramp', 'plank', 100, 240, { width: 140 }, 15),
@@ -84,11 +85,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
     goalDescription: 'Ring the high marked bell with the rubber ball.',
     hints: [
       'Turn a falling load into a horizontal push, then a swing.',
-      'Roll the steel ball onto the boxing glove button so its punch swings a hanging bucket into the gerbil wheel. Leave any spare part in the tray.',
+      'Roll the steel ball onto the boxing glove button so its punch swings a bucket hung from an eye hook into the gerbil wheel. Belt the wheel to the conveyor.',
     ],
     parts: [
       part('weight', 'steel_ball', 320, 180),
-      part('load', 'bucket', 680, 420),
       part('runner', 'gerbil', 820, 380),
       part('conveyor', 'conveyor', 940, 260, { width: 200 }),
       part('red', 'rubber_ball', 880, 200),
@@ -101,8 +101,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { type: 'eye_hook', count: 1 },
       { type: 'spring', count: 1 },
       { type: 'bellows', count: 1 },
+      { type: 'bucket', count: 1 },
     ],
     solutionParts: [
+      loose('load', 'bucket', 680, 420),
       loose('ramp', 'plank', 380, 300, { width: 160 }, 15),
       loose('punch', 'boxing_glove', 560, 420),
       loose('hook', 'eye_hook', 680, 180),
@@ -119,11 +121,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
     goalDescription: 'Ring the bell with the rubber ball.',
     hints: [
       'The first impact can throw a small load into the drive.',
-      'Support the domino in front of the boxing glove so its flight wakes the gerbil wheel. Drive the conveyor and rebound the rubber ball back over it.',
+      'Put a domino above the support ramp in front of the boxing glove so its flight wakes the gerbil wheel. Drive the conveyor with the wheel and rebound the rubber ball back over it.',
     ],
     parts: [
       part('weight', 'steel_ball', 160, 140),
-      part('tile', 'domino', 340, 260),
       part('post', 'plank', 640, 260, { width: 100 }, 90),
       part('conveyor', 'conveyor', 800, 340, { width: 240 }),
       part('red', 'rubber_ball', 740, 300),
@@ -136,8 +137,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { type: 'gerbil', count: 1 },
       { type: 'trampoline', count: 1 },
       { type: 'spring', count: 1 },
+      { type: 'domino', count: 1 },
     ],
     solutionParts: [
+      loose('tile', 'domino', 340, 260),
       loose('punch', 'boxing_glove', 220, 260),
       loose('shelf', 'plank', 400, 300, { width: 160 }),
       loose('runner', 'gerbil', 540, 260),

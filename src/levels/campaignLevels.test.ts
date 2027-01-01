@@ -91,6 +91,8 @@ describe('All puzzles', () => {
         if (level.act === 'bonus') {
           expect(solution.length).toBeGreaterThanOrEqual(6);
           expect(trayTotal).toBeGreaterThanOrEqual(solution.length + 2);
+        } else if (level.act >= 3) {
+          expect(trayTotal).toBeGreaterThan(solution.length);
         }
         const tray = level.inventory.map(item => ({ ...item }));
         for (const part of solution) {

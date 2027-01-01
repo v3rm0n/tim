@@ -19,7 +19,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     links: [],
     inventory: [
       { type: 'balloon', count: 1 },
-      { type: 'plank', count: 1, props: { width: 220 } },
+      { type: 'plank', count: 2, props: { width: 220 } },
       { type: 'spring', count: 1 },
     ],
     solutionParts: [
@@ -35,10 +35,9 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     goalDescription: 'Ring the high bell with the rubber ball.',
     hints: [
       'The hanging weight needs a running start to wake the drive.',
-      'Swing the bucket from an eye hook into the gerbil wheel, belt it to the conveyor, and angle a spring to rebound the rubber ball up to the bell.',
+      'Hang a bucket from your eye hook and swing it into the gerbil wheel. Belt the wheel to the conveyor and angle a spring to rebound the rubber ball up to the bell.',
     ],
     parts: [
-      part('weight', 'bucket', 140, 280),
       part('conveyor', 'conveyor', 720, 220, { width: 260 }),
       part('red', 'rubber_ball', 640, 160),
       part('goal', 'bell', 980, 160, { acceptBall: 'rubber_ball' }),
@@ -48,8 +47,11 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       { type: 'eye_hook', count: 1 },
       { type: 'gerbil', count: 1 },
       { type: 'spring', count: 1 },
+      { type: 'pulley', count: 1 },
+      { type: 'bucket', count: 1 },
     ],
     solutionParts: [
+      loose('weight', 'bucket', 140, 280),
       loose('hook', 'eye_hook', 420, 120),
       loose('runner', 'gerbil', 600, 360),
       loose('bounce', 'spring', 1080, 560, undefined, -15),
@@ -65,12 +67,10 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     goalDescription: 'Load the counterweight hoist and raise the rubber ball to ring the high bell.',
     hints: [
       'Put the heavier load to work lifting the lighter one.',
-      'Build a two-stage ramp to roll the steel ball into the left bucket, then route a hoist rope over pulleys above both buckets.',
+      'Place a bucket on each side of the partition. Build a two-stage ramp to load the left bucket with the steel ball, then route a hoist rope over pulleys above both buckets.',
     ],
     parts: [
-      part('pail', 'bucket', 220, 340),
       part('steel', 'steel_ball', 500, 100),
-      part('cargo', 'bucket', 1020, 560),
       part('red', 'rubber_ball', 1020, 460),
       part('tower', 'plank', 640, 380, { width: 500 }, 90),
       part('goal', 'bell', 1020, 180, { acceptBall: 'rubber_ball' }),
@@ -79,8 +79,12 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'pulley', count: 2 },
       { type: 'plank', count: 2, props: { width: 160 } },
+      { type: 'eye_hook', count: 1 },
+      { type: 'bucket', count: 2 },
     ],
     solutionParts: [
+      loose('pail', 'bucket', 220, 340),
+      loose('cargo', 'bucket', 1020, 560),
       loose('near', 'pulley', 240, 100),
       loose('far', 'pulley', 1000, 100),
       loose('upper', 'plank', 480, 180, { width: 160 }, -15),
@@ -131,10 +135,9 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     goalDescription: 'Catch the steel ball in the corner basket.',
     hints: [
       'Raise one side while freeing the other, then clear the upper obstacle.',
-      'Hoist the left end of the seesaw over two pulleys while cutting the right tether. Wake the gerbil wheel to spin the high gear and pop the release balloon.',
+      'Put the counterweight bucket left of the seesaw and hoist the left end over two pulleys while cutting the right tether. Wake the gerbil wheel to spin the high gear and pop the release balloon.',
     ],
     parts: [
-      part('pail', 'bucket', 120, 400),
       part('near', 'pulley', 144, 140),
       part('beam', 'seesaw', 460, 360),
       part('red', 'rubber_ball', 460, 314),
@@ -156,8 +159,10 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       { type: 'gerbil', count: 1 },
       { type: 'plank', count: 1, props: { width: 160 } },
       { type: 'gear', count: 1 },
+      { type: 'bucket', count: 1 },
     ],
     solutionParts: [
+      loose('pail', 'bucket', 120, 400),
       loose('far', 'pulley', 340, 140),
       loose('cut', 'scissors', 540, 220),
       loose('push', 'balloon', 500, 280),

@@ -316,7 +316,9 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       part('laser-gate-bell', 'bell', 880, 180, { acceptBall: 'balloon' }),
     ],
     links: [],
-    inventory: [{ type: 'mirror', count: 1 }, { type: 'fan', count: 1, props: { initiallyPowered: false } }],
+    inventory: [
+      { type: 'mirror', count: 2 }, { type: 'fan', count: 1, props: { initiallyPowered: false } },
+    ],
     solutionParts: [
       loose('laser-gate-solution-fan', 'fan', 320, 520, { initiallyPowered: false }),
       loose('laser-gate-solution-m1', 'mirror', 460, 200, undefined, 45),
@@ -351,7 +353,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     links: [
       { id: 'light-bounce-wire', type: 'wire', fromId: 'light-bounce-sensor', toId: 'light-bounce-bell' },
     ],
-    inventory: [{ type: 'mirror', count: 3 }],
+    inventory: [
+      { type: 'mirror', count: 3 },
+      { type: 'plank', count: 1, props: { width: 180 } },
+    ],
     solutionParts: [
       loose('light-bounce-solution-m1', 'mirror', 240, 180, undefined, -45),
       loose('light-bounce-solution-m2', 'mirror', 620, 180, undefined, 45),
@@ -385,7 +390,9 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       part('chain-reaction-basket', 'basket', 420, 600, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
-    inventory: [{ type: 'plank', count: 2, props: { width: 200 } }],
+    inventory: [
+      { type: 'plank', count: 3, props: { width: 200 } },
+    ],
     solutionParts: [
       loose('chain-reaction-solution-upper', 'plank', 400, 320, { width: 200 }, 15),
       loose('chain-reaction-solution-lower', 'plank', 620, 500, { width: 200 }),
@@ -423,6 +430,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'magnet', count: 1, props: { power: 0.6 } },
       { type: 'plank', count: 1, props: { width: 200 } },
+      { type: 'chute', count: 1 },
     ],
     solutionParts: [
       loose('magnetic-sort-solution-mag', 'magnet', 380, 260, { power: 0.6 }),
@@ -464,6 +472,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { type: 'spring', count: 1 },
       { type: 'mirror', count: 1 },
       { type: 'plank', count: 1, props: { width: 160 } },
+      { type: 'pulley', count: 1 },
     ],
     solutionParts: [
       loose('the-grand-machine-solution-sp', 'spring', 180, 480, undefined, 15),

@@ -24,7 +24,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'chute', count: 1 },
       { type: 'windmill', count: 1 },
-      { type: 'plank', count: 1, props: { width: 200 } },
+      { type: 'plank', count: 2, props: { width: 200 } },
     ],
     solutionParts: [
       loose('catch-the-wind-solution-chute', 'chute', 660, 360),
@@ -62,7 +62,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { id: 'missing-teeth-output-belt', type: 'belt', fromId: 'missing-teeth-out', toId: 'missing-teeth-belt' },
     ],
     inventory: [
-      { type: 'gear', count: 2 },
+      { type: 'gear', count: 3 },
       { type: 'seesaw', count: 1 },
     ],
     solutionParts: [
@@ -101,6 +101,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { type: 'steel_ball', count: 1 },
       { type: 'scissors', count: 1 },
       { type: 'spring', count: 1 },
+      { type: 'plank', count: 1, props: { width: 140 } },
     ],
     solutionParts: [
       loose('snip-and-spring-solution-push', 'steel_ball', 200, 240),
@@ -136,7 +137,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     ],
     inventory: [
       { type: 'balloon', count: 1 },
-      { type: 'plank', count: 1, props: { width: 220 } },
+      { type: 'plank', count: 2, props: { width: 220 } },
       { type: 'scissors', count: 1 },
     ],
     solutionParts: [
@@ -174,7 +175,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { id: 'full-circle-drive', type: 'belt', fromId: 'full-circle-mill', toId: 'full-circle-in' },
     ],
     inventory: [
-      { type: 'balloon', count: 1 },
+      { type: 'balloon', count: 2 },
       { type: 'scissors', count: 1 },
       { type: 'spring', count: 1 },
       { type: 'gear', count: 1 },

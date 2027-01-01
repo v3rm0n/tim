@@ -11,12 +11,11 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     goalDescription: 'Keep the candle burning for one second.',
     hints: [
       'Turn the opening impact into a narrow spot of heat on the far side.',
-      'Roll the steel ball onto the flashlight button, steer the beam under the hanging baffle with two mirrors, and focus it with the magnifying glass onto the wick.',
+      'Place the flashlight under the upper ramp so the steel ball rolls onto its button. Steer the beam under the hanging baffle with two mirrors and focus it onto the wick.',
     ],
     objectives: [{ kind: 'lit', label: 'Candle lit', targets: ['wax'], holdFor: 1 }],
     parts: [
       part('steel', 'steel_ball', 100, 100),
-      part('lamp', 'flashlight', 260, 280),
       part('bench', 'plank', 260, 311, { width: 140 }),
       part('baffle', 'plank', 520, 220, { width: 240 }, 90),
       part('wax', 'candle', 860, 490, unlit),
@@ -25,10 +24,12 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     links: [],
     inventory: [
       { type: 'plank', count: 1, props: { width: 160 } },
-      { type: 'mirror', count: 2 },
+      { type: 'mirror', count: 3 },
       { type: 'magnifier', count: 1 },
+      { type: 'flashlight', count: 1 },
     ],
     solutionParts: [
+      loose('lamp', 'flashlight', 260, 280),
       loose('ramp', 'plank', 120, 220, { width: 160 }, 15),
       loose('m1', 'mirror', 380, 280, undefined, 45),
       loose('m2', 'mirror', 380, 460, undefined, 45),
@@ -77,7 +78,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     goalDescription: 'Break both walls and leave the two rightmost candles lit.',
     hints: [
       'Delay ignition until the moving load lines up with both barriers.',
-      'Focus the reflected flashlight beam onto an angled fuse so the rocket settles horizontal on its pad before launching through both brick walls.',
+      'Start the flashlight below the left guide. Focus the reflected beam onto an angled fuse so the rocket settles horizontal on its pad before launching through both brick walls.',
     ],
     objectives: [
       { kind: 'broken', label: 'Walls broken', targets: ['first', 'second'] },
@@ -85,7 +86,6 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     ],
     parts: [
       part('steel', 'steel_ball', 100, 130),
-      part('lamp', 'flashlight', 120, 260),
       part('bench', 'plank', 120, 291, { width: 140 }),
       part('pad', 'plank', 480, 389, { width: 120 }),
       part('first', 'brick_wall', 580, 360, undefined, 90),
@@ -102,8 +102,10 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       { type: 'fuse', count: 1, props: { width: 220 } },
       { type: 'rocket', count: 1 },
       { type: 'plank', count: 1, props: { width: 140 } },
+      { type: 'flashlight', count: 1 },
     ],
     solutionParts: [
+      loose('lamp', 'flashlight', 120, 260),
       loose('turn', 'mirror', 260, 260, undefined, 45),
       loose('glass', 'magnifier', 260, 380),
       loose('timer', 'fuse', 340, 440, { width: 220 }, -45),
