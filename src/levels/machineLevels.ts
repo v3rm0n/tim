@@ -8,7 +8,11 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'CATCH THE WIND',
     slug: 'catch-the-wind',
     autoResetAfter: 8,
-    goalDescription: 'Deliver the steel ball to the basket across the workshop.',
+    goalDescription: 'Send the steel ball from the moving conveyor through the chute and over the plank into the basket.',
+    objectives: [
+      { kind: 'route', label: 'Steel ball', mover: 'steel_ball', targets: ['conveyor', 'chute', 'plank'] },
+      { kind: 'filled', label: 'Basket', targets: ['catch-the-wind-goal'] },
+    ],
     hints: [
       'Turn the existing breeze into motion before guiding the load off the ride.',
       'Place the windmill in the breeze and belt it to the conveyor. Catch the drop in the chute and bridge the gap with a ramp.',
@@ -24,7 +28,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'chute', count: 1 },
       { type: 'windmill', count: 1 },
-      { type: 'plank', count: 2, props: { width: 200 } },
+      { type: 'plank', count: 1, props: { width: 200 } },
     ],
     solutionParts: [
       loose('catch-the-wind-solution-chute', 'chute', 660, 360),
@@ -62,7 +66,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { id: 'missing-teeth-output-belt', type: 'belt', fromId: 'missing-teeth-out', toId: 'missing-teeth-belt' },
     ],
     inventory: [
-      { type: 'gear', count: 3 },
+      { type: 'gear', count: 2 },
       { type: 'seesaw', count: 1 },
     ],
     solutionParts: [
@@ -101,7 +105,6 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { type: 'steel_ball', count: 1 },
       { type: 'scissors', count: 1 },
       { type: 'spring', count: 1 },
-      { type: 'plank', count: 1, props: { width: 140 } },
     ],
     solutionParts: [
       loose('snip-and-spring-solution-push', 'steel_ball', 200, 240),
@@ -115,13 +118,14 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'PERFECT TIMING',
     slug: 'perfect-timing',
     autoResetAfter: 6,
-    goalDescription: 'Free the swinging bucket and get the rubber ball into the basket.',
+    goalDescription: 'Free the swinging bucket and bank the rubber ball off a plank into the basket.',
     hints: [
       'The swinging bucket has to be released at the right moment.',
       'Place the scissors across the rope near the eye hook and start the balloon below a red handle so the bucket hits the left end of the seesaw. Use the plank to stop an overshoot.',
     ],
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['perfect-timing-load'] },
+      { kind: 'route', label: 'Bank shot', mover: 'rubber_ball', targets: ['plank'] },
       { kind: 'filled', label: 'Basket', targets: ['perfect-timing-goal'] },
     ],
     icon: 'eye_hook',
@@ -129,20 +133,20 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       part('perfect-timing-anchor', 'eye_hook', 720, 160),
       part('perfect-timing-load', 'bucket', 480, 300),
       part('perfect-timing-beam', 'seesaw', 860, 580),
-      part('perfect-timing-ball', 'rubber_ball', 885, 534),
-      part('perfect-timing-goal', 'basket', 1040, 620, { acceptBall: 'rubber_ball' }),
+      part('perfect-timing-ball', 'rubber_ball', 890, 534),
+      part('perfect-timing-goal', 'basket', 1050, 620, { acceptBall: 'rubber_ball' }),
     ],
     links: [
       { id: 'perfect-timing-rope', type: 'rope', fromId: 'perfect-timing-anchor', toId: 'perfect-timing-load' },
     ],
     inventory: [
       { type: 'balloon', count: 1 },
-      { type: 'plank', count: 2, props: { width: 220 } },
+      { type: 'plank', count: 1, props: { width: 220 } },
       { type: 'scissors', count: 1 },
     ],
     solutionParts: [
       loose('perfect-timing-solution-timer', 'balloon', 660, 380),
-      loose('perfect-timing-solution-stop', 'plank', 1100, 460, { width: 220 }, 90),
+      loose('perfect-timing-solution-stop', 'plank', 1120, 480, { width: 220 }, 105),
       loose('perfect-timing-solution-blades', 'scissors', 700, 220),
     ],
   },
@@ -152,7 +156,12 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'FULL CIRCLE',
     slug: 'full-circle',
     autoResetAfter: 9,
-    goalDescription: 'Ring the bell with the rubber ball.',
+    goalDescription: 'Free the bucket, press the trip switch and ring the bell with the rubber ball.',
+    objectives: [
+      { kind: 'released', label: 'Bucket free', targets: ['full-circle-load'] },
+      { kind: 'triggered', label: 'Trip switch', targets: ['full-circle-switch'] },
+      { kind: 'rung', label: 'Bell', targets: ['full-circle-goal'] },
+    ],
     hints: [
       'Free the suspended weight to start a return trip.',
       'Lift a handle from below. Wire the trip switch to the fan. Mesh a gear, belt it to the conveyor and bounce the rubber ball back.',
@@ -175,7 +184,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { id: 'full-circle-drive', type: 'belt', fromId: 'full-circle-mill', toId: 'full-circle-in' },
     ],
     inventory: [
-      { type: 'balloon', count: 2 },
+      { type: 'balloon', count: 1 },
       { type: 'scissors', count: 1 },
       { type: 'spring', count: 1 },
       { type: 'gear', count: 1 },

@@ -23,12 +23,11 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('mouse', 'mouse', 320, 314),
       part('start', 'plank', 240, 340, { width: 280 }),
       part('home', 'mouse_hole', 1020, 520),
-      part('end', 'plank', 1000, 564, { width: 240 }),
+      part('end', 'plank', 1040, 564, { width: 160 }),
     ],
     links: [],
     inventory: [
       { type: 'plank', props: { width: 200 }, count: 3 },
-      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('ramp', 'plank', 120, 520, { width: 200 }, 15),
@@ -40,7 +39,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 52, act: 10, title: 'GONE FISHING', slug: 'gone-fishing', icon: 'fishbowl',
     autoResetAfter: 9,
-    goalDescription: 'Open the trapdoor and deliver the steel ball to the left basket while the cat watches the fish.',
+    goalDescription: 'Open the trapdoor and use a motor-driven conveyor to deliver the steel ball to the left basket while the cat watches the fish.',
     hints: [
       'Use the chase to release a heavy load that can feed the return trip.',
       'Lure the cat over the trip switch to release the steel ball onto your conveyor. Put the gerbil wheel below the falling weight and use its generator to power a reversed motor.',
@@ -48,6 +47,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 1 },
       { kind: 'triggered', label: 'Trapdoor open', targets: ['gate'] },
+      { kind: 'drive', label: 'Motor drive', driver: 'motor', targets: ['conveyor'] },
       { kind: 'filled', label: 'Steel ball', targets: ['basket'] },
     ],
     parts: [
@@ -66,7 +66,6 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { type: 'generator', count: 1 },
       { type: 'motor', count: 1, props: socket },
       { type: 'plank', count: 1, props: { width: 200 } },
-      { type: 'gear', count: 1 },
       { type: 'conveyor', count: 1, props: { width: 280 } },
       { type: 'gerbil', count: 1 },
     ],
@@ -88,13 +87,14 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 53, act: 10, title: 'ROOM SERVICE', slug: 'room-service', icon: 'conveyor', iconLoad: 'steel_ball',
     autoResetAfter: 12,
-    goalDescription: 'Get the mouse home and ring the bell with the steel ball.',
+    goalDescription: 'Get the mouse home and use a motor-driven conveyor to ring the bell with the steel ball.',
     hints: [
       'The first arrival can release the weight for the next stage.',
       'Send the mouse across to its hole to release the steel ball. Place the conveyor below the platform and aim a fan at the windmill to power a reversed drive.',
     ],
     objectives: [
       { kind: 'triggered', label: 'Home', targets: ['home'] },
+      { kind: 'drive', label: 'Motor drive', driver: 'motor', targets: ['conveyor'] },
       { kind: 'rung', label: 'Bell', targets: ['bell'] },
     ],
     parts: [
@@ -113,7 +113,6 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { type: 'windmill', count: 1 },
       { type: 'generator', count: 1 },
       { type: 'motor', count: 1, props: socket },
-      { type: 'spring', count: 1 },
       { type: 'fan', count: 1 },
       { type: 'conveyor', count: 1, props: { width: 580 } },
     ],
@@ -136,13 +135,14 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 54, act: 10, title: 'CATAPULT', slug: 'catapult', icon: 'cat',
     autoResetAfter: 7,
-    goalDescription: 'Breach the brick wall, get the mouse into the mouse hole, and keep the cat watching the fish for two seconds.',
+    goalDescription: 'Break the wall and bounce the mouse onto your plank and home. Keep the cat watching the fish for two seconds.',
     hints: [
       'Use the pursuit both to start the launch and to reach the high landing.',
       'Draw the cat left across the trip switch to ignite a rocket beneath the brick wall while the fleeing mouse rebounds up to the high landing.',
     ],
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },
+      { kind: 'route', label: 'Spring and landing', mover: 'mouse', targets: ['spring', 'plank'] },
       { kind: 'broken', label: 'Brick wall', targets: ['barrier'] },
       { kind: 'triggered', label: 'Home', targets: ['home'] },
     ],
@@ -165,7 +165,6 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { type: 'rocket', count: 1 },
       { type: 'spring', count: 1 },
       { type: 'plank', count: 1, props: { width: 280 } },
-      { type: 'mirror', count: 1 },
     ],
     solutionParts: [
       loose('bowl', 'fishbowl', 120, 320),
@@ -210,7 +209,6 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { type: 'mirror', count: 1 },
       { type: 'windmill', count: 1 },
       { type: 'generator', count: 1 },
-      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('bowl', 'fishbowl', 1020, 180),

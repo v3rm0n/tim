@@ -22,13 +22,14 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       part('button', 'switch', 410, 500),
       part('gate', 'trapdoor', 680, 260),
       part('red', 'rubber_ball', 680, 228),
+      part('divider', 'plank', 840, 210, { width: 340 }, 90),
       part('wall', 'plank', 920, 540, { width: 140 }, 90),
       part('goal', 'basket', 1160, 600, { acceptBall: 'rubber_ball' }),
     ],
     links: [{ id: 'release', type: 'rope', fromId: 'anchor', toId: 'pail' }],
     inventory: [
       { type: 'trampoline', count: 1 },
-      { type: 'plank', count: 2, props: { width: 180 } },
+      { type: 'plank', count: 1, props: { width: 180 } },
       { type: 'spring', count: 1 },
     ],
     solutionParts: [
@@ -69,7 +70,6 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { type: 'scissors', count: 1 },
       { type: 'bellows', count: 1 },
       { type: 'trampoline', count: 1 },
-      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('ramp', 'plank', 100, 240, { width: 140 }, 15),
@@ -82,7 +82,11 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 38, act: 7, title: 'RIGHT HOOK', slug: 'right-hook', icon: 'boxing_glove',
     autoResetAfter: 20,
-    goalDescription: 'Ring the high marked bell with the rubber ball.',
+    goalDescription: 'Punch a hanging bucket into the gerbil wheel and ring the bell with the rubber ball.',
+    objectives: [
+      { kind: 'route', label: 'Punch and swing', mover: 'bucket', targets: ['boxing_glove', 'swing'] },
+      { kind: 'rung', label: 'Bell', targets: ['goal'] },
+    ],
     hints: [
       'Turn a falling load into a horizontal push, then a swing.',
       'Roll the steel ball onto the boxing glove button so its punch swings a bucket hung from an eye hook into the gerbil wheel. Belt the wheel to the conveyor.',
@@ -100,13 +104,12 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { type: 'boxing_glove', count: 1 },
       { type: 'eye_hook', count: 1 },
       { type: 'spring', count: 1 },
-      { type: 'bellows', count: 1 },
       { type: 'bucket', count: 1 },
     ],
     solutionParts: [
       loose('load', 'bucket', 680, 420),
-      loose('ramp', 'plank', 360, 280, { width: 160 }, 15),
-      loose('punch', 'boxing_glove', 560, 420),
+      loose('ramp', 'plank', 300, 260, { width: 160 }, 30),
+      loose('punch', 'boxing_glove', 540, 420),
       loose('hook', 'eye_hook', 680, 180),
       loose('bounce', 'spring', 1200, 520),
     ],
@@ -118,7 +121,11 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 39, act: 7, title: 'SPECIAL DELIVERY', slug: 'special-delivery', icon: 'domino',
     autoResetAfter: 7,
-    goalDescription: 'Ring the bell with the rubber ball.',
+    goalDescription: 'Punch a domino off your plank into the gerbil wheel. Ring the bell with the rubber ball.',
+    objectives: [
+      { kind: 'route', label: 'Domino delivery', mover: 'domino', targets: ['plank', 'boxing_glove', 'gerbil'] },
+      { kind: 'rung', label: 'Bell', targets: ['goal'] },
+    ],
     hints: [
       'The first impact can throw a small load into the drive.',
       'Put a domino above the support ramp in front of the boxing glove so its flight wakes the gerbil wheel. Drive the conveyor with the wheel and rebound the rubber ball back over it.',
@@ -136,7 +143,6 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 160 } },
       { type: 'gerbil', count: 1 },
       { type: 'trampoline', count: 1 },
-      { type: 'spring', count: 1 },
       { type: 'domino', count: 1 },
     ],
     solutionParts: [
@@ -158,8 +164,8 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
     ],
     parts: [
       part('starter', 'steel_ball', 180, 420),
-      part('red', 'rubber_ball', 380, 200),
-      part('shelf', 'plank', 420, 230, { width: 160 }),
+      part('red', 'rubber_ball', 460, 200),
+      part('shelf', 'plank', 500, 230, { width: 160 }),
       part('wall', 'plank', 420, 490, { width: 400 }, 90),
       part('runner', 'gerbil', 840, 260),
       part('in', 'gear', 1026, 160),
@@ -181,7 +187,6 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { type: 'boxing_glove', count: 1 },
       { type: 'gear', count: 2 },
       { type: 'plank', count: 1, props: { width: 160 } },
-      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('mat', 'trampoline', 180, 560),

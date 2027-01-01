@@ -47,8 +47,8 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     autoResetAfter: 9,
     goalDescription: 'Catch the rubber ball in the basket.',
     hints: [
-      'The first falling weight can start a chain across the whole shelf.',
-      'Bridge the steel ball onto the domino shelf using the plank.',
+      'Start the chain at one end of the shelf. Be ready for the ball at the other end.',
+      'Use one plank to reach the dominoes and the other to catch the rubber ball as it leaves the shelf.',
     ],
     icon: 'domino',
     parts: [
@@ -60,12 +60,13 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       part('domino-effect-d3', 'domino', 630, 318),
       part('domino-effect-d4', 'domino', 670, 318),
       part('domino-effect-rubber', 'rubber_ball', 725, 330),
-      part('domino-effect-basket', 'basket', 890, 560, { acceptBall: 'rubber_ball' }),
+      part('domino-effect-basket', 'basket', 1180, 620, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
-    inventory: [{ type: 'plank', count: 1, props: { width: 200 } }],
+    inventory: [{ type: 'plank', count: 2, props: { width: 200 } }],
     solutionParts: [
       loose('domino-effect-solution-p1', 'plank', 400, 320, { width: 200 }, 15),
+      loose('domino-effect-solution-p2', 'plank', 940, 480, { width: 200 }, 15),
     ],
   },
   {
@@ -76,14 +77,15 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     autoResetAfter: 6,
     goalDescription: 'Get the rubber ball into the basket beyond the wall.',
     hints: [
-      'Trade the straight drop for a diagonal bounce.',
-      'Tilt the spring one step clockwise. Try moving it up or down to change the arc.',
+      'Pass under the first wall and over the second.',
+      'Roll the ball down a short ramp. Place the spring below the gap and tilt it toward the basket.',
     ],
     icon: 'spring',
     parts: [
-      part('spring-fling-ball', 'rubber_ball', 320, 220),
+      part('spring-fling-ball', 'rubber_ball', 180, 220),
+      part('spring-fling-divider', 'plank', 320, 240, { width: 440 }, 90),
       part('spring-fling-wall', 'plank', 580, 500, { width: 220 }, 90),
-      part('spring-fling-basket', 'basket', 850, 550),
+      part('spring-fling-basket', 'basket', 840, 540, { width: 160 }),
     ],
     links: [],
     inventory: [
@@ -91,7 +93,8 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 180 } },
     ],
     solutionParts: [
-      loose('spring-fling-solution-sp', 'spring', 320, 580, undefined, 15),
+      loose('spring-fling-solution-pl', 'plank', 180, 500, { width: 180 }, 15),
+      loose('spring-fling-solution-sp', 'spring', 320, 620, undefined, 15),
     ],
   },
   {
@@ -102,14 +105,14 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     autoResetAfter: 6,
     goalDescription: 'Ring the high bell with the rubber ball.',
     hints: [
-      'A drop on one side can launch the other side upward.',
-      'Drop the steel ball onto the left end of the seesaw to catapult the rubber ball.',
+      'A heavy drop can send the lighter ball up and past the bell.',
+      'Drop the steel ball onto the left end of the seesaw. Stand the plank on end to bank the rubber ball back toward the bell.',
     ],
     icon: 'seesaw',
     parts: [
       part('seesaw-launch-seesaw', 'seesaw', 540, 540),
       part('seesaw-launch-rubber', 'rubber_ball', 615, 495),
-      part('seesaw-launch-bell', 'bell', 830, 170, { acceptBall: 'rubber_ball' }),
+      part('seesaw-launch-bell', 'bell', 620, 240, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
     inventory: [
@@ -118,6 +121,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     solutionParts: [
       loose('seesaw-launch-solution-sb', 'steel_ball', 460, 200),
+      loose('seesaw-launch-solution-bank', 'plank', 740, 260, { width: 160 }, 75),
     ],
   },
   {
@@ -126,26 +130,30 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'CURVED DESCENT',
     slug: 'curved-descent',
     autoResetAfter: 8,
-    goalDescription: 'Catch the falling steel ball in the basket.',
+    goalDescription: 'Roll the steel ball through the chute and across both planks into the basket.',
+    objectives: [
+      { kind: 'route', label: 'Chute and planks', mover: 'steel_ball', targets: ['chute', 'plank', 'plank'] },
+      { kind: 'filled', label: 'Basket', targets: ['curved-descent-basket'] },
+    ],
     hints: [
       'Make the falling ball change direction before the long descent.',
-      'Catch the drop in the curve. Use the plank to bridge the gap from the lip to the long ramp.',
+      'Catch the drop in the chute. Stagger the two planks down from its lip toward the basket.',
     ],
     icon: 'chute',
     parts: [
       part('curved-descent-ball', 'steel_ball', 260, 160),
       part('curved-descent-wall', 'plank', 380, 220, { width: 220 }, 90),
-      part('curved-descent-shelf', 'plank', 640, 520, { width: 260 }, 15),
-      part('curved-descent-basket', 'basket', 900, 600),
+      part('curved-descent-basket', 'basket', 840, 600, { width: 154 }),
     ],
     links: [],
     inventory: [
       { type: 'chute', count: 1 },
-      { type: 'plank', count: 1, props: { width: 180 } },
+      { type: 'plank', count: 2, props: { width: 180 } },
     ],
     solutionParts: [
       loose('curved-descent-solution-ch', 'chute', 280, 340),
       loose('curved-descent-solution-pl', 'plank', 380, 440, { width: 180 }, 15),
+      loose('curved-descent-solution-end', 'plank', 580, 500, { width: 180 }),
     ],
   },
 
@@ -187,22 +195,22 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     autoResetAfter: 6,
     goalDescription: 'Ring the bell with the balloon.',
     hints: [
-      'Move the rising load sideways before it meets the overhang.',
-      'Place the fan on the left blowing right to push the rising balloon clear of the shelf.',
+      'The balloon has to round the end of the shelf and come back.',
+      'Blow right below the shelf. Flip the second fan to send the balloon back left above it.',
     ],
     icon: 'balloon',
     parts: [
       part('up-and-away-balloon', 'balloon', 300, 560),
-      part('up-and-away-shelf', 'plank', 340, 340, { width: 260 }),
-      part('up-and-away-bell', 'bell', 740, 180),
+      part('up-and-away-shelf', 'plank', 250, 340, { width: 460 }),
+      part('up-and-away-bell', 'bell', 300, 140, { acceptBall: 'balloon' }),
     ],
     links: [],
     inventory: [
-      { type: 'fan', count: 1 },
-      { type: 'plank', count: 1, props: { width: 160 } },
+      { type: 'fan', count: 2 },
     ],
     solutionParts: [
       loose('up-and-away-solution-fan', 'fan', 160, 460),
+      { ...loose('up-and-away-solution-return', 'fan', 760, 280), flipped: true },
     ],
   },
   {
@@ -224,12 +232,12 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     links: [],
     inventory: [
-      { type: 'magnet', count: 1, props: { power: 0.6 } },
+      { type: 'magnet', count: 1, props: { power: 0.5 } },
       { type: 'plank', count: 1, props: { width: 160 } },
     ],
     solutionParts: [
       loose('magnetic-shift-solution-bridge', 'plank', 660, 500, { width: 160 }),
-      loose('magnetic-shift-solution-mag', 'magnet', 540, 200, { power: 0.6 }),
+      loose('magnetic-shift-solution-mag', 'magnet', 540, 200, { power: 0.5 }),
     ],
   },
   {
@@ -238,19 +246,19 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'TRAPDOOR RELEASE',
     slug: 'trapdoor-release',
     autoResetAfter: 8,
-    goalDescription: 'Catch the steel ball in the basket below.',
+    goalDescription: 'Open the trapdoor and catch the steel ball in the basket on the right.',
     hints: [
       'Use the first landing to open a path below.',
-      'Tap the trip switch, then the trapdoor to connect them. A gentle rightward slope will carry the rubber ball across.',
+      'Wire the trip switch to the trapdoor. Give each ball a ramp of its own.',
     ],
     icon: 'switch',
     parts: [
       part('trapdoor-release-rubber', 'rubber_ball', 220, 200),
-      part('trapdoor-release-swshelf', 'plank', 640, 590, { width: 160 }),
-      part('trapdoor-release-switch', 'switch', 640, 560),
+      part('trapdoor-release-swshelf', 'plank', 480, 590, { width: 160 }),
+      part('trapdoor-release-switch', 'switch', 480, 560),
       part('trapdoor-release-trap', 'trapdoor', 860, 260),
       part('trapdoor-release-steel', 'steel_ball', 860, 220),
-      part('trapdoor-release-basket', 'basket', 880, 560, { acceptBall: 'steel_ball' }),
+      part('trapdoor-release-basket', 'basket', 1100, 560, { acceptBall: 'steel_ball' }),
     ],
     links: [],
     solutionLinks: [
@@ -258,8 +266,8 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     inventory: [{ type: 'plank', count: 2, props: { width: 200 } }],
     solutionParts: [
-      loose('trapdoor-release-solution-p1', 'plank', 280, 340, { width: 200 }, 15),
-      loose('trapdoor-release-solution-p2', 'plank', 440, 460, { width: 200 }, 15),
+      loose('trapdoor-release-solution-p1', 'plank', 240, 280, { width: 200 }, 15),
+      loose('trapdoor-release-solution-p2', 'plank', 900, 400, { width: 200 }, 15),
     ],
   },
   {
@@ -271,13 +279,13 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     goalDescription: 'Get the rubber ball into the basket on the left.',
     hints: [
       'Let the falling load do the work of opening the path.',
-      'Tap the bucket, the pulley, then the trapdoor. Extend the ramp down to the left.',
+      'Tap the bucket, the pulley, then the trapdoor. Guide the steel ball into the bucket and the released rubber ball toward the left.',
     ],
     icon: 'bucket',
     parts: [
       part('counterweight-trap', 'trapdoor', 300, 280),
       part('counterweight-goalball', 'rubber_ball', 300, 245),
-      part('counterweight-basket', 'basket', 300, 560, { acceptBall: 'rubber_ball' }),
+      part('counterweight-basket', 'basket', 100, 560, { acceptBall: 'rubber_ball' }),
       part('counterweight-pulley', 'pulley', 476, 140),
       part('counterweight-bucket', 'bucket', 500, 560),
       part('counterweight-steel', 'steel_ball', 940, 190),
@@ -287,9 +295,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     solutionLinks: [
       { id: 'counterweight-rope', type: 'rope', fromId: 'counterweight-bucket', toId: 'counterweight-trap', viaId: 'counterweight-pulley' },
     ],
-    inventory: [{ type: 'plank', count: 1, props: { width: 200 } }],
+    inventory: [{ type: 'plank', count: 2, props: { width: 200 } }],
     solutionParts: [
       loose('counterweight-solution-pl', 'plank', 780, 320, { width: 200 }, -15),
+      loose('counterweight-solution-return', 'plank', 260, 460, { width: 200 }, -15),
     ],
   },
 
@@ -317,7 +326,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     links: [],
     inventory: [
-      { type: 'mirror', count: 2 }, { type: 'fan', count: 1, props: { initiallyPowered: false } },
+      { type: 'mirror', count: 1 }, { type: 'fan', count: 1, props: { initiallyPowered: false } },
     ],
     solutionParts: [
       loose('laser-gate-solution-fan', 'fan', 320, 520, { initiallyPowered: false }),
@@ -344,8 +353,8 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     icon: 'laser',
     parts: [
-      part('light-bounce-low', 'plank', 460, 460, { width: 440 }, 90),
-      part('light-bounce-high', 'plank', 780, 240, { width: 400 }, 90),
+      part('light-bounce-low', 'plank', 520, 460, { width: 440 }, 90),
+      part('light-bounce-high', 'plank', 780, 250, { width: 460 }, 90),
       part('light-bounce-laser', 'laser', 240, 500, undefined, -90),
       part('light-bounce-sensor', 'sensor', 880, 500),
       part('light-bounce-bell', 'bell', 1020, 420),
@@ -355,7 +364,6 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     inventory: [
       { type: 'mirror', count: 3 },
-      { type: 'plank', count: 1, props: { width: 180 } },
     ],
     solutionParts: [
       loose('light-bounce-solution-m1', 'mirror', 240, 180, undefined, -45),
@@ -391,7 +399,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     ],
     links: [],
     inventory: [
-      { type: 'plank', count: 3, props: { width: 200 } },
+      { type: 'plank', count: 2, props: { width: 200 } },
     ],
     solutionParts: [
       loose('chain-reaction-solution-upper', 'plank', 400, 320, { width: 200 }, 15),
@@ -410,9 +418,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     autoResetAfter: 7,
     objectives: [
       { kind: 'triggered', label: 'Trapdoor open', targets: ['magnetic-sort-trap'] },
+      { kind: 'route', label: 'Rubber on plank', mover: 'rubber_ball', targets: ['plank'] },
       { kind: 'filled', label: 'Rubber ball', targets: ['magnetic-sort-basket'] },
     ],
-    goalDescription: 'Open the trapdoor and catch the rubber ball in the basket.',
+    goalDescription: 'Open the trapdoor and guide the rubber ball down a plank into the basket.',
     hints: [
       'Separate the two loads before they reach the lower landing.',
       'Pull the steel ball to the left, wire the trip switch to the trapdoor and build a landing ramp.',
@@ -424,17 +433,16 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       part('magnetic-sort-shelf', 'plank', 300, 590, { width: 160 }),
       part('magnetic-sort-switch', 'switch', 300, 560),
       part('magnetic-sort-trap', 'trapdoor', 540, 400),
-      part('magnetic-sort-basket', 'basket', 780, 600, { acceptBall: 'rubber_ball' }),
+      part('magnetic-sort-basket', 'basket', 810, 600, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
     inventory: [
       { type: 'magnet', count: 1, props: { power: 0.6 } },
       { type: 'plank', count: 1, props: { width: 200 } },
-      { type: 'chute', count: 1 },
     ],
     solutionParts: [
       loose('magnetic-sort-solution-mag', 'magnet', 380, 260, { power: 0.6 }),
-      loose('magnetic-sort-solution-pl', 'plank', 620, 520, { width: 200 }, 15),
+      loose('magnetic-sort-solution-pl', 'plank', 620, 500, { width: 200 }, 15),
     ],
     solutionLinks: [
       { id: 'magnetic-sort-solution-w', type: 'wire', fromId: 'magnetic-sort-switch', toId: 'magnetic-sort-trap' },
@@ -446,7 +454,11 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'THE GRAND MACHINE',
     slug: 'the-grand-machine',
     autoResetAfter: 9,
-    goalDescription: 'Ring the bell behind the barrier.',
+    goalDescription: 'Open the trapdoor and pull the bell behind the barrier.',
+    objectives: [
+      { kind: 'triggered', label: 'Trapdoor open', targets: ['the-grand-machine-trap'] },
+      { kind: 'rung', label: 'Bell', targets: ['the-grand-machine-bell'] },
+    ],
     hints: [
       'Pass the motion from a high trigger through a beam into a falling weight.',
       'Launch the rubber ball onto the high trip switch and wire it to the laser. Turn the beam up, build a ramp to the bucket and rope it over the pulley to the bell.',
@@ -472,7 +484,6 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { type: 'spring', count: 1 },
       { type: 'mirror', count: 1 },
       { type: 'plank', count: 1, props: { width: 160 } },
-      { type: 'pulley', count: 1 },
     ],
     solutionParts: [
       loose('the-grand-machine-solution-sp', 'spring', 180, 480, undefined, 15),

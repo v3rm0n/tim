@@ -21,7 +21,7 @@ import { advanceFire } from './fire';
 import { airflow, resolveDrives } from './drives';
 import { bladeTip, handlePosition } from './scissors';
 import { compatibleLinks, routeIds } from './linkTargets';
-import { Mischief, struck } from './mischief';
+import { MIN_STRIKE_SPEED, Mischief, struck } from './mischief';
 import { Tethers } from './tethers';
 import { computeLasers } from './laser';
 import { beyondEdge, edgeBits, lostGoalMover, ObjectiveTracker } from './objectives';
@@ -89,11 +89,11 @@ export class PhysicsSimulation {
 
   constructor(parts: PartInstance[], links: PartLink[], objectives?: Objective[],
     private options: { detectFailure?: boolean } = {}) {
-    if (objectives?.length) this.objectives = new ObjectiveTracker(objectives);
     this.world = new RAPIER.World({ x: 0, y: 11.5 });
     this.mischief = new Mischief(this.world, ev => this.emitSound(ev));
     this.rocketry = new Rocketry(this.world, ev => this.emitSound(ev));
     this.links = compatibleLinks(parts, links).map(l => ({ ...l }));
+    if (objectives?.length) this.objectives = new ObjectiveTracker(objectives, this.links);
 
     this.createBoardBoundaries();
 
@@ -211,6 +211,7 @@ export class PhysicsSimulation {
       const collider = shape().setRestitution(registered.restitution);
       if (registered.friction !== undefined) collider.setFriction(registered.friction);
       this.world.createCollider(collider, body);
+      if (state.type === 'plank' && !state.locked) this.watchGuide('plank', state, body);
       addTrigger(body);
       if (registered.punchTarget) this.punchTargets.set(state.id, body);
       const { afterStep } = registered;
@@ -347,6 +348,7 @@ export class PhysicsSimulation {
         for (const segment of shapes) {
           this.world.createCollider(rapierCollider(segment).setRestitution(0.15).setFriction(0.06), body);
         }
+        this.watchGuide('chute', state, body);
         break;
       }
 
@@ -384,9 +386,11 @@ export class PhysicsSimulation {
 
       case 'trampoline':
       case 'bellows':
-      case 'boxing_glove':
-        this.mischief.add(state);
+      case 'boxing_glove': {
+        const fist = this.mischief.add(state);
+        if (fist) this.watchGuide('boxing_glove', state, fist);
         break;
+      }
 
       case 'spring': {
         const body = this.world.createRigidBody(
@@ -566,6 +570,37 @@ export class PhysicsSimulation {
     }
   }
 
+  // Only watch surfaces named by a route. A chute has several colliders,
+  // and a glove's housing and idle fist do not count as a punch.
+  private watchGuide(step: 'plank' | 'chute' | 'boxing_glove', guide: RuntimePartState, body: RAPIER.RigidBody) {
+    const goals = this.objectives;
+    if (!goals?.watches(step)) return;
+    this.partTicks.push(() => {
+      if (step === 'boxing_glove' && !guide.triggered) return;
+      for (const [id, entry] of this.dynamicBodies) {
+        const mover = this.states.get(id)!;
+        if (mover.popped || !entry.body.isDynamic()) continue;
+        for (let i = 0; i < body.numColliders(); i++) {
+          for (let j = 0; j < entry.body.numColliders(); j++) {
+            this.world.contactPair(body.collider(i), entry.body.collider(j), contact => {
+              if (contact.numSolverContacts()) goals.visit(mover, step, guide.id);
+            });
+          }
+        }
+      }
+    });
+  }
+
+  private isSwingingBucket(mover: RuntimePartState, entry: DynamicBodyEntry) {
+    if (mover.type !== 'bucket' || mover.released || Math.abs(entry.prevVx) <= MIN_STRIKE_SPEED) return false;
+    return this.links.some(link => {
+      if (link.type !== 'rope') return false;
+      if (link.fromId === mover.id) return this.states.get(link.toId)?.type === 'eye_hook';
+      if (link.toId === mover.id) return this.states.get(link.fromId)?.type === 'eye_hook';
+      return false;
+    });
+  }
+
   private overlapsTrigger(id: string, body: RAPIER.RigidBody) {
     const sensor = this.triggerSensors.get(id)!;
     for (let i = 0; i < body.numColliders(); i++) {
@@ -625,7 +660,13 @@ export class PhysicsSimulation {
       let hit = this.mischief.punched.has(body.handle);
       for (const [source, entry] of this.dynamicBodies) {
         if (hit) break;
-        if (this.states.get(source)?.type !== 'balloon') hit = struck(this.world, body, entry.body, entry);
+        const mover = this.states.get(source)!;
+        if (mover.type === 'balloon' || !struck(this.world, body, entry.body, entry)) continue;
+        hit = true;
+        this.objectives?.visit(mover, 'gerbil', id);
+        if (this.objectives?.watches('swing') && this.isSwingingBucket(mover, entry)) {
+          this.objectives.visit(mover, 'swing', id);
+        }
       }
       if (hit) {
         wheel.powered = true;
@@ -943,6 +984,7 @@ export class PhysicsSimulation {
           const halfH = projectedHalfHeight(dState, state.angle);
 
           if (Math.abs(lx) <= dims.width / 2 + 12 && ly <= 4 && ly >= -(18 + halfH + 8)) {
+            this.objectives?.visit(dState, 'conveyor', state.id);
             const vel = entry.body.linvel();
             const vAlong = vel.x * cos + vel.y * sin;
             const vNormal = -vel.x * sin + vel.y * cos;
@@ -988,6 +1030,7 @@ export class PhysicsSimulation {
             );
             state.animProgress = 1;
             this.springCooldowns.set(state.id, 0.25);
+            this.objectives?.visit(dState, 'spring', state.id);
             this.emitSound({ type: 'spring_boing' }, `spring_${state.id}`, 12);
             break;
           }

@@ -13,13 +13,15 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     parts: [
       part('beam', 'seesaw', 380, 300),
       part('red', 'rubber_ball', 380, 254),
+      part('overhang', 'plank', 720, 200, { width: 320 }, 90),
+      part('sill', 'plank', 720, 600, { width: 160 }, 90),
       part('wall', 'plank', 940, 580, { width: 180 }, 90),
       part('catch', 'basket', 1040, 500, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
     inventory: [
       { type: 'balloon', count: 1 },
-      { type: 'plank', count: 2, props: { width: 220 } },
+      { type: 'plank', count: 1, props: { width: 220 } },
       { type: 'spring', count: 1 },
     ],
     solutionParts: [
@@ -32,7 +34,11 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 32, act: 6, title: 'WAKE-UP CALL', slug: 'wake-up-call', icon: 'eye_hook',
     autoResetAfter: 10,
-    goalDescription: 'Ring the high bell with the rubber ball.',
+    goalDescription: 'Swing a hanging bucket into the gerbil wheel and ring the high bell with the rubber ball.',
+    objectives: [
+      { kind: 'route', label: 'Swing into wheel', mover: 'bucket', targets: ['swing'] },
+      { kind: 'rung', label: 'Bell', targets: ['goal'] },
+    ],
     hints: [
       'The hanging weight needs a running start to wake the drive.',
       'Hang a bucket from your eye hook and swing it into the gerbil wheel. Belt the wheel to the conveyor and angle a spring to rebound the rubber ball up to the bell.',
@@ -47,7 +53,6 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       { type: 'eye_hook', count: 1 },
       { type: 'gerbil', count: 1 },
       { type: 'spring', count: 1 },
-      { type: 'pulley', count: 1 },
       { type: 'bucket', count: 1 },
     ],
     solutionParts: [
@@ -64,7 +69,11 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 33, act: 6, title: 'FREIGHT LIFT', slug: 'freight-lift', icon: 'pulley',
     autoResetAfter: 9,
-    goalDescription: 'Load the counterweight hoist and raise the rubber ball to ring the high bell.',
+    goalDescription: 'Roll the steel ball over both planks to load the hoist. Lift the rubber ball to the bell.',
+    objectives: [
+      { kind: 'route', label: 'Steel on planks', mover: 'steel_ball', targets: ['plank', 'plank'] },
+      { kind: 'rung', label: 'Bell', targets: ['goal'] },
+    ],
     hints: [
       'Put the heavier load to work lifting the lighter one.',
       'Place a bucket on each side of the partition. Build a two-stage ramp to load the left bucket with the steel ball, then route a hoist rope over pulleys above both buckets.',
@@ -72,6 +81,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     parts: [
       part('steel', 'steel_ball', 500, 100),
       part('red', 'rubber_ball', 1020, 460),
+      part('ledge', 'plank', 460, 340, { width: 320 }),
       part('tower', 'plank', 640, 380, { width: 500 }, 90),
       part('goal', 'bell', 1020, 180, { acceptBall: 'rubber_ball' }),
     ],
@@ -79,7 +89,6 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'pulley', count: 2 },
       { type: 'plank', count: 2, props: { width: 160 } },
-      { type: 'eye_hook', count: 1 },
       { type: 'bucket', count: 2 },
     ],
     solutionParts: [
@@ -95,13 +104,14 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 34, act: 6, title: 'POINT TAKEN', slug: 'point-taken', icon: 'scissors',
     autoResetAfter: 13,
-    goalDescription: 'Cut the balloon tether and deliver the steel ball into the marked basket.',
+    goalDescription: 'Cut the balloon tether and send the steel ball down the ramp and off the spring into the basket.',
     hints: [
       'Free the tether in two stages to open the route for the falling load.',
-      'Sever the lower tether so the balloon pops on the upper scissors and opens the trapdoor. Not every piece in the tray is needed.',
+      'Sever the lower tether so the balloon pops on the upper scissors and opens the trapdoor. Roll the steel ball onto the spring to clear the wall.',
     ],
     objectives: [
       { kind: 'released', label: 'Tether cut', targets: ['float'] },
+      { kind: 'route', label: 'Ramp and spring', mover: 'steel_ball', targets: ['plank', 'spring'] },
       { kind: 'filled', label: 'Steel ball', targets: ['catch'] },
     ],
     parts: [
@@ -119,7 +129,6 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       { type: 'rubber_ball', count: 1 },
       { type: 'plank', count: 1, props: { width: 180 } },
       { type: 'spring', count: 1 },
-      { type: 'eye_hook', count: 1 },
     ],
     solutionParts: [
       loose('cut', 'scissors', 320, 460),
@@ -132,15 +141,21 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 35, act: 6, title: 'UNDER TENSION', slug: 'under-tension', icon: 'bucket',
     autoResetAfter: 12,
-    goalDescription: 'Catch the steel ball in the corner basket.',
+    goalDescription: 'Free the seesaw. Use the rubber ball to wake the wheel, spin the gear and catch the steel ball.',
+    objectives: [
+      { kind: 'released', label: 'Seesaw free', targets: ['beam'] },
+      { kind: 'route', label: 'Wheel', mover: 'rubber_ball', targets: ['gerbil'] },
+      { kind: 'powered', label: 'Gear', targets: ['gear'] },
+      { kind: 'filled', label: 'Basket', targets: ['catch'] },
+    ],
     hints: [
       'Raise one side while freeing the other, then clear the upper obstacle.',
-      'Put the counterweight bucket left of the seesaw and hoist the left end over two pulleys while cutting the right tether. Wake the gerbil wheel to spin the high gear and pop the release balloon.',
+      'Run a rope from the bucket over a pulley to the left end of the seesaw. Push the scissors with a balloon to cut the other end. Belt the gerbil wheel to the high gear to pop the release balloon.',
     ],
     parts: [
-      part('near', 'pulley', 144, 140),
       part('beam', 'seesaw', 460, 360),
       part('red', 'rubber_ball', 460, 314),
+      part('cover', 'plank', 430, 260, { width: 100 }),
       part('hook', 'eye_hook', 548, 160),
       part('gear', 'gear', 860, 140),
       part('float', 'balloon', 860, 400),
@@ -158,7 +173,6 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       { type: 'balloon', count: 1 },
       { type: 'gerbil', count: 1 },
       { type: 'plank', count: 1, props: { width: 160 } },
-      { type: 'gear', count: 1 },
       { type: 'bucket', count: 1 },
     ],
     solutionParts: [
@@ -170,7 +184,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       loose('ramp', 'plank', 1020, 420, { width: 160 }, 15),
     ],
     solutionLinks: [
-      { id: 'lift', type: 'rope', fromId: 'pail', toId: 'beam', toSide: -1, viaIds: ['near', 'far'] },
+      { id: 'lift', type: 'rope', fromId: 'pail', toId: 'beam', toSide: -1, viaIds: ['far'] },
       { id: 'drive', type: 'belt', fromId: 'runner', toId: 'gear' },
     ],
   },

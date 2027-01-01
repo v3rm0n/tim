@@ -7,6 +7,7 @@ import type { ColliderGeometry } from '../parts/collider';
 import { rapierCollider } from './rapierCollider';
 
 const PUFF_DURATION = 0.23;
+export const MIN_STRIKE_SPEED = 0.85;
 type Body = RAPIER.RigidBody;
 type Moving = { body: Body; prevVx: number; prevVy: number };
 type Machine = {
@@ -37,10 +38,10 @@ export function struck(world: RAPIER.World, target: Body, mover: Body, before?: 
       if (!before) { hit = true; return; }
       // A CCD bounce can separate before Rapier stores the final impulse.
       const normal = contact.normal();
-      if (Math.abs(before.prevVx * normal.x + before.prevVy * normal.y) > 0.85) hit = true;
+      if (Math.abs(before.prevVx * normal.x + before.prevVy * normal.y) > MIN_STRIKE_SPEED) hit = true;
       let impulse = 0;
       for (let i = 0; i < contact.numContacts(); i++) impulse += contact.contactImpulse(i);
-      if (impulse > 0.85 * mass) hit = true;
+      if (impulse > MIN_STRIKE_SPEED * mass) hit = true;
     });
   }
   return hit;
@@ -71,11 +72,10 @@ export class Mischief {
     const glove = p.type === 'boxing_glove';
     body(shapes[0]);
     if (!glove) body(shapes[1]);
-    this.machines.push({
-      part: p, elapsed: Infinity, held: false, limit: 1,
-      button: body(shapes[glove ? 1 : 2]),
-      fist: glove ? body(shapes[2], true) : undefined,
-    });
+    const button = body(shapes[glove ? 1 : 2]);
+    const fist = glove ? body(shapes[2], true) : undefined;
+    this.machines.push({ part: p, elapsed: Infinity, held: false, limit: 1, button, fist });
+    return fist;
   }
 
   // Read last step's contacts before moving any pistons. A chain of gloves

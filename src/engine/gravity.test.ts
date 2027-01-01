@@ -132,9 +132,9 @@ describe('Tying a rope', () => {
 
   it('reserves the factory knot on one end of the beam and allows replacing just the other end', () => {
     const finale = GRAVITY_LEVELS[4];
-    const parts = [...finale.parts, ...finale.solutionParts!];
+    const parts = [...finale.parts, ...finale.solutionParts!, part('pulley', 140, 140, 'near')];
     const beam = parts.find(p => p.type === 'seesaw')!;
-    const rope = finale.solutionLinks![0];
+    const rope = { ...finale.solutionLinks![0], viaIds: ['near', 'far'] };
     const fixed = finale.links;
     expect(getValidLinkInfo(beam, parts, fixed, 1)).toBeNull();
     expect(getValidLinkInfo(beam, parts, fixed, -1)?.targets.has('pail')).toBe(true);

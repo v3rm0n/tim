@@ -102,15 +102,19 @@ export interface InventoryItem {
 
 export type BoardEdge = 'top' | 'right' | 'bottom' | 'left';
 
-/** Targets refer to fixed puzzle IDs. Every condition must hold on the same tick. */
+/** A route follows one mover through distinct pieces in order. */
+export type RouteStep = 'plank' | 'chute' | 'spring' | 'boxing_glove' | 'gerbil' | 'swing' | 'conveyor';
+
+/** Every condition must hold on the same tick. Ordinary targets are fixed puzzle IDs. */
 export type Objective = {
   label: string;
-  targets: string[];
   /** Seconds the entire group must stay satisfied without interruption. */
   holdFor?: number;
 } & (
-  | { kind: 'lit' | 'out' | 'popped' | 'intact' | 'launched' | 'released' | 'broken' | 'powered' | 'triggered' | 'filled' | 'rung' }
-  | { kind: 'exit'; edge: BoardEdge }
+  | { kind: 'lit' | 'out' | 'popped' | 'intact' | 'launched' | 'released' | 'broken' | 'powered' | 'triggered' | 'filled' | 'rung'; targets: string[] }
+  | { kind: 'exit'; edge: BoardEdge; targets: string[] }
+  | { kind: 'route'; mover: PartType; targets: RouteStep[] }
+  | { kind: 'drive'; driver: PartType; targets: PartType[] }
 );
 
 export interface LevelDefinition {

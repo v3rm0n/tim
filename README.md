@@ -6,7 +6,9 @@
 
 Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Your progress and the last build for each puzzle and the sandbox are saved in this browser. Use **Clear board** to start over or JSON export and import to keep a separate copy of a sandbox build.
 
-In Acts 3–5 you’ll route beams between staggered walls, rig the bell in **The Grand Machine**, time a cut on a swinging rope and fill two marked baskets together. Earlier completions are preserved.
+The first puzzles use two parts. Start by joining ramps, then try a bank shot and a two-fan return trip. Every tray has a working solution that uses every piece. Another build counts if it meets the goals on the flag. During Play, watch the counters to see how far a ball traveled along its route or whether a motor started its conveyor.
+
+In Acts 3–5 you’ll route beams between staggered walls, rig the bell in **The Grand Machine**, time a cut on a swinging rope and fill two marked baskets together. Earlier completions and personal bests are preserved. A puzzle starts fresh if its board or tray has changed since your last build.
 
 Act 6, **Ropes & Gravity**, starts at puzzle 26. It introduces balloon lift, pendulums on eye hooks, multi-pulley hoists and two independent tie points on each seesaw.
 
@@ -20,7 +22,7 @@ Act 10, **Animal Antics**, starts at puzzle 46. Startle a mouse across a gap, lu
 
 Act 11, **Clockwork Chaos**, starts at puzzle 51. Wind a jack-in-the-box, pull a light bulb on and catch its beam with a solar panel. In **Midnight Special**, use that power to send a mouse home.
 
-Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds the optional challenges, **56–60**—five multi-stage synthesis puzzles with extra red-herring parts in the tray and adjustable plank, conveyor and fuse lengths. A brass bell marks each puzzle you’ve solved. The teal play arrow points to the first unsolved puzzle.
+Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds five optional challenges, **56–60**. Combine six to eight parts and adjust plank, conveyor and fuse lengths to fit the machine. A brass bell marks each puzzle you’ve solved. The teal play arrow points to the first unsolved puzzle.
 
 Drag parts from the tray and tap a piece to edit it. Use the arrow keys to move the selected part one step. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. A red border means the piece overlaps another part and the drop will be canceled.
 
@@ -83,8 +85,10 @@ pnpm dev
 Run the workshop browser tests with `pnpm test:browser`. Install Chromium once
 with `pnpm exec playwright install chromium`.
 
-Run the slower one-part shortcut scan with `pnpm test --mode puzzle-shortcuts`.
-It samples tray pieces on an 80-unit grid and uses a ten-second simulation budget per pose.
+Run `pnpm test` to replay the reference builds and check that every part and connection matters.
+The slower `pnpm test --mode puzzle-shortcuts` samples single pieces on an 80-unit grid,
+with and without available connections. It also removes one piece and tries moving,
+rotating or flipping a remaining piece. Each pose gets ten simulated seconds.
 
 Find puzzles in `src/levels` by slug. For example, `full-circle` is
 defined in [machineLevels.ts](src/levels/machineLevels.ts) and displayed as puzzle 20.

@@ -91,12 +91,8 @@ describe('All puzzles', () => {
       it('can be built from the tray on the normal grid', () => {
         expect(new Set(level.inventory.map(i => i.type)).size).toBe(level.inventory.length);
         const trayTotal = level.inventory.reduce((sum, i) => sum + i.count, 0);
-        if (level.act === 'bonus') {
-          expect(solution.length).toBeGreaterThanOrEqual(6);
-          expect(trayTotal).toBeGreaterThanOrEqual(solution.length + 2);
-        } else if (level.act >= 3) {
-          expect(trayTotal).toBeGreaterThan(solution.length);
-        }
+        expect(trayTotal).toBe(solution.length);
+        if (level.act === 'bonus') expect(solution.length).toBeGreaterThanOrEqual(6);
         const tray = level.inventory.map(item => ({ ...item }));
         for (const part of solution) {
           const item = tray.find(i => i.type === part.type && i.count > 0);
@@ -193,7 +189,7 @@ describe('Campaign balance', () => {
     'one-two-punch': ['mat'],
   };
 
-  it('only awards a terracotta strike on the Seesaw Launch bell', () => {
+  it('only awards a rubber ball strike on the Seesaw Launch bell', () => {
     const level = bySlug('seesaw-launch');
     const steel = level.solutionParts![0];
     expect(wins(level, [{ ...steel, x: 820, y: 80 }])).toBe(false);
@@ -260,8 +256,74 @@ describe('Campaign balance', () => {
     expect(canPlace(level, bypass) && wins(level, bypass)).toBe(false);
   });
 
+  it('blocks the lone spring and magnet shots that used to skip the first ramps', () => {
+    const fling = bySlug('spring-fling');
+    const spring = fling.solutionParts!.find(p => p.type === 'spring')!;
+    for (const [x, y, angle] of [[160, 560, Math.PI / 6], [180, 580, Math.PI / 12]]) {
+      expect(wins(fling, [{ ...spring, x, y, angle }])).toBe(false);
+    }
+    const shift = bySlug('magnetic-shift');
+    const magnet = shift.solutionParts!.find(p => p.type === 'magnet')!;
+    expect(wins(shift, [{ ...magnet, x: 560, y: 280 }])).toBe(false);
+  });
+
+  it('keeps the two approaches to the paired baskets in Light Work', () => {
+    const level = bySlug('light-work');
+    const [magnet, left, a, b, right] = level.solutionParts!;
+    expect(wins(level, [{ ...magnet, y: 120 }, left, a, b])).toBe(false);
+    expect(wins(level, [magnet, a, b, { ...right, y: 460 }])).toBe(false);
+  });
+
+  it('requires a pendulum strike even if a dropped bucket can wake the wheel', () => {
+    const level = bySlug('wake-up-call');
+    const [bucket, , wheel, spring] = level.solutionParts!;
+    const parts = [{ ...bucket, x: 400, y: 120 }, { ...wheel, x: 400 }, spring];
+    const belt = level.solutionLinks!.filter(l => l.type === 'belt');
+    expect(canPlace(level, parts)).toBe(true);
+    expect(wins({ ...level, objectives: undefined }, parts, belt)).toBe(true);
+    expect(wins(level, parts, belt)).toBe(false);
+  });
+
+  it('prevents dropping a bucket or popping the release balloon directly in Under Tension', () => {
+    const level = bySlug('under-tension');
+    const [bucket, , blades, balloon, wheel, ramp] = level.solutionParts!;
+    expect(wins(level, [{ ...blades, x: 820, y: 260 }, ramp], [])).toBe(false);
+    const belt = level.solutionLinks!.filter(l => l.type === 'belt');
+    expect(wins(level, [{ ...bucket, x: 440, y: 80 }, blades, balloon, wheel, ramp], belt)).toBe(false);
+  });
+
+  it('keeps the bucket on its side of the partition when the pulley moves', () => {
+    for (const [slug, x, y] of [
+      ['midnight-special', 120, 240], ['blackout-workshop', 800, 340], ['cat-burglar', 180, 380],
+    ] as const) {
+      const level = bySlug(slug);
+      const parts = level.solutionParts!.filter(p => p.id !== 'ramp')
+        .map(p => p.type === 'pulley' ? { ...p, x, y } : p);
+      expect(wins(level, parts), slug).toBe(false);
+    }
+  });
+
+  it('keeps a gerbil belt or a mouse hole wire from bypassing the motor', () => {
+    const fishing = bySlug('gone-fishing');
+    const service = bySlug('room-service');
+    for (const level of [fishing, service]) {
+      const parts = level.solutionParts!.filter(p => !['motor', 'generator', 'fan', 'windmill'].includes(p.type))
+        .map(p => p.id === (level === fishing ? 'runner' : 'track') ? { ...p, flipped: true } : p);
+      const bypass = level === fishing
+        ? { type: 'belt' as const, fromId: 'runner' }
+        : { type: 'wire' as const, fromId: 'home' };
+      const links = [level.solutionLinks![0], { ...bypass, id: 'bypass', toId: 'track' }];
+      expect(canPlace(level, parts), level.slug).toBe(true);
+      expect(wins({ ...level, objectives: level.objectives!.filter(o => o.kind !== 'drive') }, parts, links)).toBe(true);
+      expect(wins(level, parts, links), level.slug).toBe(false);
+    }
+  });
+
   it('reserves pre-belted driver hubs so gear trains cannot be bypassed with an extra belt', () => {
-    for (const [slug, driverId] of [['missing-teeth', 'missing-teeth-driver'], ['the-works', 'the-works-mill']] as const) {
+    for (const [slug, driverId] of [
+      ['missing-teeth', 'missing-teeth-driver'], ['the-works', 'the-works-mill'],
+      ['wind-it-back', 'runner'], ['sun-mill', 'mill'], ['split-second-exchange', 'mill'],
+    ]) {
       const level = bySlug(slug);
       const parts = [...level.parts, ...level.solutionParts!];
       const driver = parts.find(p => p.id === driverId)!;
@@ -284,11 +346,32 @@ describe('Campaign balance', () => {
     expect(wins(level, direct)).toBe(false);
   });
 
-  it('blocks the old single-reflection shortcut through the staggered walls', () => {
+  it('blocks single and double reflections through the staggered walls', () => {
     const level = bySlug('light-bounce');
-    const mirror = { ...level.solutionParts![0], y: 120, angle: -Math.PI / 6 };
-    expect(canPlace(level, [mirror])).toBe(true);
-    expect(wins(level, [mirror])).toBe(false);
+    const [first, second] = level.solutionParts!;
+    for (const [y, degrees] of [[120, -30], [80, -27.9]]) {
+      const mirror = { ...first, y, angle: degrees * Math.PI / 180 };
+      expect(canPlace(level, [mirror])).toBe(true);
+      expect(wins(level, [mirror])).toBe(false);
+    }
+    // Both free-rotated mirrors used to fit outside the middle channel.
+    const diagonal = [
+      { ...first, y: 50, angle: -25.5 * Math.PI / 180 },
+      { ...second, x: 805, y: 508, angle: 16.6 * Math.PI / 180 },
+    ];
+    expect(wins(level, diagonal)).toBe(false);
+  });
+
+  it('blocks diagonal shots to solar panels even with free rotation', () => {
+    for (const [slug, x, y, degrees] of [
+      ['sun-mill', 208, 180, 14.75], ['midnight-special', 452, 240, 26],
+      ['blackout-workshop', 364, 180, 31.25], ['cat-burglar', 472, 340, 29.5],
+    ] as const) {
+      const level = bySlug(slug);
+      const mirror = level.solutionParts!.find(p => p.type === 'mirror')!;
+      const rest = level.solutionParts!.filter(p => p.type !== 'mirror');
+      expect(wins(level, [...rest, { ...mirror, x, y, angle: degrees * Math.PI / 180 }]), slug).toBe(false);
+    }
   });
 
   it('leaves the finale bell for the player to rig and prevents a switch-to-bell shortcut', () => {
@@ -299,6 +382,7 @@ describe('Campaign balance', () => {
     }
     const spring = solution.filter(p => p.type === 'spring');
     expect(wins(level, spring)).toBe(false);
+    expect(wins(level, [{ ...spring[0], y: 320, angle: Math.PI / 6 }], level.solutionLinks!.slice(1))).toBe(false);
     const button = level.parts.find(p => p.type === 'switch')!;
     expect(getValidLinkInfo(button, level.parts, level.links)?.targets).toEqual(new Set(['the-grand-machine-laser']));
     const bucket = level.parts.find(p => p.type === 'bucket')!;
@@ -315,14 +399,20 @@ describe('Reference builds', () => {
         const links = (level.solutionLinks ?? []).filter(
           l => l.fromId !== part.id && l.toId !== part.id && !routeIds(l).includes(part.id),
         );
-        expect(wins(level, solution.filter(p => p !== part), links), part.id).toBe(false);
+        const rest = solution.filter(p => p !== part);
+        expect(wins(level, rest, links), part.id).toBe(false);
+        if (part.type === 'pulley') {
+          const shorter = level.solutionLinks!.map(l => routeIds(l).includes(part.id)
+            ? { ...l, viaId: undefined, viaIds: routeIds(l).filter(id => id !== part.id) } : l);
+          expect(wins(level, rest, shorter), part.id).toBe(false);
+        }
       }
     });
   }
 });
 
-describe('Animal Antics, Clockwork Chaos, and Bonus Challenges', () => {
-  for (const level of [...CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11), ...CHALLENGE_LEVELS]) {
+describe('Player builds', () => {
+  for (const level of ALL_LEVELS) {
     it(`allows a different build order and player-generated IDs in ${level.title}`, () => {
       const solution = level.solutionParts!;
       const rename = (id: string) => solution.some(p => p.id === id) ? 'placed-' + id : id;
@@ -392,6 +482,10 @@ describe('Optional challenges', () => {
       p.id === 'bridge' ? { ...p, props: trayProps(masterpiece, p.type) } : p,
     );
     expect(wins(masterpiece, shortBridge, masterpiece.solutionLinks)).toBe(false);
+    const direct = masterpiece.solutionParts!.filter(p => p.type !== 'generator' && p.type !== 'windmill');
+    const links = masterpiece.solutionLinks!.filter(l => l.type === 'wire' || l.type === 'rope');
+    links.push({ id: 'bypass', type: 'belt', fromId: 'runner', toId: 'box' });
+    expect(wins(masterpiece, direct, links)).toBe(false);
   });
 });
 
@@ -502,18 +596,6 @@ describe('Master Inventor', () => {
 });
 
 describe('Final campaign acts', () => {
-  for (const level of CAMPAIGN_LEVELS.filter(l => l.act === 7 || l.act === 8 || l.act === 9)) {
-    it(`uses the entire reference tray for ${level.title}`, () => {
-      for (const part of level.solutionParts!) {
-        const without = level.solutionParts!.filter(p => p !== part);
-        const links = level.solutionLinks?.filter(
-          l => l.fromId !== part.id && l.toId !== part.id && !routeIds(l).includes(part.id),
-        );
-        expect(wins(level, without, links), part.id).toBe(false);
-      }
-    });
-  }
-
   it('needs the reversing drive and the side gear to deliver the cargo', () => {
     const finale = CAMPAIGN_LEVELS.find(l => l.slug === 'one-two-punch')!;
     const direct = { ...finale.solutionLinks![0], toId: 'out' };

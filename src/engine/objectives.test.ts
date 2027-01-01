@@ -7,6 +7,41 @@ import { initRapier, PhysicsSimulation } from './simulation';
 beforeAll(initRapier);
 
 describe('Objective groups', () => {
+  it('follows one mover over distinct surfaces in order, even during repeated contacts', () => {
+    const a = part('a', 'steel_ball', 200, 200);
+    const b = part('b', 'steel_ball', 400, 200);
+    const parts = new Map([[a.id, a], [b.id, b]]);
+    const goals = new ObjectiveTracker([{
+      kind: 'route', label: 'Path', mover: 'steel_ball', targets: ['chute', 'plank', 'plank'],
+    }]);
+    goals.visit(a, 'plank', 'early');
+    goals.visit(a, 'chute', 'turn');
+    goals.visit(b, 'plank', 'second');
+    goals.visit(a, 'plank', 'first');
+    goals.visit(a, 'plank', 'first');
+    expect(goals.step(parts, 1)).toBeUndefined();
+    expect(goals.status).toBe('Path 2/3');
+    goals.visit(a, 'plank', 'second');
+    expect(goals.step(parts, 1)).toBe(a);
+  });
+
+  it('requires a working belt between the specified driver and load', () => {
+    const motor = { ...part('motor', 'motor', 300, 200), powered: true };
+    const wheel = { ...part('wheel', 'gerbil', 300, 400), powered: true };
+    const track = { ...part('track', 'conveyor', 600, 400), powered: true };
+    const parts = new Map([motor, wheel, track].map(p => [p.id, p]));
+    const rules: Objective[] = [{ kind: 'drive', label: 'Drive', driver: 'motor', targets: ['conveyor'] }];
+    const belt = { id: 'belt', type: 'belt' as const, fromId: motor.id, toId: track.id };
+    const goals = new ObjectiveTracker(rules, [belt]);
+    expect(new ObjectiveTracker(rules, [{ ...belt, fromId: wheel.id }]).step(parts, 1)).toBeUndefined();
+    expect(goals.step(parts, 1)).toBe(track);
+    motor.powered = false;
+    expect(goals.step(parts, 1)).toBeUndefined();
+    motor.powered = true;
+    track.powered = false;
+    expect(goals.step(parts, 1)).toBeUndefined();
+  });
+
   it('counts simultaneous targets and restarts the entire hold after a missed tick', () => {
     const a = { ...part('a', 'candle', 200, 300), powered: true };
     const b = { ...part('b', 'candle', 600, 300), powered: true };

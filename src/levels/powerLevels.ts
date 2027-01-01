@@ -5,7 +5,11 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 41, act: 8, title: 'FIRST LIGHT', slug: 'first-light', icon: 'generator',
     autoResetAfter: 6,
-    goalDescription: 'Power the laser around the partition to ring the brass bell.',
+    goalDescription: 'Light the sensor across the partition and ring the brass bell.',
+    objectives: [
+      { kind: 'triggered', label: 'Light sensor', targets: ['cell'] },
+      { kind: 'rung', label: 'Bell', targets: ['bell'] },
+    ],
     hints: [
       'Turn the opening fall into electricity, then send light past the barrier.',
       'Wake a gerbil wheel beneath the falling steel ball, belt it to a generator, supply the laser, and route the beam over the wall with two mirrors.',
@@ -21,7 +25,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     inventory: [
       { type: 'gerbil', count: 1 },
       { type: 'generator', count: 1 },
-      { type: 'mirror', count: 3 },
+      { type: 'mirror', count: 2 },
     ],
     solutionParts: [
       loose('runner', 'gerbil', 200, 360),
@@ -37,13 +41,14 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 42, act: 8, title: 'BURN AFTER READING', slug: 'burn-after-reading', icon: 'candle',
     autoResetAfter: 14,
-    goalDescription: 'Burn the seesaw tether and power the conveyor to deliver the steel ball.',
+    goalDescription: 'Burn the seesaw tether and drive the conveyor with the motor to deliver the steel ball.',
     hints: [
       'The drive can only start once the tether lets the moving load through.',
       'Burn through the tether so the rubber ball crosses the divider into your gerbil wheel. Make a conveyor crossing on the right, supply its motor from a generator and bridge the final gap.',
     ],
     objectives: [
       { kind: 'released', label: 'Seesaw free', targets: ['beam'] },
+      { kind: 'drive', label: 'Motor drive', driver: 'motor', targets: ['conveyor'] },
       { kind: 'filled', label: 'Basket', targets: ['catch'] },
     ],
     parts: [
@@ -59,7 +64,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     ],
     links: [{ id: 'line', type: 'rope', fromId: 'hook', toId: 'beam', toSide: 1 }],
     inventory: [
-      { type: 'fuse', count: 2, props: { width: 160 } },
+      { type: 'fuse', count: 1, props: { width: 160 } },
       { type: 'plank', count: 2, props: { width: 180 } },
       { type: 'generator', count: 1 },
       { type: 'gerbil', count: 1 },
@@ -97,8 +102,8 @@ export const POWER_LEVELS: LevelDefinition[] = [
       part('stand', 'plank', 830, 309, { width: 80 }),
       part('hook', 'eye_hook', 720, 140),
       part('pail', 'bucket', 480, 300),
-      part('button', 'switch', 920, 657),
-      part('base', 'plank', 920, 686, { width: 120 }),
+      part('button', 'switch', 940, 657),
+      part('base', 'plank', 940, 686, { width: 120 }),
       part('laser', 'laser', 280, 520, { requiresPower: true, initiallyPowered: false }),
       part('cell', 'sensor', 540, 240),
       part('bell', 'bell', 1080, 200),
@@ -112,7 +117,6 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 220 } },
       { type: 'generator', count: 1 },
       { type: 'mirror', count: 1 },
-      { type: 'gear', count: 1 },
       { type: 'fan', count: 1 },
       { type: 'windmill', count: 1 },
     ],
@@ -120,7 +124,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       loose('fan', 'fan', 120, 200),
       loose('mill', 'windmill', 300, 200),
       { ...loose('timer', 'fuse', 760, 220), flipped: true },
-      loose('ramp', 'plank', 760, 580, { width: 220 }, 30),
+      loose('ramp', 'plank', 780, 580, { width: 220 }, 30),
       loose('gen', 'generator', 220, 360),
       loose('turn', 'mirror', 540, 520, undefined, -45),
     ],
@@ -135,7 +139,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     autoResetAfter: 10,
     goalDescription: 'Get the steel ball into the basket.',
     hints: [
-      'A delayed start gives the drive time to send the load the other way.',
+      'One generator can feed both the release and the return trip.',
       'Start the fan from a fuse, generate power for both the laser and conveyor motor, reverse the gear train, and bridge the final gap.',
     ],
     parts: [
@@ -161,7 +165,6 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { type: 'generator', count: 1 },
       { type: 'gear', count: 1 },
       { type: 'plank', count: 1, props: { width: 180 } },
-      { type: 'mirror', count: 1 },
     ],
     solutionParts: [
       loose('timer', 'fuse', 260, 460),
@@ -183,7 +186,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     autoResetAfter: 6,
     goalDescription: 'Ring the high bell with the balloon.',
     hints: [
-      'Catch the rising load with a gust at the moment it reaches the opening.',
+      'Time the gust so the balloon reaches the bell before rising past it.',
       'Guide the steel ball onto the boxing glove button to wake the generator, then tune the fuse length so the breeze catches the rising balloon on line with the bell.',
     ],
     parts: [
@@ -202,7 +205,6 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { type: 'boxing_glove', count: 1 },
       { type: 'generator', count: 1 },
       { type: 'fuse', count: 1 },
-      { type: 'windmill', count: 1 },
     ],
     solutionParts: [
       loose('ramp', 'plank', 80, 200, { width: 120 }, 30),

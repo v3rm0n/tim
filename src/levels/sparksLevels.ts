@@ -17,6 +17,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     parts: [
       part('steel', 'steel_ball', 100, 100),
       part('bench', 'plank', 260, 311, { width: 140 }),
+      part('shield', 'plank', 180, 500, { width: 360 }, 90),
       part('baffle', 'plank', 520, 220, { width: 240 }, 90),
       part('wax', 'candle', 860, 510, unlit),
       part('stand', 'plank', 860, 549, { width: 80 }),
@@ -24,7 +25,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     links: [],
     inventory: [
       { type: 'plank', count: 1, props: { width: 160 } },
-      { type: 'mirror', count: 3 },
+      { type: 'mirror', count: 2 },
       { type: 'magnifier', count: 1 },
       { type: 'flashlight', count: 1 },
     ],
@@ -39,12 +40,13 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 47, act: 9, title: 'SKYWRITER', slug: 'skywriter', icon: 'flashlight',
     autoResetAfter: 11,
-    goalDescription: 'Break the brick roof and send the rocket out through the top of the board.',
+    goalDescription: 'Send the steel ball down your ramp, break the brick roof and fly the rocket out the top.',
     hints: [
       'Carry light from the upper workbench down into the lower compartment.',
       'Guide the steel ball onto the flashlight button on the upper bench, reflect the beam down past the divider, and focus it on the red fuse tip.',
     ],
     objectives: [
+      { kind: 'route', label: 'Steel on ramp', mover: 'steel_ball', targets: ['plank'] },
       { kind: 'broken', label: 'Roof', targets: ['roof'] },
       { kind: 'exit', edge: 'top', label: 'Top exit', targets: ['ship'] },
     ],
@@ -63,7 +65,6 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       { type: 'flashlight', count: 1 },
       { type: 'mirror', count: 1 },
       { type: 'magnifier', count: 1 },
-      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('ramp', 'plank', 140, 200, { width: 160 }, 15),
@@ -87,6 +88,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
     parts: [
       part('steel', 'steel_ball', 100, 130),
       part('bench', 'plank', 120, 291, { width: 140 }),
+      part('shield', 'plank', 340, 210, { width: 340 }, 90),
       part('pad', 'plank', 480, 389, { width: 120 }),
       part('first', 'brick_wall', 580, 360, undefined, 90),
       part('near', 'candle', 720, 420, unlit),
@@ -101,7 +103,6 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       { type: 'magnifier', count: 1 },
       { type: 'fuse', count: 1, props: { width: 220 } },
       { type: 'rocket', count: 1 },
-      { type: 'plank', count: 1, props: { width: 140 } },
       { type: 'flashlight', count: 1 },
     ],
     solutionParts: [
@@ -137,7 +138,6 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       { type: 'generator', count: 1 },
       { type: 'fan', count: 1, props: socket },
       { type: 'eye_hook', count: 2 },
-      { type: 'windmill', count: 1 },
     ],
     solutionParts: [
       loose('runner', 'gerbil', 160, 360),
@@ -156,12 +156,13 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 50, act: 9, title: 'SMOKE SIGNALS', slug: 'smoke-signals', icon: 'brick_wall',
     autoResetAfter: 16,
-    goalDescription: 'Launch both rockets, break both brick sections and pop both balloons.',
+    goalDescription: 'Press the trip switch, launch both rockets, break both brick sections and pop both balloons.',
     hints: [
       'The first launch can clear a path for the second ignition.',
       'Stretch the first fuse to reach the rocket. Demolish the brick shelf so the falling steel ball rolls onto the trip switch, then wire and focus the upper beam to ignite the second launch.',
     ],
     objectives: [
+      { kind: 'triggered', label: 'Trip switch', targets: ['button'] },
       { kind: 'launched', label: 'Rockets', targets: ['one', 'two'] },
       { kind: 'broken', label: 'Walls', targets: ['shelf', 'roof'] },
       { kind: 'popped', label: 'Popped', targets: ['left', 'right'] },
@@ -176,6 +177,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       part('button', 'switch', 560, 580),
       part('swBase', 'plank', 560, 610, { width: 120 }),
       part('bench', 'plank', 560, 271, { width: 140 }),
+      part('screen', 'plank', 660, 480, { width: 400 }, 90),
       part('two', 'rocket', 920, 460),
       part('rightPad', 'plank', 960, 553, { width: 80 }),
       part('roof', 'brick_wall', 920, 260),
@@ -189,7 +191,6 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       { type: 'flashlight', count: 1 },
       { type: 'mirror', count: 1 },
       { type: 'magnifier', count: 1 },
-      { type: 'spring', count: 1 },
     ],
     solutionParts: [
       loose('start', 'fuse', 220, 540, { width: 200 }),

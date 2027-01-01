@@ -155,10 +155,10 @@ test('Spring Fling shows the last bounce only on the layout that produced it', a
     const drop = await boardPoint(page, x, y);
     await swipe(page, start, drop.x - start.x, drop.y - start.y);
   }
-  await place(/plank, 1 remaining/i, 360, 280);
+  // A level spring sends the ball over the wall but short of the basket.
+  await place(/plank, 1 remaining/i, 180, 500);
   await page.getByTitle('Rotate Right (E)').tap();
-  await page.getByTitle('Rotate Right (E)').tap();
-  await place(/spring, 1 remaining/i, 500, 440);
+  await place(/spring, 1 remaining/i, 340, 580);
   await page.getByTitle('Speed: Normal (1x)').tap();
   await page.getByTitle('Speed: Slow-Mo (0.25x)').tap();
   await button(page, 'Play').tap();
@@ -167,15 +167,15 @@ test('Spring Fling shows the last bounce only on the layout that produced it', a
   // Look for the red dashes above the wall, clear of the parts and controls.
   const highArc = () => page.locator('.playfield canvas').evaluate((canvas: HTMLCanvasElement) => {
     const scale = canvas.width / 1280;
-    const { data } = canvas.getContext('2d')!.getImageData(640 * scale, 50 * scale, 150 * scale, 100 * scale);
+    const { data } = canvas.getContext('2d')!.getImageData(430 * scale, 200 * scale, 150 * scale, 120 * scale);
     for (let i = 0; i < data.length; i += 4) {
       if (data[i] - data[i + 1] > 70) return true;
     }
     return false;
   });
   await expect.poll(highArc).toBe(true);
-  const start = await boardPoint(page, 500, 440);
-  const end = await boardPoint(page, 480, 480);
+  const start = await boardPoint(page, 340, 580);
+  const end = await boardPoint(page, 380, 620);
   await swipe(page, start, end.x - start.x, end.y - start.y, true);
   await expect.poll(highArc).toBe(true);
   await swipe(page, start, end.x - start.x, end.y - start.y);
@@ -302,17 +302,17 @@ test('rails keep their touch size and the board stays fixed through hints, wirin
   expect(await board.boundingBox()).toEqual(bounds);
 });
 
-test('all ten challenge parts are reachable, and rotation preserves placement and length', async ({ page }) => {
+test('all eight finale parts are reachable, and rotation preserves placement and length', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 270 });
   await puzzle(page, /the indirect masterpiece/i);
   const all = button(page, 'All parts');
   await all.tap();
   const picker = page.getByRole('dialog');
-  await expect(picker.locator('.phone-grid button')).toHaveCount(10);
+  await expect(picker.locator('.phone-grid button')).toHaveCount(8);
   expect(await picker.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
-  await button(picker, 'Spring').tap();
+  await button(picker, 'Magnifying Glass').tap();
   await expect(picker).toHaveCount(0);
-  await expect(button(page, /spring, 1 remaining/i)).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, /magnifying glass, 1 remaining/i)).toHaveAttribute('aria-pressed', 'true');
   await all.tap();
   await button(picker, 'Plank').tap();
   await tapBoard(page, 380, 200);
