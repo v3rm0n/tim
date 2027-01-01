@@ -29,8 +29,8 @@ export function getPegboardBackdrop(targetPixelW = 2560, targetPixelH = 1440, ti
   return canvas;
 }
 
-// Keep the holes under the machine fixed while the wood extends behind
-// the desktop tray or both phone rails. Measure the fitted field, never its zoomed canvas.
+// The wood extends behind the desktop tray or the phone caption.
+// Register the holes to the fitted field, never its zoomed canvas.
 export function paintWorkshopBackdrop(canvas: HTMLCanvasElement, frame: DOMRect, field: DOMRect, dpr: number) {
   const scale = BOARD_WIDTH / field.width;
   const W = frame.width * scale;
@@ -39,12 +39,12 @@ export function paintWorkshopBackdrop(canvas: HTMLCanvasElement, frame: DOMRect,
   const y = (field.top - frame.top) * scale;
   const w = Math.round(Math.max(W, Math.min(3840, frame.width * dpr)));
   const h = Math.round(Math.max(H, Math.min(2160, frame.height * dpr)));
-  // Only phones have controls on the left, with a six-pixel gutter.
-  const rail = x > 0 ? 5 * scale : FRAME_THICKNESS;
+  const phone = canvas.closest('.phone') !== null;
+  const rail = phone ? 5 * scale : FRAME_THICKNESS;
   // The phone surround also covers the caption and home indicator. Its
   // inner lip must meet the physics floor where objects and shadows stop.
-  const bottom = x > 0 ? H - (y + BOARD_HEIGHT - FRAME_THICKNESS) : rail;
-  const grid = x > 0 ? undefined : desktopGrid(W, y);
+  const bottom = phone ? H - (y + BOARD_HEIGHT - FRAME_THICKNESS) : rail;
+  const grid = phone ? undefined : desktopGrid(W, y);
   paintPegboard(canvas, w, h, { width: W, height: H, rail, bottom, offsetX: x, offsetY: y,
     holes: grid?.holes, radius: grid?.radius });
   return {

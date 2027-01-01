@@ -12,20 +12,23 @@
   color: var(--phone-ink);
   container-type: size;
 }
-/* Extend only the wood and guides through the home indicator inset.
-   The controls and fitted playfield stay inside the safe area. */
+/* Keep the frame between the controls, even when height limits the board.
+   Only the wood and guides extend through the home indicator inset. */
+.phone .workshop-backdrop, .phone .placement-guides, .phone .playfield {
+  grid-area: field;
+  width: min(100%, 100cqh * 16 / 9);
+}
 .phone .workshop-backdrop, .phone .placement-guides {
   display: block;
   position: absolute;
-  inset: -6px auto auto -6px;
-  width: calc(100% + 12px);
+  inset: -6px 0 auto;
+  margin-inline: auto;
   height: calc(100% + 6px + var(--bottom-gutter));
   pointer-events: none;
-  box-shadow: none;
 }
+.phone .workshop-backdrop { box-shadow: 0 3px 10px #52371530; }
 .phone .playfield {
   place-self: center;
-  width: min(100%, 100cqh * 16 / 9);
   height: auto;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -47,7 +50,6 @@
 .phone-caption, .phone-notice {
   grid-area: field;
   place-self: center;
-  width: 100%;
   min-width: 0;
   min-height: 44px;
   display: flex;
@@ -65,6 +67,7 @@
   z-index: 1;
 }
 .phone-caption {
+  width: calc(100% - 12px);
   height: 44px;
   translate: 0 calc((100cqw - 116px) * 9 / 32 + 4px);
 }
@@ -103,8 +106,8 @@
   min-height: 0;
   gap: 8px;
 }
-.phone-left { grid-area: left; justify-content: space-between; left: 3px; }
-.phone-right { grid-area: right; justify-content: center; right: 3px; }
+.phone-left { grid-area: left; justify-content: space-between; }
+.phone-right { grid-area: right; justify-content: center; }
 .phone :is(button, select) { touch-action: manipulation; }
 .phone :is(button, select):focus-visible { outline: 2px solid #267573; outline-offset: -2px; }
 .phone-play-group, .phone-cluster, .phone-bank { display: flex; flex-direction: column; }

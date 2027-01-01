@@ -242,27 +242,30 @@ test('landscape oak meets the level 60 floor and fills the home indicator inset 
   await session.detach();
 });
 
-test('rails keep their touch size and the board stays fixed through hints, wiring and playback', async ({ page }) => {
+test('phone controls stay outside the pegboard and the board stays fixed through hints, wiring and playback', async ({ page }) => {
   await puzzle(page, /the works/i);
   const session = await page.context().newCDPSession(page);
   const board = page.locator('.playfield');
   for (const [width, height, expectedWidth] of [[568, 320, 440], [640, 270, 459], [667, 375, 539], [844, 390, 640]]) {
     await page.setViewportSize({ width, height });
-    if (width === 844) {
-      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 44, right: 44, top: 0, bottom: 21 } });
+    const inset = width === 844 ? 44 : 0;
+    if (inset) {
+      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: inset, right: inset, top: 0, bottom: 21 } });
     }
     await expect.poll(async () => Math.round((await board.boundingBox())!.width)).toBe(expectedWidth);
     const frame = page.locator('.workshop-backdrop');
     await expect(frame).toBeInViewport({ ratio: 1 });
     const wood = (await frame.boundingBox())!;
     const field = (await board.boundingBox())!;
-    for (const side of ['left', 'right']) {
-      const rail = (await page.locator('.phone-' + side).boundingBox())!;
-      expect(rail.x).toBeGreaterThan(wood.x);
-      expect(rail.x + rail.width).toBeLessThan(wood.x + wood.width);
-      if (side === 'left') expect(rail.x + rail.width).toBeLessThan(field.x);
-      else expect(rail.x).toBeGreaterThan(field.x + field.width);
-    }
+    expect(wood.x).toBeCloseTo(field.x, 1);
+    expect(wood.width).toBeCloseTo(field.width, 1);
+    expect(await page.locator('.placement-guides').boundingBox()).toEqual(wood);
+    const left = (await page.locator('.phone-left').boundingBox())!;
+    const right = (await page.locator('.phone-right').boundingBox())!;
+    expect(left.x).toBeGreaterThanOrEqual(inset);
+    expect(left.x + left.width).toBeLessThan(wood.x);
+    expect(right.x).toBeGreaterThan(wood.x + wood.width);
+    expect(right.x + right.width).toBeLessThanOrEqual(width - inset);
     const buttons = page.locator('.phone-left button, .phone-right button');
     await expect.poll(() => buttons.evaluateAll(nodes => nodes.every(node => {
       const r = node.getBoundingClientRect();
