@@ -4,6 +4,7 @@ import { loose, part } from './builders';
 export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 41, act: 8, title: 'FIRST LIGHT', slug: 'first-light', icon: 'generator',
+    autoResetAfter: 6,
     goalDescription: 'Power the laser around the partition to ring the brass bell.',
     hints: [
       'Turn the opening fall into electricity, then send light past the barrier.',
@@ -35,6 +36,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 42, act: 8, title: 'BURN AFTER READING', slug: 'burn-after-reading', icon: 'candle',
+    autoResetAfter: 14,
     goalDescription: 'Burn the seesaw tether and power the conveyor to deliver the steel ball.',
     hints: [
       'The drive can only start once the tether lets the moving load through.',
@@ -77,6 +79,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 43, act: 8, title: 'CROSS FIRE', slug: 'cross-fire', icon: 'fuse',
+    autoResetAfter: 7,
     goalDescription: 'Cut the swinging bucket onto the trip switch and fire the powered laser into the light sensor.',
     hints: [
       'Start the power supply and the release on separate paths.',
@@ -125,6 +128,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 44, act: 8, title: 'HOT START', slug: 'hot-start', icon: 'windmill',
+    autoResetAfter: 10,
     goalDescription: 'Get the steel ball into the basket.',
     hints: [
       'A delayed start gives the drive time to send the load the other way.',
@@ -172,6 +176,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
   },
   {
     id: 45, act: 8, title: 'CATCH THE DRAFT', slug: 'catch-the-draft', icon: 'fan',
+    autoResetAfter: 6,
     goalDescription: 'Ring the high bell with the balloon.',
     hints: [
       'Catch the rising load with a gust at the moment it reaches the opening.',

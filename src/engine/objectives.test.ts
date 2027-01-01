@@ -92,4 +92,31 @@ describe('Objective groups', () => {
     expect(new ObjectiveTracker([goal]).step(parts, 1)).toBeUndefined();
     expect(new ObjectiveTracker([{ ...goal, holdFor: 1 }]).step(parts, 1)).toBe(p);
   });
+
+  it('distinguishes a quiet machine from one still burning a timed fuse', () => {
+    const wax = part('wax', 'candle', 260, 440);
+    const timer = part('timer', 'fuse', 380, 400, { width: 240 });
+    const shelf = part('shelf', 'plank', 260, 479, { width: 100 });
+    for (const lit of [false, true]) {
+      const candle = { ...wax, props: { initiallyPowered: lit } };
+      const sim = new PhysicsSimulation([shelf, candle, timer], [], undefined, { detectFailure: true });
+      try {
+        for (let frame = 0; frame < 150; frame++) sim.step();
+        expect(sim.getStates().find(state => state.id === 'timer')?.powered).toBe(lit);
+        if (lit) expect(sim.getRunFailure()).toBeUndefined();
+        else expect(sim.getRunFailure()?.message).toBe('Nothing is moving.');
+      } finally { sim.destroy(); }
+    }
+  });
+
+  it('recognizes when the only mover a marked bell can accept has popped', () => {
+    const air = part('air', 'balloon', 400, 300);
+    const pin = part('pin', 'pin', 400, 270);
+    const bell = part('bell', 'bell', 900, 200, { acceptBall: 'balloon' });
+    const sim = new PhysicsSimulation([air, pin, bell], [], undefined, { detectFailure: true });
+    try {
+      sim.step();
+      expect(sim.getRunFailure()?.message).toBe('A required balloon popped.');
+    } finally { sim.destroy(); }
+  });
 });

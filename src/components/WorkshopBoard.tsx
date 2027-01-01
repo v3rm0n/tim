@@ -10,7 +10,7 @@ import { linkOptions, occupies, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
 import { restoreBuildDraft, saveBuildDraft } from '../engine/buildDraft';
 import { isPartDrag, isPointerEditing } from '../engine/boardInteraction';
-import { AUTO_RESET_SECONDS, useWorkshopLoop, type WinInfo, type WorkshopRuntime } from './useWorkshopLoop';
+import { useWorkshopLoop, type WinInfo, type WorkshopRuntime } from './useWorkshopLoop';
 import { useWorkshopPointer, type WorkshopBuild } from './useWorkshopPointer';
 import { PART_CATALOG } from '../engine/partCatalog';
 import {
@@ -71,9 +71,9 @@ const arrowSteps = new Map([
 
 function loadAutoReset(): boolean {
   try {
-    return localStorage.getItem(AUTO_RESET_KEY) === 'true';
+    return localStorage.getItem(AUTO_RESET_KEY) !== 'false';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -118,6 +118,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const hintRef = useRef(hintPlacement);
   const [toast, setToast] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
+  const [resetRemaining, setResetRemaining] = useState<number | null>(null);
   const [runFailure, setRunFailure] = useState<string | null>(null);
   const [workshopError, setWorkshopError] = useState<string | null>(null);
 
@@ -187,6 +188,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     runRef.current.mode = 'build';
     setMode('build');
     setProgress('');
+    setResetRemaining(null);
     setRunFailure(null);
     setPaused(false);
     setWonInfo(null);
@@ -212,13 +214,15 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     setWorkshopError(null);
 
     try {
-      runRef.current.sim = new Simulation(buildRef.current.parts, buildRef.current.links, level?.objectives);
+      runRef.current.sim = new Simulation(buildRef.current.parts, buildRef.current.links,
+        level?.objectives, { detectFailure: !!level });
     } catch (error) {
       console.error('Could not start the contraption', error);
       setWorkshopError('The contraption could not start. Edit the build and try again.');
       return;
     }
     setProgress('');
+    setResetRemaining(level?.autoResetAfter ?? null);
     setRunFailure(null);
     setMode('play');
     setPaused(false);
@@ -239,9 +243,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     } catch {
       // The toggle still works for the open board when storage is unavailable.
     }
-    showToastMsg(enabled
-      ? `Auto reset on after ${AUTO_RESET_SECONDS} simulation seconds without a win.`
-      : 'Auto reset off.');
+    showToastMsg(enabled ? 'Auto reset on.' : 'Auto reset off.');
   }
 
   const handleTogglePause = useCallback(() => {
@@ -343,7 +345,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   }, [stopRun, cancelInteraction]);
 
   useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level, hintRef,
-    onLevelComplete, handleReset, handleFrameError, setProgress, setRunFailure, setWonInfo });
+    onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo });
 
   const applySandboxImport = useCallback(({ parts, links }: WorkshopBuild) => {
     setSelectedId(null);
@@ -557,7 +559,10 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           alignRight={messageOnRight}
           goal={level?.goalDescription}
           hint={hintText && `Hint ${hintStep} of ${hintCount} · ${hintText}`}
-          progress={mode === 'play' ? progress : undefined}
+          progress={mode === 'play' ? [
+            progress,
+            autoReset && resetRemaining !== null ? `Auto reset in ${resetRemaining}s` : '',
+          ].filter(Boolean).join(' · ') : undefined}
           failure={workshopError ?? runFailure}
           power={powerNotice}
           wire={selectedResponse ? wireNotices[selectedResponse] : undefined}

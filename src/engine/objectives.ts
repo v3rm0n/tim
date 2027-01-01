@@ -1,5 +1,5 @@
 import { BOARD_HEIGHT, BOARD_WIDTH, BoardEdge, FRAME_THICKNESS, Objective, RuntimePartState } from '../types/game';
-import { getPartDimensions } from './partCatalog';
+import { getPartDimensions, PART_CATALOG } from './partCatalog';
 
 // Only nominated movers can pass through their exit. All ordinary contacts
 // still use Rapier's default groups, including the other three frame edges.
@@ -33,6 +33,21 @@ function matches(rule: Objective, p: RuntimePartState): boolean {
     case 'triggered': return !!p.triggered;
     case 'exit': return p.exited === rule.edge;
   }
+}
+
+export function lostPartMessage(part: RuntimePartState) {
+  const name = PART_CATALOG[part.type].name.toLowerCase();
+  if (part.exited) return `A required ${name} left the board.`;
+  if (part.popped) return `A required ${name} popped.`;
+  if (part.broken || part.spent) return `A required ${name} was destroyed.`;
+}
+
+export function lostGoalMover(goal: RuntimePartState, parts: readonly RuntimePartState[]) {
+  const type = goal.props?.acceptBall;
+  if (!type || type === 'any' || goal.goalTriggered) return;
+  const movers = parts.filter(part => part.type === type);
+  const loss = movers[0] && lostPartMessage(movers[0]);
+  return loss && movers.every(lostPartMessage) ? loss : undefined;
 }
 
 export class ObjectiveTracker {
@@ -79,5 +94,24 @@ export class ObjectiveTracker {
       const seconds = Math.min(holdFor, Math.floor((this.elapsed[i] + 1e-8) * 10) / 10);
       return `${count} · ${seconds.toFixed(1)}/${holdFor} s`;
     }).join(' · ');
+  }
+
+  get holding(): boolean {
+    return this.rules.some((rule, i) => this.elapsed[i] > 0 && this.elapsed[i] < (rule.holdFor ?? 0));
+  }
+
+  findImpossibleTarget(parts: ReadonlyMap<string, RuntimePartState>): string | undefined {
+    for (const rule of this.rules) {
+      for (const id of rule.targets) {
+        const part = parts.get(id);
+        if (!part || matches(rule, part)) continue;
+        const loss = lostPartMessage(part);
+        if (loss) return loss;
+        if (rule.kind === 'rung' || rule.kind === 'filled') {
+          const moverLoss = lostGoalMover(part, [...parts.values()]);
+          if (moverLoss) return moverLoss;
+        }
+      }
+    }
   }
 }

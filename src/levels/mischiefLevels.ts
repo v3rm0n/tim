@@ -4,6 +4,7 @@ import { loose, part } from './builders';
 export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 36, act: 7, title: 'THIRD TIME UP', slug: 'third-time-up', icon: 'trampoline',
+    autoResetAfter: 20,
     goalDescription: 'Free the bucket and launch the rubber ball over the wall into the basket.',
     hints: [
       'Repeated bounces can reach a release that the first bounce misses.',
@@ -39,6 +40,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   },
   {
     id: 37, act: 7, title: 'SECOND WIND', slug: 'second-wind', icon: 'bellows',
+    autoResetAfter: 11,
     goalDescription: 'Free the tethered balloon and ring the high bell with the rubber ball.',
     hints: [
       'Free the floating load from below so it can set off a gust.',
@@ -78,6 +80,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   },
   {
     id: 38, act: 7, title: 'RIGHT HOOK', slug: 'right-hook', icon: 'boxing_glove',
+    autoResetAfter: 20,
     goalDescription: 'Ring the high marked bell with the rubber ball.',
     hints: [
       'Turn a falling load into a horizontal push, then a swing.',
@@ -112,6 +115,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   },
   {
     id: 39, act: 7, title: 'SPECIAL DELIVERY', slug: 'special-delivery', icon: 'domino',
+    autoResetAfter: 7,
     goalDescription: 'Ring the bell with the rubber ball.',
     hints: [
       'The first impact can throw a small load into the drive.',
@@ -143,6 +147,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   },
   {
     id: 40, act: 7, title: 'ONE-TWO PUNCH', slug: 'one-two-punch', icon: 'gerbil',
+    autoResetAfter: 17,
     goalDescription: 'Release the cargo and catch the steel ball in the basket.',
     hints: [
       'Use successive impacts to turn a bounce into a change of direction.',

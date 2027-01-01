@@ -7,6 +7,7 @@ const socket = { requiresPower: true };
 export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 46, act: 9, title: 'IN FOCUS', slug: 'in-focus', icon: 'magnifier',
+    autoResetAfter: 6,
     goalDescription: 'Keep the candle burning for one second.',
     hints: [
       'Turn the opening impact into a narrow spot of heat on the far side.',
@@ -36,6 +37,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   },
   {
     id: 47, act: 9, title: 'SKYWRITER', slug: 'skywriter', icon: 'flashlight',
+    autoResetAfter: 11,
     goalDescription: 'Break the brick roof and send the rocket out through the top of the board.',
     hints: [
       'Carry light from the upper workbench down into the lower compartment.',
@@ -71,6 +73,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   },
   {
     id: 48, act: 9, title: 'AFTERBURN', slug: 'afterburn', icon: 'rocket',
+    autoResetAfter: 9,
     goalDescription: 'Break both walls and leave the two rightmost candles lit.',
     hints: [
       'Delay ignition until the moving load lines up with both barriers.',
@@ -109,6 +112,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   },
   {
     id: 49, act: 9, title: 'BIRTHDAY SURPRISE', slug: 'birthday-surprise', icon: 'candle',
+    autoResetAfter: 8,
     goalDescription: 'Keep all three candles out for three seconds without popping either balloon.',
     hints: [
       'Put out the flames with a single breeze while keeping the fragile loads low.',
@@ -149,6 +153,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   },
   {
     id: 50, act: 9, title: 'SMOKE SIGNALS', slug: 'smoke-signals', icon: 'brick_wall',
+    autoResetAfter: 16,
     goalDescription: 'Launch both rockets, break both brick sections and pop both balloons.',
     hints: [
       'The first launch can clear a path for the second ignition.',

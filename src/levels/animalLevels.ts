@@ -7,6 +7,7 @@ const socket = { requiresPower: true };
 export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 51, act: 10, title: 'HIDE & SQUEAK', slug: 'hide-and-squeak', icon: 'mouse',
+    autoResetAfter: 12,
     goalDescription: 'Drop the cat onto the starting shelf and guide the mouse safely into the mouse hole.',
     hints: [
       'Start the chase from behind and give the runner two smaller gaps to cross.',
@@ -37,6 +38,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   },
   {
     id: 52, act: 10, title: 'GONE FISHING', slug: 'gone-fishing', icon: 'fishbowl',
+    autoResetAfter: 9,
     goalDescription: 'Open the trapdoor and deliver the steel ball to the left basket while the cat watches the fish.',
     hints: [
       'Use the chase to release a heavy load that can feed the return trip.',
@@ -82,6 +84,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   },
   {
     id: 53, act: 10, title: 'ROOM SERVICE', slug: 'room-service', icon: 'conveyor', iconLoad: 'steel_ball',
+    autoResetAfter: 12,
     goalDescription: 'Get the mouse home and ring the bell with the steel ball.',
     hints: [
       'The first arrival can release the weight for the next stage.',
@@ -127,6 +130,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   },
   {
     id: 54, act: 10, title: 'CATAPULT', slug: 'catapult', icon: 'cat',
+    autoResetAfter: 7,
     goalDescription: 'Breach the brick wall, get the mouse into the mouse hole, and keep the cat watching the fish for two seconds.',
     hints: [
       'Use the pursuit both to start the launch and to reach the high landing.',
@@ -168,6 +172,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   },
   {
     id: 55, act: 10, title: 'HOUSE GUESTS', slug: 'house-guests', icon: 'mouse_hole',
+    autoResetAfter: 12,
     goalDescription: 'Get both mice home and keep the upstairs cat watching the fish for two seconds.',
     hints: [
       'Keep the upper chase busy long enough to open the lower route.',

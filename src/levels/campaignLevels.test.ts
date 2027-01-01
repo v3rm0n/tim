@@ -13,10 +13,16 @@ beforeAll(initRapier);
 
 const bySlug = (slug: string) => ALL_LEVELS.find(level => level.slug === slug)!;
 
-function wins(level: LevelDefinition, parts = level.solutionParts ?? [], links = level.solutionLinks ?? [], seconds = 12) {
-  const sim = new PhysicsSimulation([...level.parts, ...parts], [...level.links, ...links], level.objectives);
+function wins(level: LevelDefinition, parts = level.solutionParts ?? [], links = level.solutionLinks ?? [],
+  seconds = 12, detectFailure = false) {
+  const sim = new PhysicsSimulation([...level.parts, ...parts], [...level.links, ...links],
+    level.objectives, { detectFailure });
   try {
-    for (let frame = 0; frame < 60 * seconds && !sim.isWon(); frame++) sim.step();
+    for (let frame = 0; frame < 60 * seconds && !sim.isWon(); frame++) {
+      sim.step();
+      const failure = sim.getRunFailure();
+      if (failure) throw new Error(`${level.slug}: ${failure.message} at ${failure.at.toFixed(2)}s`);
+    }
     return sim.isWon();
   } finally {
     sim.destroy();
@@ -119,7 +125,7 @@ describe('All puzzles', () => {
 
       it('stays unsolved for 30 seconds untouched and wins within 12 seconds when built', () => {
         expect(wins(level, [], [], 30)).toBe(false);
-        expect(wins(level)).toBe(true);
+        expect(wins(level, solution, level.solutionLinks, Math.min(12, level.autoResetAfter), true)).toBe(true);
       });
 
       if (level.solutionLinks?.length) {

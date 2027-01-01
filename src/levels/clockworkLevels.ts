@@ -7,6 +7,7 @@ const socket = { requiresPower: true };
 export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 56, act: 11, title: 'WIND IT BACK', slug: 'wind-it-back', icon: 'jack_box',
+    autoResetAfter: 10,
     goalDescription: 'Ring the bell beyond the wall with the steel ball.',
     hints: [
       'Change the direction of the drive before launching the load to the left.',
@@ -42,6 +43,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 57, act: 11, title: 'PULL FOR LIGHT', slug: 'pull-for-light', icon: 'bulb',
+    autoResetAfter: 9,
     goalDescription: 'Turn on the pull-cord bulb and keep the candle burning for two seconds.',
     hints: [
       'Use a falling weight to turn on a light that starts a fire elsewhere.',
@@ -78,6 +80,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 58, act: 11, title: 'SUN MILL', slug: 'sun-mill', icon: 'solar_panel',
+    autoResetAfter: 6,
     goalDescription: 'Keep the fan running for two seconds and catch the steel ball in the left basket.',
     hints: [
       'Turn light into airflow, then use that airflow to change the return direction.',
@@ -119,6 +122,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 59, act: 11, title: 'AIR MAIL', slug: 'air-mail', icon: 'rocket',
+    autoResetAfter: 13,
     goalDescription: 'Light the pull-cord bulb, break the roof and send the rocket out through the top of the board.',
     hints: [
       'The first launch should deliver weight to the mechanism that starts the second.',
@@ -164,6 +168,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   },
   {
     id: 60, act: 11, title: 'MIDNIGHT SPECIAL', slug: 'midnight-special', icon: 'jack_box', iconLoad: 'mouse',
+    autoResetAfter: 12,
     goalDescription: 'Get the mouse home, run the motor and keep the cat watching the fish for two seconds.',
     hints: [
       'Carry light across the divide before starting the final chase.',

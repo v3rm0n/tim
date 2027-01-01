@@ -4,6 +4,7 @@ import { loose, part } from './builders';
 export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 31, act: 6, title: 'LIGHT TOUCH', slug: 'light-touch', icon: 'seesaw',
+    autoResetAfter: 11,
     goalDescription: 'Get the rubber ball into the basket beyond the barrier.',
     hints: [
       'Make lift on one side turn into forward motion on the other.',
@@ -30,6 +31,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   },
   {
     id: 32, act: 6, title: 'WAKE-UP CALL', slug: 'wake-up-call', icon: 'eye_hook',
+    autoResetAfter: 10,
     goalDescription: 'Ring the high bell with the rubber ball.',
     hints: [
       'The hanging weight needs a running start to wake the drive.',
@@ -59,6 +61,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   },
   {
     id: 33, act: 6, title: 'FREIGHT LIFT', slug: 'freight-lift', icon: 'pulley',
+    autoResetAfter: 9,
     goalDescription: 'Load the counterweight hoist and raise the rubber ball to ring the high bell.',
     hints: [
       'Put the heavier load to work lifting the lighter one.',
@@ -87,6 +90,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   },
   {
     id: 34, act: 6, title: 'POINT TAKEN', slug: 'point-taken', icon: 'scissors',
+    autoResetAfter: 13,
     goalDescription: 'Cut the balloon tether and deliver the steel ball into the marked basket.',
     hints: [
       'Free the tether in two stages to open the route for the falling load.',
@@ -123,6 +127,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   },
   {
     id: 35, act: 6, title: 'UNDER TENSION', slug: 'under-tension', icon: 'bucket',
+    autoResetAfter: 12,
     goalDescription: 'Catch the steel ball in the corner basket.',
     hints: [
       'Raise one side while freeing the other, then clear the upper obstacle.',

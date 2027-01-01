@@ -9,6 +9,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'SPLIT-SECOND EXCHANGE',
     slug: 'split-second-exchange',
+    autoResetAfter: 21,
     icon: 'gear',
     goalDescription: 'Free the tethered seesaw and hold both balls in their matching baskets for one second.',
     hints: [
@@ -63,6 +64,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'BLACKOUT WORKSHOP',
     slug: 'blackout-workshop',
+    autoResetAfter: 7,
     icon: 'generator',
     goalDescription: 'Keep the solar panel lit for one second, run the motor, and pull the sheltered bell.',
     hints: [
@@ -117,6 +119,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'FRAGILE CARGO',
     slug: 'fragile-cargo',
+    autoResetAfter: 6,
     icon: 'rocket',
     goalDescription: 'Keep both candles out for two seconds, protect both balloons, break the roof and launch the rocket out the top.',
     hints: [
@@ -175,6 +178,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'CAT BURGLAR',
     slug: 'cat-burglar',
+    autoResetAfter: 15,
     icon: 'mouse_hole',
     goalDescription: 'Keep the lower cat watching the fish for two seconds, light the pull-cord bulb, and get both mice into their mouse holes.',
     hints: [
@@ -235,6 +239,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     act: 'bonus',
     title: 'THE INDIRECT MASTERPIECE',
     slug: 'the-indirect-masterpiece',
+    autoResetAfter: 13,
     icon: 'jack_box',
     iconLoad: 'steel_ball',
     goalDescription: 'Distract the cat for two seconds, shelter the mouse, light the pull-cord bulb, breach the roof, and launch the rocket out the top.',

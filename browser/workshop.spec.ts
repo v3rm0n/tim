@@ -148,3 +148,16 @@ test('reveals puzzle hints one step at a time', async ({ page }) => {
   await page.getByRole('button', { name: 'Hide puzzle hint' }).click();
   await expect(hint).toHaveCount(0);
 });
+
+test('counts down to an automatic return to Build after an unsuccessful run', async ({ page }) => {
+  await openPuzzle(page, /first roll/i);
+  const auto = page.getByRole('button', { name: 'Auto reset on failure' });
+  await expect(auto).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTitle('Speed: Normal (1x)').click();
+  await page.getByTitle('Speed: Slow-Mo (0.25x)').click();
+  await page.getByTitle('Run contraption (Space)').click();
+  await expect(page.getByText(/auto reset in \ds/i)).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Back to Build.', { timeout: 9000 });
+  await expect(page.getByTitle('Run contraption (Space)')).toBeEnabled();
+  await expect(page.getByRole('button', { name: /plank, 2 remaining/i })).toBeVisible();
+});

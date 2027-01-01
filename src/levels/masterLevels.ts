@@ -7,6 +7,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'LIGHT WORK',
     slug: 'light-work',
+    autoResetAfter: 7,
     goalDescription: 'Both balls must be in their matching baskets at the same time.',
     hints: [
       'The two loads share a route at first but must finish on different sides.',
@@ -45,6 +46,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'POP GOES THE MOTOR',
     slug: 'pop-goes-the-motor',
+    autoResetAfter: 9,
     goalDescription: 'Get the steel ball into the basket on the left.',
     hints: [
       'Use a breeze to lift the floating load, then counter it to keep the load low.',
@@ -81,6 +83,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'DOUBLE DUTY',
     slug: 'double-duty',
+    autoResetAfter: 9,
     goalDescription: 'Catch the rubber ball in the marked basket.',
     hints: [
       'One stream of air can move a load and drive another part of the machine.',
@@ -122,6 +125,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'RETURN FLIGHT',
     slug: 'return-flight',
+    autoResetAfter: 6,
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['return-flight-bucket'] },
       { kind: 'rung', label: 'Bell', targets: ['return-flight-goal'] },
@@ -160,6 +164,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     act: 5,
     title: 'THE WORKS',
     slug: 'the-works',
+    autoResetAfter: 13,
     goalDescription: 'Ring the bell on the far left with the rubber ball.',
     hints: [
       'Start the low chain first, then send the returning load beneath the shelf.',

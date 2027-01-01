@@ -119,6 +119,8 @@ export interface LevelDefinition {
   slug: string;
   act: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 'bonus';
   title: string;
+  /** Simulation seconds before auto reset, based on the reference run. */
+  autoResetAfter: number;
   hints: [idea: string, strategy: string];
   /** Describe the win conditions here. */
   goalDescription: string;

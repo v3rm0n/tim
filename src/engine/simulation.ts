@@ -24,7 +24,7 @@ import { compatibleLinks, routeIds } from './linkTargets';
 import { Mischief, struck } from './mischief';
 import { Tethers } from './tethers';
 import { computeLasers } from './laser';
-import { beyondEdge, edgeBits, ObjectiveTracker } from './objectives';
+import { beyondEdge, edgeBits, lostGoalMover, ObjectiveTracker } from './objectives';
 import { enterHole, walk, windJack } from './workshopToys';
 import { Rocketry } from './rockets';
 import { partColliders, triggerCollider } from './collisionGeometry';
@@ -46,6 +46,14 @@ interface DynamicBodyEntry {
   body: RAPIER.RigidBody;
   prevVx: number;
   prevVy: number;
+}
+
+const activeDrive = new Set(['motor', 'gerbil', 'windmill', 'gear', 'conveyor', 'generator', 'jack_box']);
+
+function isMoving(body: RAPIER.RigidBody) {
+  if (body.isSleeping()) return false;
+  const { x, y } = body.linvel();
+  return x * x + y * y > 0.06 ** 2 || Math.abs(body.angvel()) > 0.035;
 }
 
 export class PhysicsSimulation {
@@ -75,9 +83,12 @@ export class PhysicsSimulation {
   private winTime = 0;
   private winPos: { x: number; y: number } | null = null;
   private soundCooldowns: Map<string, number> = new Map();
+  private quietSeconds = 0;
+  private failure?: { message: string; at: number };
   readonly objectives?: ObjectiveTracker;
 
-  constructor(parts: PartInstance[], links: PartLink[], objectives?: Objective[]) {
+  constructor(parts: PartInstance[], links: PartLink[], objectives?: Objective[],
+    private options: { detectFailure?: boolean } = {}) {
     if (objectives?.length) this.objectives = new ObjectiveTracker(objectives);
     this.world = new RAPIER.World({ x: 0, y: 11.5 });
     this.mischief = new Mischief(this.world, ev => this.emitSound(ev));
@@ -700,6 +711,33 @@ export class PhysicsSimulation {
       const finish = this.objectives.step(this.states, dt);
       if (finish) this.win(finish);
     }
+    if (this.options.detectFailure && !this.won && !this.failure) this.detectFailure(dt);
+  }
+
+  private detectFailure(dt: number) {
+    const parts = this.getStates();
+    let message = this.objectives?.failure ?? this.objectives?.findImpossibleTarget(this.states);
+    if (!this.objectives) {
+      const goals = parts.filter(part =>
+        part.type === 'bell' || part.type === 'basket' || part.type === 'mouse_hole' || part.props?.isGoal,
+      );
+      if (goals.length && goals.every(goal => lostGoalMover(goal, parts))) message = lostGoalMover(goals[0], parts);
+    }
+    if (!message) {
+      const active = this.objectives?.holding || parts.some(part =>
+        (part.powered && (activeDrive.has(part.type) || part.type === 'fuse' || part.type === 'rocket')) ||
+        (part.triggered && (part.type === 'bellows' || part.type === 'boxing_glove')) ||
+        (part.type === 'scissors' && !part.triggered && !!part.animProgress),
+      ) || [...this.dynamicBodies.values()].some(entry => isMoving(entry.body)) ||
+        [...this.seesawBeams.values()].some(isMoving);
+      this.quietSeconds = active ? 0 : this.quietSeconds + dt;
+      if (this.quietSeconds >= 2) message = 'Nothing is moving.';
+    }
+    if (message) this.failure = { message, at: this.getElapsedSeconds() };
+  }
+
+  public getRunFailure() {
+    return this.won ? undefined : this.failure;
   }
 
   public getRopes() {

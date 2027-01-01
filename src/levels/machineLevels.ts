@@ -7,6 +7,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'CATCH THE WIND',
     slug: 'catch-the-wind',
+    autoResetAfter: 8,
     goalDescription: 'Deliver the steel ball to the basket across the workshop.',
     hints: [
       'Turn the existing breeze into motion before guiding the load off the ride.',
@@ -39,6 +40,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'MISSING TEETH',
     slug: 'missing-teeth',
+    autoResetAfter: 6,
     goalDescription: 'Ring the bell on the left with the rubber ball.',
     hints: [
       'The drive must reverse before the two loads meet.',
@@ -74,6 +76,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'SNIP & SPRING',
     slug: 'snip-and-spring',
+    autoResetAfter: 7,
     goalDescription: 'Free the seesaw and ring the bell with the rubber ball.',
     hints: [
       'Use a falling weight to free the tether, then redirect the released load upward.',
@@ -110,6 +113,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'PERFECT TIMING',
     slug: 'perfect-timing',
+    autoResetAfter: 6,
     goalDescription: 'Free the swinging bucket and get the rubber ball into the basket.',
     hints: [
       'The swinging bucket has to be released at the right moment.',
@@ -146,6 +150,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     act: 4,
     title: 'FULL CIRCLE',
     slug: 'full-circle',
+    autoResetAfter: 9,
     goalDescription: 'Ring the bell with the rubber ball.',
     hints: [
       'Free the suspended weight to start a return trip.',

@@ -20,6 +20,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'FIRST ROLL',
     slug: 'first-roll',
+    autoResetAfter: 8,
     goalDescription: 'Get the steel ball into the basket.',
     hints: [
       'Carry the fall forward in two small steps.',
@@ -43,6 +44,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'DOMINO EFFECT',
     slug: 'domino-effect',
+    autoResetAfter: 9,
     goalDescription: 'Catch the rubber ball in the basket.',
     hints: [
       'The first falling weight can start a chain across the whole shelf.',
@@ -71,6 +73,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'SPRING FLING',
     slug: 'spring-fling',
+    autoResetAfter: 6,
     goalDescription: 'Get the rubber ball into the basket beyond the wall.',
     hints: [
       'Trade the straight drop for a diagonal bounce.',
@@ -96,6 +99,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'SEESAW LAUNCH',
     slug: 'seesaw-launch',
+    autoResetAfter: 6,
     goalDescription: 'Ring the high bell with the rubber ball.',
     hints: [
       'A drop on one side can launch the other side upward.',
@@ -121,6 +125,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 1,
     title: 'CURVED DESCENT',
     slug: 'curved-descent',
+    autoResetAfter: 8,
     goalDescription: 'Catch the falling steel ball in the basket.',
     hints: [
       'Make the falling ball change direction before the long descent.',
@@ -152,6 +157,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'BELT DRIVE',
     slug: 'belt-drive',
+    autoResetAfter: 6,
     goalDescription: 'Get the steel ball into the basket on the far right.',
     hints: [
       'Give the load a powered ride and a smooth way off at the far end.',
@@ -178,6 +184,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'UP & AWAY',
     slug: 'up-and-away',
+    autoResetAfter: 6,
     goalDescription: 'Ring the bell with the balloon.',
     hints: [
       'Move the rising load sideways before it meets the overhang.',
@@ -203,6 +210,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'MAGNETIC SHIFT',
     slug: 'magnetic-shift',
+    autoResetAfter: 6,
     goalDescription: 'Get the steel ball into the basket across the gap.',
     hints: [
       'Pull the moving load across the gap from the far side.',
@@ -229,6 +237,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'TRAPDOOR RELEASE',
     slug: 'trapdoor-release',
+    autoResetAfter: 8,
     goalDescription: 'Catch the steel ball in the basket below.',
     hints: [
       'Use the first landing to open a path below.',
@@ -258,6 +267,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 2,
     title: 'COUNTERWEIGHT',
     slug: 'counterweight',
+    autoResetAfter: 8,
     goalDescription: 'Get the rubber ball into the basket on the left.',
     hints: [
       'Let the falling load do the work of opening the path.',
@@ -291,6 +301,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'LASER GATE',
     slug: 'laser-gate',
+    autoResetAfter: 6,
     goalDescription: 'Get the balloon to ring the high bell.',
     hints: [
       'Choose where to bend the beam to start the breeze.',
@@ -319,6 +330,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'LIGHT BOUNCE',
     slug: 'light-bounce',
+    autoResetAfter: 6,
     goalDescription: 'Ring the bell and keep the light sensor lit for one second.',
     objectives: [
       { kind: 'triggered', label: 'Light sensor', targets: ['light-bounce-sensor'], holdFor: 1 },
@@ -351,6 +363,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'CHAIN REACTION',
     slug: 'chain-reaction',
+    autoResetAfter: 12,
     goalDescription: 'Catch the rubber ball in the basket on the left.',
     hints: [
       'Start the top of the chain first, then bring the moving load back left.',
@@ -387,6 +400,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'MAGNETIC SORT',
     slug: 'magnetic-sort',
+    autoResetAfter: 7,
     objectives: [
       { kind: 'triggered', label: 'Trapdoor open', targets: ['magnetic-sort-trap'] },
       { kind: 'filled', label: 'Rubber ball', targets: ['magnetic-sort-basket'] },
@@ -423,6 +437,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     act: 3,
     title: 'THE GRAND MACHINE',
     slug: 'the-grand-machine',
+    autoResetAfter: 9,
     goalDescription: 'Ring the bell behind the barrier.',
     hints: [
       'Pass the motion from a high trigger through a beam into a falling weight.',

@@ -25,7 +25,6 @@ export type WorkshopRuntime = {
 };
 
 export type WinInfo = { partsUsed: number; elapsed: number; bests?: PersonalBests };
-export const AUTO_RESET_SECONDS = 15;
 
 interface LoopOptions {
   canvasRef: RefObject<HTMLCanvasElement | null>;
@@ -41,6 +40,7 @@ interface LoopOptions {
   handleReset: () => void;
   handleFrameError: (error: unknown) => void;
   setProgress: (progress: string) => void;
+  setResetRemaining: (remaining: number | null) => void;
   setRunFailure: (failure: string | null) => void;
   setWonInfo: (info: WinInfo) => void;
 }
@@ -65,7 +65,7 @@ function previewParts(parts: WorkshopBuild['parts'], links: WorkshopBuild['links
 }
 
 export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef,
-  level, onLevelComplete, handleReset, handleFrameError, setProgress, setRunFailure, setWonInfo }: LoopOptions) {
+  level, onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo }: LoopOptions) {
   // Build repaints are scheduled by edits. Play keeps a fixed-timestep clock.
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -95,11 +95,9 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
           steps++;
         }
 
-        if (activeSim.objectives) {
-          setProgress(activeSim.objectives.status);
-          const failure = activeSim.objectives.failure;
-          setRunFailure(failure ? `${failure} Tap the board to try again.` : null);
-        }
+        if (activeSim.objectives) setProgress(activeSim.objectives.status);
+        const failure = activeSim.getRunFailure();
+        setRunFailure(failure ? `${failure.message} Tap the board to try again.` : null);
 
         // Drain audio & VFX events
         for (const ev of activeSim.drainSounds()) {
@@ -118,10 +116,17 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
             }
           }
         }
-        if (level && runRef.current.autoReset && !activeSim.isWon() && activeSim.getElapsedSeconds() >= AUTO_RESET_SECONDS) {
-          accumulator = 0;
-          handleReset();
-          setRunFailure(`Goal missed after ${AUTO_RESET_SECONDS} simulation seconds. Back to Build.`);
+        if (level && !activeSim.isWon()) {
+          const deadline = Math.min(level.autoResetAfter, failure ? failure.at + 2 : Infinity);
+          const remaining = Math.max(0, Math.ceil(deadline - activeSim.getElapsedSeconds()));
+          setResetRemaining(remaining);
+          if (runRef.current.autoReset && remaining === 0) {
+            accumulator = 0;
+            handleReset();
+            setRunFailure(`${failure?.message ?? 'Time ran out.'} Back to Build.`);
+          }
+        } else {
+          setResetRemaining(null);
         }
       }
 
@@ -237,6 +242,6 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
       unsubscribeSprites();
     };
   }, [canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef, level,
-    onLevelComplete, handleReset, handleFrameError, setProgress, setRunFailure, setWonInfo]);
+    onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo]);
 
 }

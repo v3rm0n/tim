@@ -30,7 +30,7 @@ To disconnect just one line, tap the line and choose **Disconnect** or press **D
 
 In Build mode, use **Undo** and **Redo** beside the speaker, or press **Ctrl+Z** and **Ctrl+Shift+Z** (**⌘** on Mac). The last 100 changes stay available through Play and Reset until you leave the board.
 
-The speed control cycles through 0.25×, 2× and normal speed. Click or tap anywhere on the board during a run to stop and return to Build. In puzzles, turn on **Auto** (the timer beside the hint button) to return to Build after 15 simulation seconds without a win. Both ways preserve your layout and the last run’s trails. Auto starts off, and your browser remembers your choice.
+The speed control cycles through 0.25×, 2× and normal speed. Click or tap anywhere on the board during a run to stop and return to Build. Puzzles show when the machine stops moving or loses a required part. **Auto** starts on and returns you to Build after the visible countdown. It preserves your layout and the last run’s trails, and your browser remembers your choice.
 
 The original soundtrack, *Loose Screws*, starts when you enter a puzzle, open the sandbox or tap the speaker. Use the speaker to adjust or mute music and effects separately. This browser remembers both settings. Audio pauses when you switch tabs.
 
