@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Bell, Play, Wrench } from 'lucide-react';
 import { LevelDefinition } from '../types/game';
 import { ALL_LEVELS, CAMPAIGN_LEVELS, levelNumber } from '../levels/campaignLevels';
+import type { PuzzleRecord } from '../levels/campaignProgress';
 import { paintCampaignBackdrop } from '../renderer/campaignBackdrop';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import workshopMark from '../../assets/icon.svg';
@@ -11,6 +12,7 @@ import './CampaignMenu.css';
 
 interface CampaignMenuProps {
   completedIds: Set<number>;
+  records: Map<number, PuzzleRecord>;
   returnToId?: number;
   onSelectLevel: (levelId: number) => void;
   onOpenSandbox: () => void;
@@ -50,7 +52,7 @@ function MenuBackdrop() {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
-export function CampaignMenu({ completedIds, returnToId, onSelectLevel, onOpenSandbox }: CampaignMenuProps) {
+export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel, onOpenSandbox }: CampaignMenuProps) {
   const solved = (group: LevelDefinition[]) => group.filter(l => completedIds.has(l.id)).length;
   const nextLevel = ALL_LEVELS.find(l => !completedIds.has(l.id));
   const start = ALL_LEVELS.find(l => l.id === returnToId) ?? nextLevel ?? ALL_LEVELS[0];
@@ -156,12 +158,14 @@ export function CampaignMenu({ completedIds, returnToId, onSelectLevel, onOpenSa
                           const isCurrent = lvl === nextLevel;
                           const num = padded(levelNumber(lvl.id));
                           const label = `${num} · ${lvl.title}`;
+                          const record = records.get(lvl.id);
+                          const score = record && `${record.parts} ${record.parts === 1 ? 'part' : 'parts'} · ${record.seconds.toFixed(1)}s`;
                           return (
                             <button
                               key={lvl.slug}
                               onClick={() => onSelectLevel(lvl.id)}
-                              aria-label={`${label}${done ? ', completed' : ''}`}
-                              title={`${label} — ${lvl.goalDescription}`}
+                              aria-label={`${label}${done ? ', completed' : ''}${score ? `, best ${score}` : ''}`}
+                              title={`${label} — ${lvl.goalDescription}${score ? ` Best ${score}` : ''}`}
                               aria-current={isCurrent ? 'step' : undefined}
                             >
                               {done && (
@@ -172,6 +176,7 @@ export function CampaignMenu({ completedIds, returnToId, onSelectLevel, onOpenSa
                               {isCurrent && <Play aria-hidden="true" className="level-next" fill="currentColor" />}
                               <span className="level-icon"><PartThumbnail type={lvl.icon} load={lvl.iconLoad} size={100} levelIcon /></span>
                               <span className="level-number">{num}<span> · {lvl.title}</span></span>
+                              {score && <span className="level-best">{score}</span>}
                             </button>
                           );
                         })}

@@ -191,6 +191,16 @@
   line-height: 1.05;
 }
 .level-number span { display: none; }
+.level-tiles button:has(.level-best) { grid-template-rows: minmax(0, 1fr) 1.4cqw 1.2cqw; }
+.level-best {
+  color: var(--teal-dark);
+  font-size: .88cqw;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .level-tiles [aria-current], .level-tiles button:is(:hover, :focus-visible) {
   border-color: var(--teal);
   box-shadow: inset 0 0 0 .14cqw var(--teal), 0 2px 3px #4e321d26, .2cqw .49cqw .65cqw #54341936;
@@ -263,6 +273,8 @@
   }
   .level-icon { --thumbnail-size: clamp(38px, 11.6cqw, 74px); }
   .level-number { font-size: 15px; }
+  .level-tiles button:has(.level-best) { grid-template-rows: minmax(0, 1fr) 15px 13px; }
+  .level-best { font-size: clamp(8px, 2.45cqw, 12px); }
   .level-next { width: 12px; height: 12px; top: 4px; right: 4px; }
   .level-complete { width: 19px; top: -4px; right: -4px; }
   @container (max-width: 960px) {

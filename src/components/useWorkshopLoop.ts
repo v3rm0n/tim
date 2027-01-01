@@ -10,6 +10,7 @@ import { renderScene } from '../renderer/sceneRenderer';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import { drawTouchLoupe } from '../renderer/touchLoupe';
 import { soundEngine } from '../audio/soundEngine';
+import type { PersonalBests } from '../levels/campaignProgress';
 import type { SimSpeed } from './TopTransportBar';
 import type { WorkshopBuild, WorkshopSelection } from './useWorkshopPointer';
 
@@ -23,7 +24,7 @@ export type WorkshopRuntime = {
   autoReset: boolean;
 };
 
-export type WinInfo = { partsUsed: number; elapsed: number };
+export type WinInfo = { partsUsed: number; elapsed: number; bests?: PersonalBests };
 export const AUTO_RESET_SECONDS = 15;
 
 interface LoopOptions {
@@ -35,7 +36,7 @@ interface LoopOptions {
   selectionRef: RefObject<WorkshopSelection>;
   linkPaths: RefObject<Map<string, Path2D>>;
   level?: LevelDefinition;
-  onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => void;
+  onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => PersonalBests;
   handleReset: () => void;
   handleFrameError: (error: unknown) => void;
   setProgress: (progress: string) => void;
@@ -108,10 +109,10 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
             if (level) {
               const partsUsed = Math.max(0, buildRef.current.parts.length - level.parts.length);
               const elapsed = activeSim.getWinTime();
-              onLevelComplete?.(level.id, partsUsed, elapsed);
+              const bests = onLevelComplete?.(level.id, partsUsed, elapsed);
               // Let the confetti open first. A reset during the burst cancels this result.
               popupTimer = window.setTimeout(() => {
-                if (runRef.current.sim === activeSim) setWonInfo({ partsUsed, elapsed });
+                if (runRef.current.sim === activeSim) setWonInfo({ partsUsed, elapsed, bests });
               }, 520);
             }
           }

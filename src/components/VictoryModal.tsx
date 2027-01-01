@@ -1,4 +1,5 @@
 import { ArrowRight, LayoutGrid } from 'lucide-react';
+import type { PersonalBests } from '../levels/campaignProgress';
 import { VictoryBell } from './VictoryBell';
 import './VictoryModal.css';
 
@@ -7,6 +8,7 @@ interface VictoryModalProps {
   levelTitle: string;
   partsUsed: number;
   elapsedSeconds: number;
+  bests?: PersonalBests;
   hasNextLevel: boolean;
   onNextLevel: () => void;
   onReplay: () => void;
@@ -17,11 +19,13 @@ export function VictoryModal({
   levelTitle,
   partsUsed,
   elapsedSeconds,
+  bests,
   hasNextLevel,
   onNextLevel,
   onReplay,
 }: VictoryModalProps) {
   const padded = String(levelNumber).padStart(2, '0');
+  const records = [bests?.parts && 'Fewest parts', bests?.time && 'Fastest time'].filter(Boolean);
 
   return (
     <div className="victory">
@@ -35,6 +39,7 @@ export function VictoryModal({
         <h2>LEVEL {padded} COMPLETE</h2>
         <p id="victory-stats">
           <span>{partsUsed} {partsUsed === 1 ? 'part' : 'parts'} used</span> · {elapsedSeconds.toFixed(1)}s
+          {records.length > 0 && <strong className="victory-best">New best · {records.join(' · ')}</strong>}
         </p>
         <div className="victory-actions">
           <button type="button" className="victory-next" onClick={onNextLevel} autoFocus>

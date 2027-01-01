@@ -1,10 +1,9 @@
-import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ALL_LEVELS, nextInSet } from './levels/campaignLevels';
+import { loadCampaignProgress, recordPuzzleResult } from './levels/campaignProgress';
 import { CampaignMenu } from './components/CampaignMenu';
 import { WorkshopErrorBoundary } from './components/WorkshopErrorBoundary';
 import { soundEngine } from './audio/soundEngine';
-
-const STORAGE_KEY = 'tim_completed_levels_v1';
 
 const loadWorkshop = () => import('./components/WorkshopBoard');
 const WorkshopBoard = lazy(async () => ({ default: (await loadWorkshop()).WorkshopBoard }));
@@ -23,26 +22,6 @@ function WorkshopScreen(props: React.ComponentProps<typeof WorkshopBoard>) {
   );
 }
 
-function loadCompleted(): Set<number> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return new Set();
-    const arr = JSON.parse(raw);
-    if (Array.isArray(arr)) return new Set(arr.filter((x) => typeof x === 'number'));
-  } catch {
-    // ignore storage errors
-  }
-  return new Set();
-}
-
-function saveCompleted(ids: Set<number>): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(ids)));
-  } catch {
-    // ignore storage errors
-  }
-}
-
 type ScreenState =
   | { view: 'menu'; returnToId?: number }
   | { view: 'level'; levelId: number }
@@ -50,7 +29,8 @@ type ScreenState =
 
 export const App: React.FC = () => {
   const [screen, setScreen] = useState<ScreenState>({ view: 'menu' });
-  const [completedIds, setCompletedIds] = useState<Set<number>>(() => loadCompleted());
+  const [progress, setProgress] = useState(loadCampaignProgress);
+  const progressRef = useRef(progress);
 
   useEffect(() => {
     if (screen.view !== 'menu') return;
@@ -63,20 +43,18 @@ export const App: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [screen.view]);
 
-  const handleLevelComplete = useCallback((levelId: number) => {
-    setCompletedIds((prev) => {
-      if (prev.has(levelId)) return prev;
-      const next = new Set(prev);
-      next.add(levelId);
-      saveCompleted(next);
-      return next;
-    });
+  const handleLevelComplete = useCallback((levelId: number, parts: number, seconds: number) => {
+    const result = recordPuzzleResult(progressRef.current, levelId, { parts, seconds });
+    progressRef.current = result.progress;
+    setProgress(result.progress);
+    return result.bests;
   }, []);
 
   if (screen.view === 'menu') {
     return (
       <CampaignMenu
-        completedIds={completedIds}
+        completedIds={progress.completed}
+        records={progress.records}
         returnToId={screen.returnToId}
         onSelectLevel={(levelId) => {
           soundEngine.playUiClick(620);

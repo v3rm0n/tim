@@ -45,6 +45,7 @@
   color: #525452;
 }
 #victory-stats span { text-transform: uppercase; }
+.victory-best { display: block; margin-top: .35em; color: var(--teal-dark); }
 .victory-actions, .victory-actions button {
   display: flex;
   align-items: center;

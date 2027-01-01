@@ -30,6 +30,12 @@ async function playToWin(page: Page, level: string) {
 }
 
 test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('tim_completed_levels_v1')) {
+      localStorage.setItem('tim_completed_levels_v1', '[2]');
+      localStorage.setItem('tim_puzzle_records_v1', '{"1":{"parts":3,"seconds":0.1}}');
+    }
+  });
   await openPuzzle(page, /first roll/i);
   await dropPart(page, /plank, 2 remaining/i, 500, 340);
   await expect(page.getByRole('button', { name: /plank, 1 remaining/i })).toBeVisible();
@@ -59,9 +65,13 @@ test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   await dropPart(page, /plank, 1 remaining/i, 700, 440);
   await page.getByTitle('Rotate Right (E)').click();
   await playToWin(page, '01');
+  await expect(page.getByText('New best · Fewest parts', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Replay' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /plank, 0 remaining/i })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /first roll, completed, best 2 parts · 0\.1s/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /domino effect, completed/i })).toBeVisible();
 });
 
 test('restores a placed motor and its belt after leaving the puzzle and reloading', async ({ page }) => {

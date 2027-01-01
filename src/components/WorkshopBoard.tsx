@@ -29,6 +29,7 @@ import { useSandboxFiles } from './useSandboxFiles';
 import { PartsTray } from './PartsTray';
 import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
 import { levelNumber } from '../levels/campaignLevels';
+import type { PersonalBests } from '../levels/campaignProgress';
 import { PartThumbnail } from './PartThumbnail';
 import { VictoryModal } from './VictoryModal';
 import { BoardMessages } from './BoardMessages';
@@ -55,7 +56,7 @@ interface WorkshopBoardProps {
   isSandbox: boolean;
   hasNextLevel?: boolean;
   onBack: () => void;
-  onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => void;
+  onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => PersonalBests;
   onNextLevel?: () => void;
 }
 
@@ -569,6 +570,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             levelTitle={level.title}
             partsUsed={wonInfo.partsUsed}
             elapsedSeconds={wonInfo.elapsed}
+            bests={wonInfo.bests}
             hasNextLevel={hasNextLevel}
             onNextLevel={() => onNextLevel?.()}
             onReplay={handleReset}
