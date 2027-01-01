@@ -139,10 +139,6 @@ export class PhysicsSimulation {
         this.trails.set(part.id, {
           partId: part.id,
           type: part.type,
-          color:
-            part.type === 'steel_ball'
-              ? 'rgba(71, 85, 105, 0.55)'
-              : 'rgba(224, 109, 86, 0.72)',
           points: [{ x: part.x, y: part.y }],
         });
       }

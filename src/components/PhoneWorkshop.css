@@ -14,7 +14,7 @@
 }
 /* Use the shell's six-pixel gutter for the oak surround. Keep both
    control columns and the fitted playfield at their full touch sizes. */
-.phone .workshop-backdrop {
+.phone .workshop-backdrop, .phone .placement-guides {
   display: block;
   position: absolute;
   inset: -6px;

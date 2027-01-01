@@ -9,6 +9,7 @@ import { createCelebration, type Celebration } from '../renderer/celebration';
 import { paintWorkshopBackdrop, type WorkshopBackdrop } from '../renderer/boardBackdrop';
 import { renderScene } from '../renderer/sceneRenderer';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
+import { positionGuides } from '../renderer/trails';
 import { drawTouchLoupe } from '../renderer/touchLoupe';
 import { soundEngine } from '../audio/soundEngine';
 import type { PersonalBests } from '../levels/campaignProgress';
@@ -31,6 +32,7 @@ export type WinInfo = { partsUsed: number; elapsed: number; bests?: PersonalBest
 
 interface LoopOptions {
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  guideRef: RefObject<SVGPathElement | null>;
   backdropRef: RefObject<HTMLCanvasElement | null>;
   repaintRef: RefObject<(() => void) | null>;
   runRef: RefObject<WorkshopRuntime>;
@@ -68,14 +70,15 @@ function previewParts(parts: WorkshopBuild['parts'], links: WorkshopBuild['links
   return states;
 }
 
-export function useWorkshopLoop({ canvasRef, backdropRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef,
+export function useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef,
   level, onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo }: LoopOptions) {
   // Build repaints are scheduled by edits. Play keeps a fixed-timestep clock.
   useEffect(() => {
     const canvas = canvasRef.current;
+    const guides = guideRef.current;
     const backdrop = backdropRef.current;
     const field = canvas?.parentElement;
-    if (!canvas || !backdrop || !field) return;
+    if (!canvas || !backdrop || !field || !guides) return;
     let background: WorkshopBackdrop | undefined;
     let backdropKey = '';
     let rafId: number | null = null;
@@ -178,7 +181,6 @@ export function useWorkshopLoop({ canvasRef, backdropRef, repaintRef, runRef, bu
           lasers,
           ghostTrails: runRef.current.ghostTrails,
           showBallTrails: runRef.current.ballTrails,
-          guideScale: runRef.current.placementGuides && viewWidth > 0 ? BOARD_WIDTH / viewWidth : 0,
           celebration: runRef.current.celebration,
           mode: runRef.current.mode,
           selectedId: selectionRef.current.partId,
@@ -191,8 +193,13 @@ export function useWorkshopLoop({ canvasRef, backdropRef, repaintRef, runRef, bu
           timeSec: sim?.getElapsedSeconds() ?? 0,
         });
 
+        const center = drag?.kind === 'move' && runRef.current.mode === 'build' && runRef.current.placementGuides
+          ? renderParts.find(part => part.id === drag.partId) : undefined;
+        if (center) positionGuides(guides, center, canvas.getBoundingClientRect(), background?.railPx);
+        else guides.removeAttribute('d');
+
         if (drag?.finger && canvas.dataset.zoomed !== 'true' && viewWidth > 0 && viewWidth <= 850) {
-          drawTouchLoupe(ctx, viewWidth, drag.finger, !!drag.overlapPoint);
+          drawTouchLoupe(ctx, viewWidth, drag.finger, !!drag.overlapPoint, center);
         }
         ctx.restore();
       }
@@ -264,7 +271,7 @@ export function useWorkshopLoop({ canvasRef, backdropRef, repaintRef, runRef, bu
       window.removeEventListener('resize', measure);
       unsubscribeSprites();
     };
-  }, [canvasRef, backdropRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef, level,
+  }, [canvasRef, backdropRef, guideRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef, level,
     onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo]);
 
 }

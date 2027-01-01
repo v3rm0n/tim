@@ -22,6 +22,7 @@ import {
 import { unconnectedPowerLoads } from '../engine/drives';
 import { wireResponse } from '../engine/wireControl';
 import type { PhysicsSimulation } from '../engine/simulation';
+import { trailStyle } from '../renderer/trails';
 import { soundEngine } from '../audio/soundEngine';
 import { SimSpeed, TopTransportBar } from './TopTransportBar';
 import { SelectedPartActions, toolbarPosition } from './SelectedPartActions';
@@ -154,6 +155,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [wonInfo, setWonInfo] = useState<WinInfo | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const guideRef = useRef<SVGPathElement>(null);
   const backdropRef = useRef<HTMLCanvasElement | null>(null);
   const trayColumns = isSandbox ? 9 : 5;
   const repaintRef = useRef<(() => void) | null>(null);
@@ -376,7 +378,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       : 'The board could not draw. Try Undo or return to Levels.');
   }, [stopRun, cancelInteraction]);
 
-  useWorkshopLoop({ canvasRef, backdropRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level, hintRef,
+  useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level, hintRef,
     onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo });
 
   const applySandboxImport = useCallback(({ parts, links }: WorkshopBuild) => {
@@ -566,6 +568,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           )}
         </div>
 
+        <svg className="placement-guides" aria-hidden="true">
+          <path ref={guideRef} stroke={trailStyle.steel} strokeLinecap={trailStyle.cap} fill="none" />
+        </svg>
         {phone ? (
           <PhoneWorkshop level={level} number={puzzleNumber} height={height} caption={caption}
             transport={transport} editor={editor} line={selectedLine?.link} interaction={interaction}

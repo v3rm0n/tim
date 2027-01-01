@@ -31,6 +31,7 @@ import type { CordView } from '../engine/tethers';
 import { drawRope } from './rope';
 import { drawBucketFront, drawPart } from './partRenderer';
 import { drawMounts } from './mounts';
+import { trailStyle } from './trails';
 
 export interface RenderSceneOptions {
   background?: WorkshopBackdrop;
@@ -42,7 +43,6 @@ export interface RenderSceneOptions {
   hintPlacement?: PartInstance;
   ghostTrails: GhostTrail[];
   showBallTrails: boolean;
-  guideScale: number;
   celebration: Celebration | null;
   mode: 'build' | 'play';
   selectedId: string | null;
@@ -100,10 +100,10 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     for (const trail of ghostTrails) {
       if (!opts.showBallTrails && (trail.type === 'rubber_ball' || trail.type === 'steel_ball')) continue;
       if (trail.points.length < 2) continue;
-      ctx.strokeStyle = trail.color;
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      ctx.setLineDash([6, 8]);
+      ctx.strokeStyle = trail.type === 'steel_ball' ? trailStyle.steel : 'rgba(224, 109, 86, 0.72)';
+      ctx.lineWidth = trailStyle.width;
+      ctx.lineCap = trailStyle.cap;
+      ctx.setLineDash(trailStyle.dash);
       ctx.beginPath();
       ctx.moveTo(trail.points[0].x, trail.points[0].y);
       for (let i = 1; i < trail.points.length; i++) {
@@ -116,7 +116,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
       const prev = trail.points[Math.max(0, trail.points.length - 4)];
       const a = Math.atan2(last.y - prev.y, last.x - prev.x);
       ctx.setLineDash([]);
-      ctx.fillStyle = trail.color;
+      ctx.fillStyle = ctx.strokeStyle;
       ctx.beginPath();
       ctx.moveTo(last.x, last.y);
       ctx.lineTo(last.x - Math.cos(a - 0.5) * 9, last.y - Math.sin(a - 0.5) * 9);
@@ -201,10 +201,6 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   }
   for (const p of frontOverlayParts) drawPart(ctx, p, { pass: 'surface', skipMounts: true });
 
-  if (mode === 'build' && draggedPart && opts.guideScale) {
-    drawPlacementGuides(ctx, draggedPart, opts.guideScale);
-  }
-
   // The beam stays visible on the glass even while a mirror is being positioned.
   const draggingOptics = draggedPart && ['mirror', 'laser', 'flashlight', 'bulb', 'solar_panel', 'magnifier'].includes(draggedPart.type);
   if (draggedPart && draggingOptics) drawPart(ctx, draggedPart, { elevated: true });
@@ -249,26 +245,6 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
       drawLinkDraftOverlay(ctx, linkDraft, partMap, links);
     }
   }
-}
-
-// Keep the dots legible at phone scale and when zoomed in. The part's
-// center already includes the grab offset, grid snap and edge constraints.
-function drawPlacementGuides(ctx: CanvasRenderingContext2D, { x, y }: Point, unit: number) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(FRAME_THICKNESS, y);
-  ctx.lineTo(BOARD_WIDTH - FRAME_THICKNESS, y);
-  ctx.moveTo(x, FRAME_THICKNESS);
-  ctx.lineTo(x, BOARD_HEIGHT - FRAME_THICKNESS);
-  ctx.lineCap = 'round';
-  ctx.setLineDash([0, 7 * unit]);
-  ctx.lineWidth = 5 * unit;
-  ctx.strokeStyle = '#fffdf5';
-  ctx.stroke();
-  ctx.lineWidth = 3 * unit;
-  ctx.strokeStyle = '#007473';
-  ctx.stroke();
-  ctx.restore();
 }
 
 function drawLaunchDirection(ctx: CanvasRenderingContext2D, part: PartInstance) {

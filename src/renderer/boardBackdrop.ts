@@ -42,7 +42,7 @@ export function paintWorkshopBackdrop(canvas: HTMLCanvasElement, frame: DOMRect,
   // Only phones have controls on the left, with a six-pixel gutter.
   const rail = x > 0 ? 5 * scale : FRAME_THICKNESS;
   paintPegboard(canvas, w, h, { width: W, height: H, rail, offsetX: x, offsetY: y });
-  return { canvas, x: x * w / W, y: y * h / H, width: BOARD_WIDTH * w / W, height: BOARD_HEIGHT * h / H };
+  return { canvas, railPx: rail / scale, x: x * w / W, y: y * h / H, width: BOARD_WIDTH * w / W, height: BOARD_HEIGHT * h / H };
 }
 
 export type WorkshopBackdrop = ReturnType<typeof paintWorkshopBackdrop>;

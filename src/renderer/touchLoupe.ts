@@ -3,12 +3,13 @@ import { interfaceColors } from '../interfaceColors';
 
 // Sample the finished frame so the lens also shows sockets, beams and collisions.
 // The context uses board coordinates, but drawImage reads physical canvas pixels.
-export function drawTouchLoupe(ctx: CanvasRenderingContext2D, cssWidth: number, finger: Point, blocked: boolean) {
+export function drawTouchLoupe(ctx: CanvasRenderingContext2D, cssWidth: number, finger: Point, blocked: boolean, guides?: Point) {
   const unit = BOARD_WIDTH / cssWidth;
   const width = Math.min(152 * unit, BOARD_WIDTH * 0.36);
   const height = width * 0.65;
-  const x = finger.x < BOARD_WIDTH / 2 ? BOARD_WIDTH - width - 8 * unit : 8 * unit;
-  const y = 8 * unit;
+  // Keep the magnifier clear of both alignment lines.
+  const x = (guides ?? finger).x < BOARD_WIDTH / 2 ? BOARD_WIDTH - width - 8 * unit : 8 * unit;
+  const y = guides && guides.y < height + 12 * unit ? BOARD_HEIGHT - height - 8 * unit : 8 * unit;
   const cropW = width / 2.25;
   const cropH = height / 2.25;
   const sx = Math.max(0, Math.min(BOARD_WIDTH - cropW, finger.x - cropW / 2));

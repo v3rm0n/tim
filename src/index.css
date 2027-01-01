@@ -211,6 +211,14 @@ button:disabled {
 }
 .playfield { position: relative; width: 100%; height: 100%; }
 .playfield > canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.placement-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
 .board-controls { display: contents; }
 .utility-panel, .transport-panel, .transport-buttons {
   display: flex;
@@ -297,7 +305,7 @@ button:disabled {
     overflow: visible;
     box-shadow: none;
   }
-  .workshop-backdrop {
+  .workshop-backdrop, .placement-guides {
     display: block;
     position: absolute;
     inset: 0 auto auto 0;

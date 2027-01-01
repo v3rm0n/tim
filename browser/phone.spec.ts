@@ -48,33 +48,42 @@ test('touch placement guides follow the snapped center and respect the saved swi
     type: 'touchStart', touchPoints: [await boardPoint(page, x, y)],
   });
   const release = () => session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  // Sample empty stretches of both axes away from the plank and the touch loupe.
-  const guides = (x = 520, y = 340) => page.locator('.playfield canvas').evaluate((node: HTMLCanvasElement, center) => {
-    const ctx = node.getContext('2d')!;
-    const hasDots = (x: number, y: number, w: number, h: number) => {
-      const pixels = ctx.getImageData(x, y, w, h).data;
-      let dots = 0, inside = false;
-      for (let i = 0; i < pixels.length; i += 4) {
-        const teal = pixels[i + 1] - pixels[i] > 50 && pixels[i + 2] - pixels[i] > 50;
-        if (teal && !inside) dots++;
-        inside = teal;
-      }
-      return dots >= 5;
-    };
-    return [hasDots(50, center.y, 250, 1), hasDots(center.x, 500, 1, 160)];
-  }, { x, y });
+  const guides = page.locator('.placement-guides path');
+  const expectGuides = async (x: number, y: number) => {
+    const center = await boardPoint(page, x, y);
+    const frame = (await page.locator('.workshop-backdrop').boundingBox())!;
+    // Check both axes at the inner edge of the 5px frame. The center can
+    // fall in a dash gap, so use the horizontal start and vertical end.
+    await expect.poll(() => guides.evaluate((path: SVGPathElement) => {
+      if (!path.hasAttribute('d')) return [];
+      const axes = path.getBoundingClientRect();
+      const screen = path.getScreenCTM()!;
+      const first = path.getPointAtLength(0).matrixTransform(screen);
+      const last = path.getPointAtLength(path.getTotalLength()).matrixTransform(screen);
+      return [axes.left, axes.top, axes.right, axes.bottom, last.x, first.y].map(Math.round);
+    })).toEqual([frame.x + 5, frame.y + 5, frame.x + frame.width - 5, frame.y + frame.height - 5,
+      center.x, center.y].map(Math.round));
+  };
   await button(page, /plank, 2 remaining/i).tap();
   await touch(526, 346);
-  await expect.poll(guides).toEqual([true, true]);
+  await expectGuides(520, 340);
+  await expect(guides).toHaveCSS('stroke-linecap', 'round');
+  await expect(guides).toHaveAttribute('stroke-dasharray', /\d+ \d+/);
   await release();
-  await expect.poll(guides).toEqual([false, false]);
+  await expect(guides).not.toHaveAttribute('d');
   await touch(460, 340); // Grab the plank left of center.
-  await expect.poll(guides).toEqual([true, true]);
+  await expectGuides(520, 340);
   await session.send('Input.dispatchTouchEvent', {
     type: 'touchMove', touchPoints: [await boardPoint(page, 660, 440)],
   });
-  await expect.poll(() => guides(720, 440)).toEqual([true, true]);
+  await expectGuides(720, 440);
   await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await expect(guides).not.toHaveAttribute('d');
+  await button(page, 'Zoom').tap();
+  await expect(page.locator('.playfield canvas')).toHaveAttribute('data-zoomed', 'true');
+  await touch(460, 340);
+  await expectGuides(520, 340);
+  await release();
   await button(page, 'Workshop menu').tap();
   const toggle = button(page, 'Placement guides');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -86,7 +95,7 @@ test('touch placement guides follow the snapped center and respect the saved swi
   await button(page, 'Close').tap();
   await touch(460, 340);
   await expect(button(page, 'Done')).toBeVisible();
-  await expect.poll(guides).toEqual([false, false]);
+  await expect(guides).not.toHaveAttribute('d');
   await release();
   await session.detach();
 });

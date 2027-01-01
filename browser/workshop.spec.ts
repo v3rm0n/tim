@@ -183,6 +183,12 @@ test('dragging back to the tray cancels placement and clicking still adds a part
   await plank.hover();
   await page.mouse.down();
   await page.mouse.move(drop.x, drop.y);
+  const wood = (await page.locator('.workshop-backdrop').boundingBox())!;
+  const field = (await page.locator('.playfield canvas').boundingBox())!;
+  const guides = page.locator('.placement-guides path');
+  await expect(guides).toBeVisible();
+  const axes = await guides.evaluate(path => path.getBoundingClientRect());
+  expect(axes.width).toBeCloseTo(wood.width - 2 * 24 * field.width / 1280, 1);
   await page.mouse.move(tray.x + tray.width / 2, tray.y + tray.height / 2);
   await page.mouse.up();
   await expect(plank).toBeVisible();
