@@ -1,8 +1,8 @@
-# Encapsulated Contraption Modules — *The Incredible Machine* × *Factorio* Design Plan (Rev. 2)
+# Encapsulated Contraption Modules — *The Incredible Machine* × *Factorio* Design Plan (Rev. 3 · Milestone 0 Spec Freeze)
 
 > **Working Concept:** *The Cabinetmaker's Factory* — A physicalized side-view factory builder set on a sunlit Scandinavian workshop pegboard wall, where you invent continuous Rube Goldberg contraptions inside fixed oak-and-brass cabinets, stress-test and certify them, and bolt them together under real gravity.
 >
-> *Revision 2 incorporates architectural and design review feedback: single authoritative physics simulation, `80`-unit chassis grid scale, closed recipe & energy economy, hardened certification with wall-failure reproduction, day-one jam recovery, transactional versioned retrofits, and a concrete 4-cabinet vertical slice.*
+> *Revision 3 freezes the four-cabinet reference wall, certification tests, thermal rules, replay modes and recovery behavior. Section 11 defines the fixture for the Section 10 verification gates.*
 
 ---
 
@@ -15,7 +15,7 @@
 3. **Physical Overflow Inside the Box:** Blocked outputs do not politely pause upstream for free. When a downstream ramp backs up, items physically pile up behind the cabinet's glass front and jam or overflow—unless the player engineers mechanical backpressure handling (spillover weirs, momentary pressure-switch cutoffs, counterweight clutches).
 4. **Wall vs. Cabinet Boundary (*"Cabinets Do the Work; the Wall Connects Them"*):**
    - **Cabinet-mounted only:** All active sorting, processing, thermal, and assembly fixtures (magnets, fans, sieves, anvils, drop-hammers, focal heaters, presses, induction coils, escapements). This protects chassis compression puzzles and certification integrity.
-   - **Open macro wall:** General transport and routing infrastructure (ramps, curved chutes, shared conveyors, drive shafts/belts, mirrors, passive/powered launchers & catchers, wall spawners/deliveries, floor reclamation gutter).
+   - **Open macro wall:** General transport and routing infrastructure (ramps, curved chutes, shared conveyors, drive shafts/belts, mirrors, passive/powered launchers & catchers, wall spawners/deliveries, floor reclamation gutter). Ordinary wall ramps may passively separate items through gravity, bounce or momentum. Dedicated processing and active sorting fixtures stay inside cabinets.
 
 ### Aesthetic Continuity
 Built directly on [The Indirect Method's design language](../design-plan.md):
@@ -70,7 +70,7 @@ The four proportional chassis silhouettes (`POCKET 6×6`, `BENCH 10×6`, `CHIMNE
 The existing *Indirect Method* codebase uses `20`-unit placement increments and `26.4`-unit decorative peg spacing ([src/types/game.ts](../../src/types/game.ts), [src/renderer/pegGrid.ts](../../src/renderer/pegGrid.ts)), with `56`-unit steel balls, `120`-unit gerbil wheels, and `200`-unit seesaws. A literal `6×6` at 20 units (`120×120`) cannot fit real contraptions.
 
 - **Single World Scale:** Both Workbench and Macro Wall share one identical physical coordinate scale; camera zoom changes view and visual LOD only.
-- **Chassis Cell Hypothesis (To Validate Empirically):** Define **1 chassis cell = `80` board units** (matching existing gear pitch and subdividing cleanly into **four `20`-unit placement steps**). Define the chassis grid independently of decorative peg artwork.
+- **Milestone 0 Chassis Cell:** Define **1 chassis cell = `80` board units** (matching existing gear pitch and subdividing cleanly into **four `20`-unit placement steps**). Define the chassis grid independently of decorative peg artwork.
 - Lock final internal dimensions and throat widths only after layout-testing the simplest complete sorter against actual Rapier2D colliders.
 
 | Chassis | Cell Size | Starting Internal Size (`80` u/cell) | Natural Mechanical Role |
@@ -127,29 +127,35 @@ Certification is a reproducible stress test and measurement harness—not an exp
 
 1. **Brass Seal (`STEADY`) — Mass-Balanced Sustained Flow:**
    - Feeds reproducible seeded arrival patterns: **cold start, burst clusters, alternating mixes, and interrupted streams**.
-   - Enforces strict **material accounting**: `offered == delivered_per_port + scrapped + residual_inventory` across warm-up, sustained measurement, and post-feed drain phases.
-   - Measures sustained throughput, per-port sorting accuracy, losses/unintended exits, latency distribution, and peak mechanical load. Storing stock in a giant empty bin or ejecting rejects out the wrong port fails certification.
-2. **Gold Seal (`STALL-SAFE`) — Repeated Interruption & Auto-Recovery:**
-   - Runs **multiple repeated shutter closures** across individual product exits and simultaneous downstream blockages (explicitly recording whether any relief outlet must remain clear).
-   - To pass, the cabinet must survive sustained backpressure *and* **automatically resume productive operation and recover accumulated inventory** when the shutter reopens.
-   - Hoarding 13 items in a passive bin for one brief stall, permanently latching the intake shut, dumping all output to the gutter, or requiring manual reset fails Gold.
+   - Balance each material `m` over warm-up, measurement and drain, carrying closing inventory into the next interval. Count each offered item once per intake attempt. A rejection stays upstream.
+     - Intake balance — `offered[m] == accepted[m] + rejected_at_intake[m]`
+     - Cabinet balance — `initial_inventory[m] + accepted[m] + produced_by_recipe[m] == consumed_by_recipe[m] + delivered[m] + scrapped[m] + final_inventory[m]`
+   - Record recipe inputs and outputs atomically. Cracking consumes one geode and produces one crystal and two gravel. Count each exit once by port, including relief transfers in delivered stock. Only destruction at a scrap sink counts as scrap. Only correct products at designated exits earn yield credit.
+   - Measure tested throughput, sorting accuracy, losses, latency and peak load. Wrong-port delivery and undrained stock fail Brass.
+2. **Gold Seal (`STALL-SAFE`) — Repeated Interruption & Auto-Recovery**
+   - Run an unobstructed Brass control and matched trials with the same seeded offers and drive. After 60 s of warm-up, test each product exit separately, then all together, resetting between trials. Each trial runs three cycles of **15 s closed / 20 s open**. Record any relief throat that must remain clear.
+   - Within **20 s of every reopening**, clear the accumulated queue back to the control inventory range and restore productive flow (at least **85%** of control throughput per product over the last 10 s of recovery). Use a continuous test feed with nonzero control output in each measurement window.
+   - At each recovery deadline, require **≥85% of nominal tested yield** per product over the complete 35 s cycle. Compare correct deliveries per offered feed against the matched control. Rejections, relief and scrap earn no credit. Charring blocked rubber into `Carbon Charge` fails Gold even if the ledger balances. Any manual reset, persistent intake latch or uncontrolled overflow also fails.
 
-### Signature Feature: *"Reproduce Wall Failure on Bench"*
-- The active wall maintains a rolling diagnostic window around every cabinet (recent incoming item sequence, arrival timings, shaft RPM/torque history, and downstream blockage intervals).
-- When a cabinet jams on the macro wall, one click opens its blueprint on the workbench **pre-loaded with the captured failing feed** so the player can replay the exact jam, engineer a fix, and verify it deterministically. (Where full-world cross-cabinet interactions caused the failure, a full-wall diagnostic scrub lets the player inspect the root cause before opening the bench.)
+### Wall Failure Diagnosis & Bench Regression
+- **Exact Wall Replay** keeps a bounded rolling series of full-world Rapier2D checkpoints with matching game state (including recipe exposure, drives, signals, inventories, IDs and RNG) and tick-indexed external events. Restore the preceding checkpoint in a diagnostic copy and replay events in original order on the same build to scrub the original jam bit-exactly.
+- **Bench Failure Test Profile** captures incoming offers by tick and port (item state, pose and velocity), shaft RPM history and exit blockage intervals. Apply these boundary conditions from a repeatable bench reset to test a revised blueprint deterministically. Cross-cabinet contacts remain available only in Exact Wall Replay.
 
-### Day-One Jam Recovery & 4-State Diagnostics
-Physical overflow must spark redesign—never tedious manual cleanup of 40 wedged balls:
-- **Four Distinct Cabinet Pilot States:**
-  - `Starved` (hollow/dim) — no incoming feed
-  - `Blocked` (steady amber) — downstream exit full, holding cleanly
-  - `Relieving` (pulsing brass/teal) — safely diverting backpressure through overflow weir/throat
-  - `Jammed` (flashing red-amber) — internal obstruction or uncontrolled overflow, with click-to-inspect causal summary
-- **Four Built-In Recovery Interventions:**
-  1. **Feed Isolation Valve:** Pause/divert intake into a cabinet without deleting ramps.
-  2. **Causal Trace:** Highlight the first obstructing body and trace upstream/downstream impacted machines.
-  3. **Recent Diagnostic Scrub:** Rewind the diagnostic recording to see *how* the jam started.
-  4. **One-Click Drain to Recovery Tray:** Empties a jammed cabinet's loose contents into a visible workshop recovery tray—preserving strict material accounting while costing production downtime rather than player patience.
+### Day-One Jam Recovery & Five Pilot States
+Show the first matching state in this priority order. The four faults override normal operation.
+
+| Priority | Pilot | Trigger |
+| --- | --- | --- |
+| 1 | `Jammed` · flashing red-amber | Uncontrolled internal overflow, or occupied beyond the no-progress timeout. Suspend that timer during a controlled downstream hold. |
+| 2 | `Relieving` · pulsing brass/teal | Excess stock is actively leaving through a spillover or relief throat. |
+| 3 | `Blocked` · steady amber | A downstream exit is full. Closing the cabinet’s own intake preserves this indication even when empty. |
+| 4 | `Starved` · hollow/dim | Intake open, internal inventory empty and no arrivals past the starvation timeout. |
+| 5 | `Running` · steady green | Normal production, including ordinary gaps between arrivals. |
+
+- **Feed Isolation Valve** pauses or diverts intake without removing ramps.
+- **Causal Trace** highlights the first obstruction and affected upstream and downstream machines.
+- **Recent Diagnostic Scrub** opens Exact Wall Replay at the onset of the fault.
+- **One-Click Drain to Recovery Tray** transfers each loose item once to a visible tray at gutter elevation. Preserve exact identity, count and material state, including thermal exposure. Book the transfer as a nonproductive recovery exit and matching tray receipt. Every return to an upper line requires paid lifting work, including after a retrofit.
 
 ### Transactional, Versioned *"Retrofit All Copies"*
 Blueprints are **immutable versions** (`v1`, `v2`, ...). Upgrading deployed cabinets on the macro wall runs a compatibility preflight first—showing a live summary such as *`12 installed · 8 compatible · 3 require rerouting · 1 awaiting drain`*:
@@ -185,8 +191,9 @@ Every manufactured item is a real rigid body whose physical properties govern ho
    - `Raw Geode` *(Large, Heavy, Lumpy, Brittle)* $\rightarrow$ `1× Raw Crystal` *(Small, Light, Super-Bouncy, Translucent)* + `2× Slag Gravel` *(Small, Medium, Dead, Opaque)*
    - *Sorting note:* Slotted sieves separate uncracked `Large` Geodes from `Small` fragments; **angled-plate bounce separation** (and later optical sensors) separates `Super-Bouncy` Crystals from `Dead` Slag.
 2. **Thermal Dwell** *(Surface energy absorbed inside a focused light/heat zone over $[t_{\min}, t_{\max}]$; opaque bodies absorb heat at surface contact rather than only at an unobstructed focal point)*:
-   - `Rubber Husk` *(Dead)* $\xrightarrow{1.5\text{–}3.0\text{s}}$ `Cured Rubber Ball` *(Super-Bouncy — enables self-ejecting rubber kilns!)*
-   - `Rubber Husk` or `Cured Rubber` $\xrightarrow{>4.5\text{s overcook}}$ `Carbon Charge` *(Dead, charred — early nuisance scrap, intentionally harvested in Tier 4 as rocket propellant!)*
+   - Track continuous exposure `E` in equivalent heated seconds per item. Start at zero, add `1.0 s/s` in heat and subtract `0.25 s/s` outside heat, floored at zero.
+   - On first heating, `0 ≤ E < 1.5` leaves a dead `Rubber Husk`. At `1.5 ≤ E ≤ 4.0` it becomes a stable, super-bouncy `Cured Rubber Ball`. Above `4.0` it chars irreversibly into dead `Carbon Charge` (early scrap, Tier 4 propellant). Cooling never reverses curing. Reheating resumes from the remaining exposure toward char.
+   - Curing a stationary ball adds no kinetic energy. A self-ejecting kiln uses a small step-drop or gentle powered agitation to land the cured ball on an angled plate.
    - `Clay Slug` *(Sticky)* $\xrightarrow{2.0\text{–}4.0\text{s}}$ `Ceramic Bead` *(Smooth, hard, heatproof sphere)*
    - `Raw Crystal` $\xrightarrow{\text{Laser Focus}}$ `Optical Lens` *(Clear glass disk)*
 3. **Hot-Forging** *(Thermal dwell + timed impact; cooling window is a tunable prototype parameter, starting ~4s; cooled iron returns cleanly to reheatable `Iron Nugget`)*:
@@ -207,7 +214,7 @@ Every manufactured item is a real rigid body whose physical properties govern ho
 ### Energy Conservation Rules (Protecting the Gravity Economy)
 - **No Free-Energy Bouncers:** Unlike one-shot puzzles in *The Indirect Method*, passive **Springs** and **Trampolines** are energy-conserving/lossy—great for bounce separation and arc redirection, never climbing higher than drop height.
 - **Lifting Always Costs Work:** Raising items upward requires mechanical drive torque (belt-wound **Jack-in-the-Box** launchers, motorized bucket ladders, powered blowers) or true counterweight drops.
-- **No Perpetual-Motion Loops:** Waste-slag gravity wheels generate torque strictly proportional to falling mass $\times$ height; lifting slag back up always consumes more work than dropping it recovers. Similarly, Tier 3 electrical conversion (`Generator → Motor`) enforces explicit conversion loss (`< 100%`) so closed power loops cannot create net energy.
+- **No Perpetual-Motion Loops:** Each slag drop supplies at most `mgh` of gravitational potential energy. Shaft work equals the energy converted after losses, so mean torque is `W_shaft / Δθ` over the wheel’s rotation in radians. Lifting the slag back costs more work than the wheel recovers. Similarly, Tier 3 electrical conversion (`Generator → Motor`) enforces explicit conversion loss (`< 100%`) so closed power loops cannot create net energy.
 
 ### Staged Infrastructure Rollout
 - **Phase 1 (Prototype / Tiers 0–2B) — Single Mechanical Network + Momentary Control:**
@@ -238,15 +245,17 @@ Every manufactured item is a real rigid body whose physical properties govern ho
 Before building Tiers 2B–4, prove the entire crossover on **one workshop wall**:
 - **Wall Setup:** 2× `Bench (10×6)`, 1× `Chimney (6×12)`, and 1× player-chosen fourth cabinet (`Bench`, `Chimney`, or `Pocket 6×6`).
 - **Materials:** `Iron Nuggets`, `Rubber Husks`, `Raw Geodes` $\rightarrow$ `Raw Crystals`, `Slag Gravel`, `Cured Rubber Balls`, `Carbon Charge`.
-- **Mechanics Included:** Passive mass/magnet sorting, geode cracking (hammer or drop) + bounce separation, single mechanical torque network (continuous gerbil wheel + through-axles + Jack-in-the-Box), momentary pressure switch + reversible gate, rubber curing kiln, Bench Certification (`Brass` + `Gold`), *"Reproduce Wall Failure on Bench"*, and jam recovery tray.
+- **Mechanics Included:** Passive mass/magnet sorting, geode cracking (hammer or drop) + bounce separation, single mechanical torque network (continuous gerbil wheel + through-axles + Jack-in-the-Box), momentary pressure switch + reversible gate, rubber curing kiln, Bench Certification (`Brass` + `Gold`), Exact Wall Replay, Bench Failure Test Profile, and jam recovery tray.
 - **Scenario Arc:**
   1. Deliver sustained sorted `Iron` and `Crystals`.
-  2. Demand escalates until a single sorter/crusher cannot keep up—prompting the player to **stamp a second copy** of their own blueprint.
+  2. Demand escalates until a single sorter cannot keep up—prompting the player to **stamp a second copy** of their own blueprint.
   3. Delivery chutes periodically close—causing real internal pileups and inviting the player to earn a **Gold Seal** and **Retrofit All Copies**.
 
 ### Verification Gates (Must Pass Before Expanding Scope)
 1. Players voluntarily improve and batch-retrofit an existing blueprint.
-2. Players can diagnose *why* a jam occurred and reproduce it deterministically on the bench.
+2. Verify both replay modes on a recorded jam.
+   - **Exact Wall Replay** must reproduce identical per-tick world and game-state hashes through the jam, including after seeking backward.
+   - **Bench Failure Test Profile** must drive a revised blueprint twice with identical captured inputs and produce matching delivery, inventory and fault logs across both runs. Confirm the fix clears the targeted failure where the original bench case reproduced it.
 3. Repeated downstream stalls resolve automatically without lost or duplicated items.
 4. Identical runs produce identical delivery logs regardless of camera pan/zoom.
 5. A 30-minute continuous run maintains bounded item counts and flat memory usage.
@@ -260,8 +269,58 @@ Grounded in the current *Indirect Method* implementation:
 | :--- | :--- | :--- |
 | Visual language, pegboard/oak/brass sprites, Web Audio Foley | **High reuse** | Preserves existing sunlit Scandinavian workshop look |
 | Part editor, rotation dial, overlap checks, link tools | **Reuse + extend** | Scope placement to cabinet-local vs. wall-global transforms |
-| Rapier2D body/joint recipes | **Selective reuse** | Reuse shapes/joints; disable free-energy boost in [mischief.ts](../../src/engine/mischief.ts) for passive bounce |
+| Rapier2D body/joint recipes | **Selective reuse** | Reuse shapes and joints. Remove trampoline amplification in [mischief.ts](../../src/engine/mischief.ts) and fixed-speed coil spring launch in [src/engine/simulation.ts:983](../../src/engine/simulation.ts#L983) for passive bounce |
 | Parts registry & item types | **Refactor / split** | [registry.ts](../../src/parts/registry.ts) is currently partial; create explicit `FactoryItem` and `CabinetFixture` models instead of overloading the puzzle union |
 | Dynamic item lifecycle & continuous runtime | **New subsystem** | [simulation.ts](../../src/engine/simulation.ts) pre-builds fixed puzzle IDs/maps in its constructor; continuous spawn/transform/despawn needs dynamic indexing |
 | Reversible controls, shared torque & surface heat | **New / rewrite** | Existing [switches & trapdoors](../../src/engine/simulation.ts) latch until Reset; [drives.ts](../../src/engine/drives.ts) uses fixed speed; [laser.ts](../../src/engine/laser.ts) heats only at unobstructed focus |
 | Decoupled `8×` bench stepper, certification & diagnostic ring buffer | **New subsystem** | [useWorkshopLoop.ts](../../src/components/useWorkshopLoop.ts) caps at 4 ticks/frame; ghost trails and sandbox JSON do not store live simulation state |
+
+---
+
+## 11. Milestone 0 Reference Scenario Appendix — Frozen 4-Cabinet Wall Spec
+
+### Wall geometry and routing
+Use a **40×28-cell wall** at **80 board units per cell** (`3200×2240`). Coordinates below are in cells from the upper-left corner, with positive y downward. Cabinet coordinates mark top-left anchors. The gutter and Recovery Tray sit at `y=28`. Start the scenario with Tier 1 available and unlock Tier 2A before minute 20.
+
+| Slot | Anchor | Footprint | Feed and route |
+| --- | --- | --- | --- |
+| A · Bench Sorter | (2, 4) | 10×6 | Ceiling mix A. Send iron left and husks right. |
+| B · Bench Sorter | (16, 4) | 10×6 | Stamp the identical A blueprint at minute 10. Use the same port orientation. |
+| C · Chimney Crusher/Separator | (31, 4) | 6×12 | Crack ceiling geodes and bounce-sort crystals from gravel. Size for 12 geodes/min throughout. |
+| D · Rubber Kiln | (12, 13) | 10×6 default | Merge both husk streams above the kiln. Discharge cured balls and char separately. |
+
+Route A and B iron down separate lanes at `x=1` and `x=11` to a common chute at `(6,26)`. Route B’s iron through the gap between the sorters, passing above A’s husk ramp before descending left of D. Bring husks from the sorters’ right edges to `(15,13)` using the three rows above D. Before installing D, divert husks to a dedicated surplus bin there. Route cured balls to `(15,26)` and crystals to `(32,26)`. Always-open scrap bins at `(36,26)` and `(21,26)` consume **Slag Gravel** and **Carbon Charge** respectively, recording each disposal once. Optionally pass slag over a gravity wheel before disposal under Section 8.
+
+### Ceiling supply and bounded stock
+All three spawners sit at `y=0`, 2240 units above the gutter and 320 units above the receiving roofs.
+
+| Source | Board position | Offered feed |
+| --- | --- | --- |
+| Mix A | (560, 0) | From start, 12 Iron Nuggets + 6 Rubber Husks/min |
+| Mix B | (1680, 0) | From minute 10, identical to A |
+| Geodes | (2720, 0) | 6 Raw Geodes/min initially, 12/min from minute 10 |
+
+Each mixed source repeats iron, husk, iron evenly over 10 s. Offset B by half a mixed-feed interval. Offer geodes every 10 s, then every 5 s. One reference sorter handles 18 mixed items/min. Two supply 24 iron and 12 husks/min, enough for 10 cured balls/min at 85% yield. C produces up to 24 gravel/min alongside 12 crystals.
+
+Cap wall stock at **256 loose bodies**, including sleeping items, cabinet contents, gutter and tray stock. Reserve two additional slots per intact geode against that same budget so cracking can always finish. Before spawning, require a clear mouth and room for the entire reservation. Skip blocked spawn attempts and count missed offers without queuing future bodies. Retire delivered and discarded bodies immediately. Keep diagnostic history in fixed-size rings. Verify bounded memory over 30 minutes, including a forced backup at the cap.
+
+### Fourth-slot fit check
+Reserve `[12,22) × [13,25)` for D. Each choice uses the same top inlet at `x=15` and leaves at least one row above the sinks. Adjust outlet ramps for each footprint.
+
+| Kiln chassis | How it fits and handles dwell |
+| --- | --- |
+| 6×6 Pocket | Compact heated shelf, gated step-drop and angled ejector. Hold the queue on the unheated inlet ramp. |
+| 10×6 Bench | Horizontal conveyor sets dwell with belt speed and leaves room for a cool exit buffer. |
+| 6×12 Chimney | Staggered shelves meter exposure before a vertical drop onto a deflector. Use the extra height for cool staging. |
+
+At 12 husks/min the mean spacing is 5 s. Target 2 s in heat, leaving 3 s per item for release and reset. Verify each variant with actual colliders, the merged feed and the Phase 3 shutter test. Require at least 10 cured balls/min without charring during holds. These are acceptance targets pending playtest.
+
+### Delivery schedule
+
+| Phase | Sustained net deliveries | Pressure on the build |
+| --- | --- | --- |
+| 1 · 0–10 min | 12 Iron Nuggets/min + 6 Raw Crystals/min | Run A and C with open deliveries. Divert surplus husks. |
+| 2 · 10–20 min | 24 Iron Nuggets/min + 12 Raw Crystals/min | Enable B’s feed and double C’s input. Copy A to meet the doubled iron quota and prepare D. |
+| 3 · 20+ min | Maintain Phase 2 rates + 10 Cured Rubber Balls/min | Feed D and cycle all three product shutters together, **25 s open / 15 s closed**, starting open. Earn Gold and batch-retrofit A and B for automatic recovery. |
+
+Measure settled rates over complete 120 s windows (three shutter cycles in Phase 3), counting only correct deliveries. Each 40 s cycle requires 16 iron, 8 crystals and an average of 6⅔ cured balls. Allow each open chute at least 1 item/s so the iron line can clear six queued nuggets plus ongoing arrivals within 20 s. Keep scrap sinks open throughout.
