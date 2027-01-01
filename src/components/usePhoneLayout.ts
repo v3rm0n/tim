@@ -28,7 +28,8 @@ export function usePhoneLayout() {
   // Both rails and their gaps occupy 116px. A caption is optional and
   // must never cost even one row of the fitted board.
   const spare = size.height - (size.width - 116) * BOARD_HEIGHT / BOARD_WIDTH;
-  return { frame, phone, caption: spare >= 52, height: size.height };
+  // Each control column has 4px of padding inside the oak at either end.
+  return { frame, phone, caption: spare >= 52, height: Math.max(0, size.height - 8) };
 }
 
 type CanvasPointer = PointerEvent<HTMLCanvasElement>;

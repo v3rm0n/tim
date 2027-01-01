@@ -78,6 +78,17 @@ test('rails keep their touch size and the board stays fixed through hints, wirin
       await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 44, right: 44, top: 0, bottom: 21 } });
     }
     await expect.poll(async () => Math.round((await board.boundingBox())!.width)).toBe(expectedWidth);
+    const frame = page.locator('.workshop-backdrop');
+    await expect(frame).toBeInViewport({ ratio: 1 });
+    const wood = (await frame.boundingBox())!;
+    const field = (await board.boundingBox())!;
+    for (const side of ['left', 'right']) {
+      const rail = (await page.locator('.phone-' + side).boundingBox())!;
+      expect(rail.x).toBeGreaterThan(wood.x);
+      expect(rail.x + rail.width).toBeLessThan(wood.x + wood.width);
+      if (side === 'left') expect(rail.x + rail.width).toBeLessThan(field.x);
+      else expect(rail.x).toBeGreaterThan(field.x + field.width);
+    }
     const buttons = page.locator('.phone-left button, .phone-right button');
     await expect.poll(() => buttons.evaluateAll(nodes => nodes.every(node => {
       const r = node.getBoundingClientRect();

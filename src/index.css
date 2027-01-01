@@ -191,7 +191,7 @@ button:disabled {
   touch-action: none;
 }
 
-/* The menu and player share the same full-size wooden frame. */
+/* The desktop workshop extends the wooden frame beyond the playfield. */
 .game-shell {
   width: 100%;
   height: 100%;
@@ -205,6 +205,8 @@ button:disabled {
   aspect-ratio: 16 / 9;
   container-type: inline-size;
   overflow: hidden;
+}
+.game-frame, .workshop-backdrop {
   box-shadow: 0 24px 64px rgba(52, 38, 22, 0.24), 0 4px 14px rgba(52, 38, 22, 0.12);
 }
 .playfield { position: relative; width: 100%; height: 100%; }
@@ -284,14 +286,38 @@ button:disabled {
   font-weight: 500;
   white-space: nowrap;
 }
-.workshop {
-  --tray-inset: 3.15%;
-  --tray-width: 7cqw;
+.workshop-backdrop { display: none; }
+@media (width > 1100px) and (height > 560px) {
+  /* Keep the controls and pointer coordinates relative to the 16:9 playfield.
+     Only the wooden frame extends into the space reserved for the tray. */
+  .workshop {
+    --board-width: min(100% / (1 + var(--extension)), 100dvh * 16 / 9);
+    width: var(--board-width);
+    margin-right: calc(var(--board-width) * var(--extension));
+    overflow: visible;
+    box-shadow: none;
+  }
+  .workshop-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: calc(100% * (1 + var(--extension)));
+    height: 100%;
+    pointer-events: none;
+  }
+  .transport-panel { left: calc(50% * (1 + var(--extension))); }
+  .parts-tray {
+    left: 100%;
+    width: 7cqw;
+  }
+  .sandbox-tray { width: 14.3cqw; }
+  /* Leave room for a basket at the right edge even with hints and progress stacked. */
+  .board-messages.on-right {
+    right: 16.5%;
+    max-width: 39cqw;
+  }
 }
-.workshop.sandbox { --tray-width: 14.3cqw; }
 .parts-tray {
-  right: var(--tray-inset);
-  width: var(--tray-width);
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -414,7 +440,6 @@ button:disabled {
 }
 .board-messages.on-right {
   left: auto;
-  right: calc(var(--tray-inset) + var(--tray-width) + 1cqw);
   justify-items: end;
 }
 .board-message {

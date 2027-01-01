@@ -24,7 +24,7 @@ import { getLinkPortPos, hitTestPart, selectionFrame } from '../engine/geometry'
 import { unconnectedPowerLoads } from '../engine/drives';
 import { wireResponse } from '../engine/wireControl';
 import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCatalog';
-import { getPegboardBackdrop } from './boardBackdrop';
+import { getPegboardBackdrop, type WorkshopBackdrop } from './boardBackdrop';
 import { Celebration, drawCelebration } from './celebration';
 import { hasRopeKnot, linkTargets, routeIds } from '../engine/linkTargets';
 import type { CordView } from '../engine/tethers';
@@ -33,6 +33,7 @@ import { drawBucketFront, drawPart } from './partRenderer';
 import { drawMounts } from './mounts';
 
 export interface RenderSceneOptions {
+  background?: WorkshopBackdrop;
   parts: RuntimePartState[];
   links: PartLink[];
   ropes?: ReadonlyMap<string, CordView>;
@@ -70,9 +71,19 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   const partMap = new Map<string, RuntimePartState>();
   for (const p of parts) partMap.set(p.id, p);
 
-  // 1. Pre-baked native-Retina cream-birch pegboard & mitered oak frame
-  const backdrop = getPegboardBackdrop(ctx.canvas.width, ctx.canvas.height);
-  ctx.drawImage(backdrop, 0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+  // Normally the wood shows through from the shared frame. Zoom and the
+  // touch loupe sample the playfield itself, so include its registered crop.
+  if (opts.background) {
+    if (ctx.canvas.dataset.zoomed === 'true' || opts.draggingId || opts.rotating) {
+      const { canvas, x, y, width, height } = opts.background;
+      ctx.drawImage(canvas, x, y, width, height, 0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+    } else {
+      ctx.clearRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+    }
+  } else {
+    const backdrop = getPegboardBackdrop(ctx.canvas.width, ctx.canvas.height);
+    ctx.drawImage(backdrop, 0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+  }
   for (const goal of opts.objectives ?? []) {
     if (goal.kind !== 'exit') continue;
     for (const id of goal.targets) {

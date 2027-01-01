@@ -12,14 +12,27 @@
   color: var(--phone-ink);
   container-type: size;
 }
+/* Use the shell's six-pixel gutter for the oak surround. Keep both
+   control columns and the fitted playfield at their full touch sizes. */
+.phone .workshop-backdrop {
+  display: block;
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  pointer-events: none;
+  box-shadow: none;
+}
 .phone .playfield {
   place-self: center;
   width: min(100%, 100cqh * 16 / 9);
   height: auto;
   aspect-ratio: 16 / 9;
   overflow: hidden;
+}
+.phone .playfield:has([data-zoomed=true]) {
   border-radius: 8px;
-  box-shadow: 0 1px 0 #825b36, 0 3px 4px #56351840, 0 7px 12px #6748231f;
+  box-shadow: 0 0 0 1px #825b3666, 0 3px 6px #56351840;
 }
 .phone .playfield > canvas {
   position: absolute;
@@ -81,15 +94,17 @@
 @keyframes phone-brief { 85% { opacity: 1; } 100% { opacity: 0; } }
 
 .phone-left, .phone-right {
-  --hit: clamp(44px, (100cqh - 44px) / 6, 52px);
+  position: relative;
+  padding-block: 4px;
+  --hit: clamp(44px, (100cqh - 52px) / 6, 52px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
   min-height: 0;
   gap: 8px;
 }
-.phone-left { grid-area: left; justify-content: space-between; }
-.phone-right { grid-area: right; justify-content: center; }
+.phone-left { grid-area: left; justify-content: space-between; left: 3px; }
+.phone-right { grid-area: right; justify-content: center; right: 3px; }
 .phone :is(button, select) { touch-action: manipulation; }
 .phone :is(button, select):focus-visible { outline: 2px solid #267573; outline-offset: -2px; }
 .phone-play-group, .phone-cluster, .phone-bank { display: flex; flex-direction: column; }

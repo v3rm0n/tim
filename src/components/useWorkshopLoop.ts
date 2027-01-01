@@ -6,6 +6,7 @@ import { computeLasers } from '../engine/laser';
 import type { PhysicsSimulation } from '../engine/simulation';
 import { initialPartPower, wireResponse } from '../engine/wireControl';
 import { createCelebration, type Celebration } from '../renderer/celebration';
+import { paintWorkshopBackdrop, type WorkshopBackdrop } from '../renderer/boardBackdrop';
 import { renderScene } from '../renderer/sceneRenderer';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import { drawTouchLoupe } from '../renderer/touchLoupe';
@@ -28,6 +29,7 @@ export type WinInfo = { partsUsed: number; elapsed: number; bests?: PersonalBest
 
 interface LoopOptions {
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  backdropRef: RefObject<HTMLCanvasElement | null>;
   repaintRef: RefObject<(() => void) | null>;
   runRef: RefObject<WorkshopRuntime>;
   buildRef: RefObject<WorkshopBuild>;
@@ -64,12 +66,16 @@ function previewParts(parts: WorkshopBuild['parts'], links: WorkshopBuild['links
   return states;
 }
 
-export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef,
+export function useWorkshopLoop({ canvasRef, backdropRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef,
   level, onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo }: LoopOptions) {
   // Build repaints are scheduled by edits. Play keeps a fixed-timestep clock.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const backdrop = backdropRef.current;
+    const field = canvas?.parentElement;
+    if (!canvas || !backdrop || !field) return;
+    let background: WorkshopBackdrop | undefined;
+    let backdropKey = '';
     let rafId: number | null = null;
     let lastTs: number | undefined;
     let accumulator = 0;
@@ -161,6 +167,7 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
         const current = interactionRef.current;
         const drag = isPartDrag(current) ? current : null;
         renderScene(ctx, {
+          background,
           parts: renderParts,
           objectives: level?.objectives,
           hintPlacement: hintRef.current,
@@ -217,16 +224,27 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
       if (rafId === null) rafId = requestAnimationFrame(tick);
     }
 
-    function updateSize({ width, height }: Pick<DOMRectReadOnly, 'width' | 'height'>) {
+    const measure = () => {
+      const { width, height } = canvas.getBoundingClientRect();
+      const frame = backdrop.getBoundingClientRect();
       const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const fitted = field.getBoundingClientRect();
+      const key = [frame.width, frame.height, fitted.width, fitted.x - frame.x, fitted.y - frame.y, dpr].join(':');
+      if (key !== backdropKey) {
+        background = frame.width && fitted.width ? paintWorkshopBackdrop(backdrop, frame, fitted, dpr) : undefined;
+        backdropKey = key;
+      }
       viewWidth = width;
       targetW = Math.max(BOARD_WIDTH, Math.round(width * dpr));
       targetH = Math.max(BOARD_HEIGHT, Math.round(height * dpr));
       schedule();
-    }
+    };
 
-    const measure = () => updateSize(canvas.getBoundingClientRect());
-    const resize = new ResizeObserver(([entry]) => updateSize(entry.contentRect));
+    const resize = new ResizeObserver(measure);
+    // A caption translates the phone board without resizing it.
+    const caption = new MutationObserver(measure);
+    caption.observe(field.parentElement!, { attributes: true, attributeFilter: ['data-caption'] });
+    resize.observe(backdrop);
     resize.observe(canvas);
     window.addEventListener('resize', measure);
     const unsubscribeSprites = subscribeSpriteLoad(schedule);
@@ -238,10 +256,11 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
       if (rafId !== null) cancelAnimationFrame(rafId);
       window.clearTimeout(popupTimer);
       resize.disconnect();
+      caption.disconnect();
       window.removeEventListener('resize', measure);
       unsubscribeSprites();
     };
-  }, [canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef, level,
+  }, [canvasRef, backdropRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef, level,
     onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo]);
 
 }
