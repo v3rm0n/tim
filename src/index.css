@@ -284,8 +284,14 @@ button:disabled {
   font-weight: 500;
   white-space: nowrap;
 }
+.workshop {
+  --tray-inset: 3.15%;
+  --tray-width: 7cqw;
+}
+.workshop.sandbox { --tray-width: 14.3cqw; }
 .parts-tray {
-  right: 3.15%;
+  right: var(--tray-inset);
+  width: var(--tray-width);
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -296,7 +302,7 @@ button:disabled {
   max-height: 79%;
   overflow-y: auto;
 }
-.level-tray { width: 7cqw; padding-block: .58cqw; }
+.level-tray { padding-block: .58cqw; }
 .parts-tray .tray-item {
   position: relative;
   min-width: 0;
@@ -333,7 +339,7 @@ button:disabled {
   font-size: .99cqw;
   font-weight: 600;
 }
-.sandbox-tray { width: 14.3cqw; padding-block: .62cqw 0; }
+.sandbox-tray { padding-block: .62cqw 0; }
 .tray-categories {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -406,7 +412,11 @@ button:disabled {
   justify-items: start;
   gap: 5px;
 }
-.board-messages.on-right { left: auto; right: 3.2%; justify-items: end; }
+.board-messages.on-right {
+  left: auto;
+  right: calc(var(--tray-inset) + var(--tray-width) + 1cqw);
+  justify-items: end;
+}
 .board-message {
   margin: 0;
   max-width: 100%;
