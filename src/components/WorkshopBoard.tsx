@@ -4,9 +4,9 @@ import {
   LevelDefinition,
   PartInstance,
   PartType,
-  PLACEMENT_STEP,
+  BOARD_HEIGHT, BOARD_WIDTH, PLACEMENT_STEP,
 } from '../types/game';
-import { linkOptions, occupies, touches } from '../engine/linkTargets';
+import { linkOptions, linkTargets, occupies, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
 import { restoreBuildDraft, saveBuildDraft } from '../engine/buildDraft';
 import { isPartDrag, isPointerEditing } from '../engine/boardInteraction';
@@ -33,6 +33,9 @@ import type { PersonalBests } from '../levels/campaignProgress';
 import { PartThumbnail } from './PartThumbnail';
 import { VictoryModal } from './VictoryModal';
 import { BoardMessages } from './BoardMessages';
+import { PhoneWorkshop } from './PhoneWorkshop';
+import { TargetRings } from './PhoneConnections';
+import { useBoardZoom, usePhoneLayout } from './usePhoneLayout';
 
 const sandboxTips = new Set<PartType>([
   'mouse', 'cat', 'fishbowl', 'mouse_hole', 'jack_box', 'bulb', 'solar_panel',
@@ -104,6 +107,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   }, []);
 
   const [mode, setMode] = useState<'build' | 'play'>('build');
+  const { phone, frame, caption, height } = usePhoneLayout();
+  const zoom = useBoardZoom(phone && mode === 'build');
+  const { fit } = zoom;
   const [paused, setPaused] = useState(false);
   const [simSpeed, setSimSpeed] = useState<SimSpeed>(1);
   const [autoReset, setAutoReset] = useState(loadAutoReset);
@@ -117,8 +123,13 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     : level?.hints[hintStep - 1];
   const hintRef = useRef(hintPlacement);
   const [toast, setToast] = useState<string | null>(null);
-  const [progress, setProgress] = useState('');
+  const [progress, setProgressText] = useState('');
   const [resetRemaining, setResetRemaining] = useState<number | null>(null);
+  const [satisfied, setSatisfied] = useState(0);
+  const setProgress = useCallback((text: string, met = 0) => {
+    setProgressText(text);
+    setSatisfied(met);
+  }, []);
   const [runFailure, setRunFailure] = useState<string | null>(null);
   const [workshopError, setWorkshopError] = useState<string | null>(null);
 
@@ -138,11 +149,15 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
 
   const { interaction, interactionRef, selection, selectionRef, setSelectedId, cancelInteraction, beginResize, cancelLink,
     handleStartSpawn, handleCanvasPointerDown, handleDeleteSelected, handleFlipSelected, handleStepRotateSelected,
-    startLink, removeLink } = useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, editPart, dispatch,
-      level, isSandbox, canResizeAll, repaint, setToast, showToastMsg });
+    startLink, removeLink, choosePart, completeLink } = useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, editPart, dispatch,
+      level, isSandbox, canResizeAll, phone, repaint, setToast, showToastMsg });
   const { partId: selectedId, line: selectedLine } = selection;
   const isDragging = isPartDrag(interaction);
   const isLinking = interaction.kind === 'connect';
+
+  useLayoutEffect(() => {
+    if (!phone && interaction.kind === 'place') cancelInteraction();
+  }, [phone, interaction.kind, cancelInteraction]);
 
   useLayoutEffect(() => {
     buildRef.current = { parts, links };
@@ -200,7 +215,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         sim.destroy();
       }
     }
-  }, [repaint]);
+  }, [repaint, setProgress]);
 
   // Start simulation
   const handlePlay = useCallback(() => {
@@ -226,7 +241,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     setRunFailure(null);
     setMode('play');
     setPaused(false);
-  }, [Simulation, level, cancelLink, stopRun, interactionRef, setSelectedId]);
+  }, [Simulation, level, cancelLink, stopRun, interactionRef, setSelectedId, setProgress]);
 
   // Stop & Reset back to build mode (preserving last-run ghost trails!)
   const handleReset = useCallback(() => {
@@ -348,19 +363,21 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     onLevelComplete, handleReset, handleFrameError, setProgress, setResetRemaining, setRunFailure, setWonInfo });
 
   const applySandboxImport = useCallback(({ parts, links }: WorkshopBuild) => {
+    fit();
     setSelectedId(null);
     cancelLink();
     if (runRef.current.mode === 'play') handleReset();
     dispatch({ type: 'edit', change: () => ({ parts, links }) });
     setWorkshopError(null);
     runRef.current.ghostTrails = [];
-  }, [setSelectedId, cancelLink, handleReset]);
+  }, [setSelectedId, cancelLink, handleReset, fit]);
 
   const { save: handleSaveSandbox, load: handleLoadSandbox, cancelImport: cancelSandboxImport } =
     useSandboxFiles(buildRef, interactionRef, applySandboxImport, showToastMsg);
 
   const handleClearBoard = useCallback(() => {
     cancelSandboxImport();
+    fit();
     handleReset();
     dispatch({ type: 'cancel' });
     dispatch({ type: 'edit', change: () => initialBuild(level).present });
@@ -368,7 +385,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     setSelectedId(null);
     cancelLink();
     setToast(null);
-  }, [level, handleReset, cancelLink, cancelSandboxImport, setSelectedId]);
+  }, [level, handleReset, cancelLink, cancelSandboxImport, setSelectedId, fit]);
 
   // Compute floating contextual action pill above selected part (Pass 2B!)
   const selectedPart = useMemo(
@@ -436,37 +453,89 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     ? `LEVEL ${String(puzzleNumber).padStart(2, '0')} · ${level.title}`
     : 'SANDBOX';
 
-  const messageOnRight = level?.parts.some(p => {
+  const messageOnRight = !phone && level?.parts.some(p => {
     const { halfWidth, halfHeight } = selectionFrame(p);
     return p.x - halfWidth < 565 && p.y + halfHeight > 654;
   });
 
+  const hint = hintText && `Hint ${hintStep} of ${hintCount} · ${hintText}`;
+  const countdown = autoReset && resetRemaining !== null ? resetRemaining : null;
+  const runStatus = [progress, countdown !== null && `Auto reset in ${countdown}s`].filter(Boolean).join(' · ');
+  const transport: React.ComponentProps<typeof TopTransportBar> = {
+    physicsReady: !!Simulation, mode, paused, simSpeed, caption: levelCaption, isSandbox,
+    onPlay: handlePlay, onTogglePause: handleTogglePause, onCycleSpeed: handleCycleSpeed, onReset: handleReset,
+    canUndo: !history.draft && history.past.length > 0,
+    canRedo: !history.draft && history.future.length > 0,
+    onHistory: stepHistory, autoReset, onToggleAutoReset: handleToggleAutoReset, onBack,
+    hintControl: level ? {
+      label: hintStep === hintCount ? 'Hide puzzle hint' : `Show hint ${hintStep + 1} of ${hintCount}`,
+      advance: () => {
+        if (!phone) {
+          cancelLink();
+          setSelectedId(null);
+        }
+        setHintStep(step => (step + 1) % (hintCount + 1));
+      },
+    } : undefined,
+    onSaveSandbox: handleSaveSandbox, onLoadSandbox: handleLoadSandbox, onClearBoard: handleClearBoard,
+    canClearBoard: !history.draft && (history.present.parts.length > (level?.parts.length ?? 0) ||
+      history.present.links.length > (level?.links.length ?? 0)),
+  };
+  const editor: React.ComponentProps<typeof SelectedPartActions> | null = selectedPart ? {
+    part: selectedPart, isSandbox, options, singleLink,
+    onRotate: handleStepRotateSelected, onFlip: handleFlipSelected,
+    onLink: option => startLink(selectedPart, option), onDisconnect: removeLink,
+    onLock: togglePieceLock, onDelete: handleDeleteSelected,
+    onToggleCandle: canToggleCandle ? () => editPart(selectedPart.id, part => ({
+      ...part, props: { ...part.props, initiallyPowered: part.props?.initiallyPowered === false ? undefined : false },
+    })) : undefined,
+    length: showLength ? {
+      parts, begin: beginResize,
+      change: width => editPart(selectedPart.id, part => ({ ...part, props: { ...part.props, width } }),
+        interactionRef.current.kind === 'resize'),
+    } : undefined,
+  } : null;
+  const targets = phone && draft && endpoint ? linkTargets(draft, endpoint, parts, links) : [];
+  function loadExample(example: typeof SANDBOX_EXAMPLES[number]) {
+    soundEngine.playUiClick(600);
+    cancelInteraction();
+    fit();
+    dispatch({ type: 'edit', change: () => ({ parts: example.parts, links: example.links }) });
+    runRef.current.ghostTrails = [];
+    showToastMsg(example.tip);
+  }
+
   return (
-    <div className="game-shell workshop-shell">
-      <div className={`game-frame workshop${isSandbox ? ' sandbox' : ''}`}
+    <div className={phone ? 'game-shell workshop-shell phone-shell' : 'game-shell workshop-shell'}>
+      <div ref={frame} className={`game-frame workshop${isSandbox ? ' sandbox' : ''}${phone ? ' phone' : ''}`}
+        onPointerDownCapture={phone && mode === 'build' && runFailure ? () => setRunFailure(null) : undefined}
+        data-caption={phone && caption}
         data-adjustable={canResizeAll || inventory.some(item => item.type === 'fuse')}>
         <div className="playfield">
           <canvas
             ref={canvasRef}
-            onPointerDown={handleCanvasPointerDown}
+            data-zoomed={!!zoom.offset}
+            onPointerDown={e => handleCanvasPointerDown(e, targets, zoom.offset ? zoom.beginPan : undefined)}
+            onPointerMove={zoom.panBoard}
+            onPointerUp={e => { if (zoom.finishPan(e)) cancelInteraction(); }}
+            onPointerCancel={zoom.finishPan}
             onClick={() => {
               const sim = runRef.current.sim;
               if (runRef.current.mode === 'play' && sim && !sim.isWon()) handleReset();
             }}
-            style={{ cursor: isLinking ? 'crosshair' : mode === 'play' && !wonInfo ? 'pointer' : 'default' }}
+            style={{
+              cursor: isLinking || interaction.kind === 'place' ? 'crosshair' : mode === 'play' && !wonInfo ? 'pointer' : 'default',
+              left: zoom.offset ? -200 * zoom.offset.x / BOARD_WIDTH + '%' : undefined,
+              top: zoom.offset ? -200 * zoom.offset.y / BOARD_HEIGHT + '%' : undefined,
+            }}
           />
-          {isSandbox && mode === 'build' && !parts.length && (
+          {phone && draft && <TargetRings targets={targets} offset={zoom.offset} />}
+          {!phone && isSandbox && mode === 'build' && !parts.length && (
             <section aria-label="Example machines" className="sandbox-examples frosted-pill">
               <h2>Try a machine</h2>
               <div>
                 {SANDBOX_EXAMPLES.map(example => (
-                  <button key={example.name} onClick={() => {
-                    soundEngine.playUiClick(600);
-                    dispatch({ type: 'edit', change: () => ({ parts: example.parts, links: example.links }) });
-                    setSelectedId(null);
-                    runRef.current.ghostTrails = [];
-                    showToastMsg(example.tip);
-                  }}>
+                  <button key={example.name} onClick={() => loadExample(example)}>
                     <PartThumbnail type={example.icon} size={46} />
                     {example.name}
                   </button>
@@ -476,108 +545,61 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           )}
         </div>
 
-        <div className="rotate-note">
-          <Smartphone size={16} aria-hidden="true" /> Rotate for a bigger board
-        </div>
-        <TopTransportBar
-          physicsReady={!!Simulation}
-          mode={mode}
-          paused={paused}
-          simSpeed={simSpeed}
-          caption={levelCaption}
-          isSandbox={isSandbox}
-          onPlay={handlePlay}
-          onTogglePause={handleTogglePause}
-          onCycleSpeed={handleCycleSpeed}
-          onReset={handleReset}
-          canUndo={!history.draft && history.past.length > 0}
-          canRedo={!history.draft && history.future.length > 0}
-          onHistory={stepHistory}
-          autoReset={autoReset}
-          onToggleAutoReset={handleToggleAutoReset}
-          onBack={onBack}
-          hintControl={level ? {
-            label: hintStep === hintCount ? 'Hide puzzle hint' : `Show hint ${hintStep + 1} of ${hintCount}`,
-            advance: () => {
-              cancelLink();
-              setHintStep(step => (step + 1) % (hintCount + 1));
-              setSelectedId(null);
-            },
-          } : undefined}
-          onSaveSandbox={handleSaveSandbox}
-          onLoadSandbox={handleLoadSandbox}
-          onClearBoard={handleClearBoard}
-          canClearBoard={!history.draft && (
-            history.present.parts.length > (level?.parts.length ?? 0) ||
-            history.present.links.length > (level?.links.length ?? 0)
-          )}
-        />
-
-        {/* Right-Edge Parts Tray (Campaign narrow strip / Sandbox categorized drawer) */}
-        <PartsTray
-          isSandbox={isSandbox}
-          disabled={mode === 'play'}
-          inventory={inventory}
-          selected={isDragging || isLinking ? null : selectedPart}
-          onToggleLock={togglePieceLock}
-          onStartSpawn={handleStartSpawn}
-        />
-
-        {selectedPart && !isDragging && !isLinking && (
-          <SelectedPartActions
-            part={selectedPart}
-            isSandbox={isSandbox}
-            options={options}
-            singleLink={singleLink}
-            onRotate={handleStepRotateSelected}
-            onFlip={handleFlipSelected}
-            onLink={option => startLink(selectedPart, option)}
-            onDisconnect={removeLink}
-            onLock={togglePieceLock}
-            onDelete={handleDeleteSelected}
-            onToggleCandle={canToggleCandle ? () => editPart(selectedPart.id, part => ({
-              ...part, props: { ...part.props, initiallyPowered: part.props?.initiallyPowered === false ? undefined : false },
-            })) : undefined}
-            length={showLength ? {
-              parts, begin: beginResize,
-              change: width => editPart(selectedPart.id, part => ({ ...part, props: { ...part.props, width } }),
-                interactionRef.current.kind === 'resize'),
-            } : undefined}
-          />
-        )}
-
-        {selectedLine && (
-          <div className="part-actions frosted-pill" style={toolbarPosition(selectedLine.at.x,
-            selectedLine.at.y < 160 ? selectedLine.at.y + 46 : selectedLine.at.y - 46)}>
-            <button className="disconnect" onClick={() => removeLink(selectedLine.link)}>
-              <Link2Off size={16} /> Disconnect {selectedLine.link.type}
-            </button>
-            <button aria-label="Cancel" onClick={cancelLink}><X size={15} /></button>
+        {phone ? (
+          <PhoneWorkshop level={level} number={puzzleNumber} height={height} caption={caption}
+            transport={transport} editor={editor} line={selectedLine?.link} interaction={interaction}
+            tray={{ inventory, onChoose: choosePart, onDrag: handleStartSpawn }}
+            connections={{ targets, onConnect: completeLink }}
+            onDone={cancelInteraction} onRemove={removeLink} onExample={loadExample}
+            zoomed={!!zoom.offset} onZoom={() => zoom.toggle(endpoint ?? selectedLine?.at)}
+            toast={toast} failure={workshopError ?? runFailure} progress={progress}
+            hint={hint} countdown={countdown} satisfied={satisfied}
+            detail={[powerNotice, selectedResponse && wireNotices[selectedResponse]].filter(Boolean).join(' ')} />
+        ) : <>
+          <div className="rotate-note">
+            <Smartphone size={16} aria-hidden="true" /> Rotate for a bigger board
           </div>
-        )}
-        <BoardMessages
-          alignRight={messageOnRight}
-          goal={level?.goalDescription}
-          hint={hintText && `Hint ${hintStep} of ${hintCount} · ${hintText}`}
-          progress={mode === 'play' ? [
-            progress,
-            autoReset && resetRemaining !== null ? `Auto reset in ${resetRemaining}s` : '',
-          ].filter(Boolean).join(' · ') : undefined}
-          failure={workshopError ?? runFailure}
-          power={powerNotice}
-          wire={selectedResponse ? wireNotices[selectedResponse] : undefined}
-          tip={partTip}
-          toast={toast}
-          connection={draft ? { text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
-        />
-        <span className="mobile-caption">{level ? `${puzzleNumber} · ${level.title}` : 'SANDBOX'}</span>
-        {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (
-          <span className="touch-tip">Tap to add a part or drag it into place.</span>
-        )}
+          <TopTransportBar {...transport} />
+          <PartsTray
+            isSandbox={isSandbox}
+            disabled={mode === 'play'}
+            inventory={inventory}
+            selected={isDragging || isLinking ? null : selectedPart}
+            onToggleLock={togglePieceLock}
+            onStartSpawn={handleStartSpawn}
+          />
 
-        {mode === 'play' && !wonInfo && (
-          <span className="touch-tip">Tap the board to stop and edit.</span>
-        )}
+          {editor && !isDragging && !isLinking && <SelectedPartActions {...editor} />}
+          {selectedLine && (
+            <div className="part-actions frosted-pill" style={toolbarPosition(selectedLine.at.x,
+              selectedLine.at.y < 160 ? selectedLine.at.y + 46 : selectedLine.at.y - 46)}>
+              <button className="disconnect" onClick={() => removeLink(selectedLine.link)}>
+                <Link2Off size={16} /> Disconnect {selectedLine.link.type}
+              </button>
+              <button aria-label="Cancel" onClick={cancelLink}><X size={15} /></button>
+            </div>
+          )}
+          <BoardMessages
+            alignRight={messageOnRight}
+            goal={level?.goalDescription}
+            hint={hint}
+            progress={mode === 'play' ? runStatus : undefined}
+            failure={workshopError ?? runFailure}
+            power={powerNotice}
+            wire={selectedResponse ? wireNotices[selectedResponse] : undefined}
+            tip={partTip}
+            toast={toast}
+            connection={draft ? { text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
+          />
+          <span className="mobile-caption">{level ? `${puzzleNumber} · ${level.title}` : 'SANDBOX'}</span>
+          {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (
+            <span className="touch-tip">Tap to add a part or drag it into place.</span>
+          )}
+
+          {mode === 'play' && !wonInfo && (
+            <span className="touch-tip">Tap the board to stop and edit.</span>
+          )}
+        </>}
 
         {wonInfo && level && (
           <VictoryModal

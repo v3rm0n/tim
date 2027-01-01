@@ -18,7 +18,12 @@ describe('Objective groups', () => {
     expect(goals.status).toContain('Lit 1/2');
     a.powered = true;
     expect(goals.step(parts, 0.9)).toBeUndefined();
+    expect(goals.satisfied).toBe(0);
     expect(goals.step(parts, 0.1)).toBe(b);
+    expect(goals.satisfied).toBe(1);
+    b.powered = false;
+    goals.step(parts, 0.1);
+    expect(goals.satisfied).toBe(0);
   });
 
   it('allows a continuous ten-second motor goal and rejects an empty or missing target', () => {

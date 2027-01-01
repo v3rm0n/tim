@@ -22,7 +22,11 @@ Act 11, **Clockwork Chaos**, starts at puzzle 51. Wind a jack-in-the-box, pull a
 
 Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds the optional challenges, **56–60**—five multi-stage synthesis puzzles with extra red-herring parts in the tray and adjustable plank, conveyor and fuse lengths. A brass bell marks each puzzle you’ve solved. The teal play arrow points to the first unsolved puzzle.
 
-Drag parts from the tray and tap a piece to edit it. Use the arrow keys to move the selected part one step. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. On phones, tap a part in the tray to add it or drag it directly into place. A magnifier shows what’s under your finger while you drag. A red border means the piece overlaps another part and the drop will be canceled. Rotate to landscape for a wider board. Your build stays in place as you turn the device.
+Drag parts from the tray and tap a piece to edit it. Use the arrow keys to move the selected part one step. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. A red border means the piece overlaps another part and the drop will be canceled.
+
+On a phone in landscape, tap a part on the right, then tap where to place it. You can also drag straight from the tray. Tap **Done** to return to the tray. Use **Zoom** for a closer look, drag empty space to pan and tap **Fit** to see the whole machine. Your build stays in place as you turn the device.
+
+Tap the flag for the goal and hints. When connecting parts, tap a highlighted ring or choose the matching part on the right. In Sandbox, **All parts** opens the catalog and **Demos** opens example machines. The top-left menu has sound, board and file controls.
 
 Start a rope, wire, power lead or belt at either end. If a part has several connection types, choose one from its toolbar. Tap a highlighted ring to connect. A minus sign marks an existing connection you can remove.
 

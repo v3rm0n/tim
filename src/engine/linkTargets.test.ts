@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { part } from '../levels/builders';
 import { PartLink } from '../types/game';
-import { connectionToRemove, disconnect, linkOptions, toggleLink } from './linkTargets';
+import { connectionToRemove, disconnect, linkOptions, linkTargets, toggleLink } from './linkTargets';
 
 const link = (type: PartLink['type'], fromId: string, toId: string): PartLink =>
   ({ id: [type, fromId, toId].join('-'), type, fromId, toId });
@@ -10,6 +10,18 @@ describe('Connecting from either end', () => {
   const bucket = part('bucket', 'bucket', 320, 420);
   const bulb = part('bulb', 'bulb', 860, 240);
   const parts = [bucket, bulb, part('left', 'pulley', 320, 120), part('right', 'pulley', 780, 120)];
+
+  it('offers the two seesaw sockets separately and omits the preinstalled end', () => {
+    const seesaw = part('beam', 'seesaw', 650, 400);
+    const left = { ...link('rope', 'bucket', 'beam'), toSide: -1 as const };
+    const draft = { type: 'rope' as const, fromId: bucket.id, validTargetIds: new Set([seesaw.id]),
+      cursorX: 0, cursorY: 0, viaIds: [], fixed: [] };
+    const targets = linkTargets(draft, bucket, [bucket, seesaw], [left]);
+    expect(targets).toMatchObject([{ side: -1, remove: true }, { side: 1, remove: false }]);
+    expect(targets[0].port.x).toBeLessThan(targets[1].port.x);
+    const fixed = [{ ...link('rope', 'hook', 'beam'), toSide: 1 as const }];
+    expect(linkTargets({ ...draft, fixed }, bucket, [seesaw], [left, ...fixed])).toEqual([targets[0]]);
+  });
 
   it('changes the disconnect marker to a new route when starting at the bulb', () => {
     const direct = toggleLink(parts, [], [], link('rope', 'bulb', 'bucket'));

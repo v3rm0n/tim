@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Music, Volume2, VolumeX } from 'lucide-react';
 import { Channel, soundEngine } from '../audio/soundEngine';
 
-export function AudioControls({ menu = false }: { menu?: boolean }) {
+export function AudioControls({ menu = false, inline = false }: { menu?: boolean; inline?: boolean }) {
   const panelId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const [volumes, setVolumes] = useState(soundEngine.volumes);
@@ -13,6 +13,42 @@ export function AudioControls({ menu = false }: { menu?: boolean }) {
     soundEngine.setVolume(channel, value);
     setVolumes(soundEngine.volumes);
   }
+
+  const channels = (
+    <>
+      {(['music', 'effects'] as const).map(channel => {
+        const label = channel === 'music' ? 'Music' : 'Sound effects';
+        const volume = volumes[channel];
+        const Icon = !volume ? VolumeX : channel === 'music' ? Music : Volume2;
+        const action = (volume ? 'Mute ' : 'Unmute ') + label.toLowerCase();
+        return (
+          <div key={channel} className="audio-channel">
+            <button
+              title={action}
+              aria-label={action}
+              onClick={() => {
+                change(channel, volume ? 0 : soundEngine.previousVolume(channel));
+                if (channel === 'effects' && !volume) soundEngine.playUiClick();
+              }}
+            >
+              <Icon size={18} />
+            </button>
+            <label>
+              {label} <span>{volume ? volume + '%' : 'Off'}</span>
+              <input
+                type="range"
+                aria-label={label}
+                value={volume}
+                onChange={event => change(channel, event.currentTarget.valueAsNumber)}
+                onPointerUp={() => channel === 'effects' && soundEngine.playUiClick()}
+              />
+            </label>
+          </div>
+        );
+      })}
+    </>
+  );
+  if (inline) return channels;
 
   return (
     <>
@@ -44,36 +80,7 @@ export function AudioControls({ menu = false }: { menu?: boolean }) {
           aria-label="Audio settings"
           onKeyDown={event => event.stopPropagation()}
         >
-          {(['music', 'effects'] as const).map(channel => {
-            const label = channel === 'music' ? 'Music' : 'Sound effects';
-            const volume = volumes[channel];
-            const Icon = !volume ? VolumeX : channel === 'music' ? Music : Volume2;
-            const action = (volume ? 'Mute ' : 'Unmute ') + label.toLowerCase();
-            return (
-              <div key={channel} className="audio-channel">
-                <button
-                  title={action}
-                  aria-label={action}
-                  onClick={() => {
-                    change(channel, volume ? 0 : soundEngine.previousVolume(channel));
-                    if (channel === 'effects' && !volume) soundEngine.playUiClick();
-                  }}
-                >
-                  <Icon size={18} />
-                </button>
-                <label>
-                  {label} <span>{volume ? volume + '%' : 'Off'}</span>
-                  <input
-                    type="range"
-                    aria-label={label}
-                    value={volume}
-                    onChange={event => change(channel, event.currentTarget.valueAsNumber)}
-                    onPointerUp={() => channel === 'effects' && soundEngine.playUiClick()}
-                  />
-                </label>
-              </div>
-            );
-          })}
+          {channels}
         </div>,
         document.body,
       )}

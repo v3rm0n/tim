@@ -1,4 +1,6 @@
-import { LinkType, PartInstance, PartLink } from '../types/game';
+import { LinkType, PartInstance, PartLink, Point } from '../types/game';
+import type { LinkDraft } from './boardInteraction';
+import { getLinkPortPos } from './geometry';
 import { acceptsWire, isPullTarget, isSupply, isStrikeOnlyBell, PART_CATALOG } from './partCatalog';
 
 export type Side = -1 | 1;
@@ -126,6 +128,30 @@ export function connectionToRemove(
   const old = routeIds(same);
   if (same.fromId !== start.fromId) old.reverse();
   return route.length === old.length && route.every((id, i) => old[i] === id) ? same : undefined;
+}
+
+export interface LinkTarget {
+  part: PartInstance;
+  side?: Side;
+  port: Point;
+  remove: boolean;
+}
+
+// Canvas rings, touch targets and the phone's list must agree on each free
+// seesaw end and on which roller a conveyor will use after connecting.
+export function linkTargets(draft: LinkDraft, source: PartInstance, parts: Iterable<PartInstance>, links: PartLink[]) {
+  const targets: LinkTarget[] = [];
+  for (const piece of parts) {
+    if (!draft.validTargetIds.has(piece.id)) continue;
+    const part = draft.type === 'belt' && piece.type === 'conveyor' ? { ...piece, flipped: source.flipped } : piece;
+    const sides: (Side | undefined)[] = part.type === 'seesaw' ? [-1, 1] : [undefined];
+    for (const side of sides) {
+      if (side && draft.fixed.some(link => occupies(link, part, side))) continue;
+      targets.push({ part, side, port: getLinkPortPos(part, draft.type, side),
+        remove: !!connectionToRemove(links, draft, part.id, side) });
+    }
+  }
+  return targets;
 }
 
 export function toggleLink(parts: PartInstance[], links: PartLink[], fixed: PartLink[], link: PartLink) {

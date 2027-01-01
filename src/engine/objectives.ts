@@ -55,6 +55,7 @@ export class ObjectiveTracker {
   private elapsed: number[];
   private counts: number[];
   failure?: string;
+  satisfied = 0;
 
   constructor(private rules: Objective[]) {
     this.elapsed = rules.map(() => 0);
@@ -67,7 +68,7 @@ export class ObjectiveTracker {
   /** Evaluate after every hazard and trigger, including simultaneous losses. */
   step(parts: ReadonlyMap<string, RuntimePartState>, dt: number) {
     let finish: RuntimePartState | undefined;
-    let complete = true;
+    this.satisfied = 0;
     this.rules.forEach((rule, index) => {
       let count = 0;
       for (const id of rule.targets) {
@@ -82,9 +83,9 @@ export class ObjectiveTracker {
         this.failure = rule.targets.some(id => parts.get(id)?.popped) ? 'A protected balloon popped.' : 'A protected part broke.';
       }
       this.elapsed[index] = all ? this.elapsed[index] + dt : 0;
-      if (!all || this.elapsed[index] + 1e-8 < (rule.holdFor ?? 0)) complete = false;
+      if (all && this.elapsed[index] + 1e-8 >= (rule.holdFor ?? 0)) this.satisfied++;
     });
-    return complete && !this.failure ? finish : undefined;
+    return this.satisfied === this.rules.length && !this.failure ? finish : undefined;
   }
 
   get status(): string {

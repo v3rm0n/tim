@@ -4,7 +4,7 @@ import { BOARD_WIDTH, BOARD_HEIGHT, type LevelDefinition, type PartInstance, typ
 import { interactionReducer, idleInteraction, isPartDrag, isPointerEditing, type InteractionAction } from '../engine/boardInteraction';
 import type { BuildAction } from '../engine/buildHistory';
 import { PART_CATALOG } from '../engine/partCatalog';
-import { disconnect, linkOptions, occupies, toggleLink, touches, type LinkOption } from '../engine/linkTargets';
+import { disconnect, linkOptions, occupies, toggleLink, touches, type LinkOption, type LinkTarget, type Side } from '../engine/linkTargets';
 import { clampToBoard, findOverlapPoint, getLinkPortPos, hitTestPart, needsClearance, partFits,
   selectionFrame, snapAngle, snapToGrid } from '../engine/geometry';
 import { pickLink } from '../renderer/linkGeometry';
@@ -24,6 +24,7 @@ interface PointerOptions {
   level?: LevelDefinition;
   isSandbox: boolean;
   canResizeAll: boolean;
+  phone: boolean;
   repaint: () => void;
   setToast: (message: string | null) => void;
   showToastMsg: (message: string) => void;
@@ -44,7 +45,7 @@ function placeFromTray(piece: PartInstance, others: PartInstance[]): PartInstanc
 }
 
 export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, editPart, dispatch,
-  level, isSandbox, canResizeAll, repaint, setToast, showToastMsg }: PointerOptions) {
+  level, isSandbox, canResizeAll, phone, repaint, setToast, showToastMsg }: PointerOptions) {
   const interactionRef = useRef(idleInteraction);
   const [interaction, setInteraction] = useState(idleInteraction);
   const selectionRef = useRef<WorkshopSelection>({ partId: null, line: null });
@@ -71,17 +72,19 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
   }, []);
 
   const cancelLink = useCallback(() => {
-    if (interactionRef.current.kind === 'connect') interact({ type: 'finish' });
+    const { kind } = interactionRef.current;
+    if (kind === 'connect' || kind === 'place') interact({ type: 'finish' });
     setSelectedLine(null);
     repaint();
   }, [interact, repaint, setSelectedLine]);
 
   const cancelInteraction = useCallback(() => {
+    if (isPointerEditing(interactionRef.current)) dispatch({ type: 'cancel' });
     interact({ type: 'finish' });
     setSelectedId(null);
     setSelectedLine(null);
     repaint();
-  }, [interact, repaint, setSelectedId, setSelectedLine]);
+  }, [dispatch, interact, repaint, setSelectedId, setSelectedLine]);
 
   const beginResize = useCallback((pointerId: number) => {
     if (runRef.current.mode === 'build') interact({ type: 'begin', interaction: { kind: 'resize', pointerId } });
@@ -98,12 +101,24 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     };
   }, [canvasRef]);
 
-  // Spawn from tray via drag OR simple click/tap (places cleanly in center if tapped without dragging)
+  // Arming a phone tray item doesn't change inventory or create an undo step.
+  const choosePart = useCallback((type: PartType, props?: PartProps) => {
+    if (runRef.current.mode !== 'build' || isPointerEditing(interactionRef.current)) return;
+    const current = interactionRef.current;
+    cancelInteraction();
+    setToast(null);
+    if (current.kind !== 'place' || current.type !== type) {
+      interact({ type: 'begin', interaction: { kind: 'place', type, props } });
+    }
+  }, [runRef, cancelInteraction, interact, setToast]);
+
+  // A phone tray drag and a board tap on an armed part share placement checks.
   const handleStartSpawn = useCallback(
-    (type: PartType, props?: PartProps, pointer?: ReactPointerEvent<HTMLButtonElement>) => {
+    (type: PartType, props?: PartProps, pointer?: ReactPointerEvent<HTMLElement>) => {
       if (runRef.current.mode !== 'build' || isPointerEditing(interactionRef.current)) return;
       soundEngine.playUiClick(540);
       cancelLink();
+      setToast(null);
       const { clientX, clientY } = pointer ?? { clientX: 0, clientY: 0 };
       const pos = clientToBoard(clientX, clientY);
       if (isSandbox && type === 'conveyor' && !props) props = { width: 200 };
@@ -155,7 +170,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
         overlapPoint: findOverlapPoint(newPart, buildRef.current.parts),
       } });
     },
-    [clientToBoard, isSandbox, canResizeAll, cancelLink, buildRef, runRef, dispatch, interact, setSelectedId]
+    [clientToBoard, isSandbox, canResizeAll, cancelLink, buildRef, runRef, dispatch, interact, setSelectedId, setToast]
   );
 
   // Remove a player-placed part (returning it to campaign inventory)
@@ -221,6 +236,23 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     setSelectedId(null);
   }, [level, cancelLink, dispatch, setSelectedId]);
 
+  const completeLink = useCallback((target: PartInstance, toSide?: Side) => {
+    const current = interactionRef.current;
+    if (current.kind !== 'connect') return;
+    const { draft } = current;
+    if (!draft.validTargetIds.has(target.id) || (toSide && draft.fixed.some(l => occupies(l, target, toSide)))) return;
+    const link: PartLink = {
+      id: nextId('lnk'), type: draft.type, fromId: draft.fromId, toId: target.id,
+      ...(draft.type === 'rope' && { fromSide: draft.fromSide, toSide, viaIds: draft.viaIds }),
+    };
+    soundEngine.playUiClick(740);
+    dispatch({ type: 'edit', change: ({ parts, links }) => ({
+      links: toggleLink(parts, links, draft.fixed, link),
+    }) });
+    cancelLink();
+    if (phone) setSelectedId(null);
+  }, [cancelLink, dispatch, phone, setSelectedId]);
+
   // Global pointer move & up listeners so dragging from tray or rotating works smoothly
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
@@ -228,6 +260,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
 
       const current = interactionRef.current;
       if (current.kind === 'connect') {
+        if (phone && e.target !== canvasRef.current) return;
         interact({ type: 'aim', point: pt });
         repaint();
         return;
@@ -288,11 +321,20 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
       const drag = current;
       interact({ type: 'finish' });
 
-      const tapped = drag.kind === 'move' && drag.fromInventory && !drag.moved;
-      if (event.type === 'pointercancel' || (!tapped && drag.overlapPoint)) {
+      const spawned = drag.kind === 'move' && drag.fromInventory;
+      const tapped = spawned && !drag.moved && !phone;
+      const frame = phone && spawned && canvasRef.current?.parentElement?.getBoundingClientRect();
+      const outside = frame && (event.clientX < frame.left || event.clientX > frame.right ||
+        event.clientY < frame.top || event.clientY > frame.bottom);
+      if (event.type === 'pointercancel' || outside || (!tapped && drag.overlapPoint)) {
         soundEngine.playUiClick(260);
         dispatch({ type: 'cancel' });
-        if (drag.kind === 'move' && drag.fromInventory) setSelectedId(null);
+        if (spawned) setSelectedId(null);
+        if (phone && drag.overlapPoint && !outside && event.type === 'pointerup') {
+          const part = buildRef.current.parts.find(p => p.id === drag.partId);
+          if (spawned && part) choosePart(part.type, part.props);
+          showToastMsg('Parts overlap. Choose a clear spot.');
+        }
       } else if (tapped) {
         soundEngine.playUiClick(560);
         editPart(drag.partId, placeFromTray);
@@ -310,12 +352,18 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
     };
-  }, [clientToBoard, editPart, canResizeAll, level, repaint, runRef, buildRef, canvasRef, linkPaths, dispatch, interact, setSelectedId]);
+  }, [clientToBoard, editPart, canResizeAll, level, repaint, runRef, buildRef, canvasRef, linkPaths, dispatch,
+    interact, setSelectedId, phone, choosePart, showToastMsg]);
 
   // Canvas pointer down: select, drag, rotate handle, or complete link
   const handleCanvasPointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    (e: ReactPointerEvent<HTMLCanvasElement>, rings: LinkTarget[], beginPan?: (e: ReactPointerEvent<HTMLCanvasElement>) => void) => {
       if (runRef.current.mode !== 'build' || !e.isPrimary || isPointerEditing(interactionRef.current)) return;
+      const current = interactionRef.current;
+      if (current.kind === 'place') {
+        handleStartSpawn(current.type, current.props, e);
+        return;
+      }
       const pt = clientToBoard(e.clientX, e.clientY);
 
       // Prefer a precise hit in dense builds, then allow a fingertip margin on small screens.
@@ -333,7 +381,6 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
         return at(0) ?? at(padding) ?? (touchPadding > padding ? at(touchPadding) : undefined);
       }
 
-      const current = interactionRef.current;
       const draft = current.kind === 'connect' ? current.draft : null;
       if (draft) {
         const hit = draft.type === 'rope' ? pick(10) : undefined;
@@ -343,20 +390,24 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
           repaint();
           return;
         }
-        const target = pick(14, draft.validTargetIds);
-        if (target) {
-          const toSide = target.type === 'seesaw' ? (pt.x < target.x ? -1 : 1) : undefined;
-          if (toSide && draft.fixed.some(l => occupies(l, target, toSide))) return;
-          const link: PartLink = {
-            id: nextId('lnk'), type: draft.type, fromId: draft.fromId, toId: target.id,
-            ...(draft.type === 'rope' && { fromSide: draft.fromSide, toSide, viaIds: draft.viaIds }),
-          };
-          soundEngine.playUiClick(740);
-          dispatch({ type: 'edit', change: ({ parts, links }) => ({
-            links: toggleLink(parts, links, draft.fixed, link),
-          }) });
+        // The entire 44px phone ring is tappable. Overlapping rings resolve
+        // to the nearest port, even when both belong to the same seesaw.
+        if (rings.length) {
+          let radius = 22 * BOARD_WIDTH / e.currentTarget.getBoundingClientRect().width;
+          let nearest: LinkTarget | undefined;
+          for (const ring of rings) {
+            const distance = Math.hypot(pt.x - ring.port.x, pt.y - ring.port.y);
+            if (distance <= radius) {
+              nearest = ring;
+              radius = distance;
+            }
+          }
+          if (nearest) return completeLink(nearest.part, nearest.side);
         }
-        cancelLink();
+        const target = pick(14, draft.validTargetIds);
+        if (target) completeLink(target, target.type === 'seesaw' ? (pt.x < target.x ? -1 : 1) : undefined);
+        else if (beginPan) beginPan(e);
+        else cancelLink();
         return;
       }
 
@@ -386,9 +437,10 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
 
       const hit = pick(8);
       if (!hit) {
-        setSelectedId(null);
         const ctx = e.currentTarget.getContext('2d');
         const line = ctx && pickLink(ctx, linkPaths.current, buildRef.current.links, pt, touchPadding);
+        if (!line && beginPan) return beginPan(e);
+        setSelectedId(null);
         if (line) {
           if (level?.links.some(l => l.id === line.id)) showToastMsg('This connection is fixed.');
           else setSelectedLine({ link: line, at: pt });
@@ -428,10 +480,11 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
         overlapPoint: null,
       } });
     },
-    [clientToBoard, isSandbox, level, cancelLink, startLink, showToastMsg, repaint, runRef, buildRef, linkPaths, interact, dispatch, setSelectedId, setSelectedLine]
+    [clientToBoard, isSandbox, level, cancelLink, startLink, showToastMsg, repaint, runRef, buildRef, linkPaths,
+      completeLink, handleStartSpawn, interact, setSelectedId, setSelectedLine]
   );
 
   return { interaction, interactionRef, selection, selectionRef, setSelectedId, cancelInteraction,
-    beginResize, cancelLink, handleStartSpawn, handleCanvasPointerDown, handleDeleteSelected,
+    beginResize, cancelLink, choosePart, handleStartSpawn, handleCanvasPointerDown, handleDeleteSelected, completeLink,
     handleFlipSelected, handleStepRotateSelected, startLink, removeLink };
 }

@@ -26,7 +26,7 @@ import { wireResponse } from '../engine/wireControl';
 import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCatalog';
 import { getPegboardBackdrop } from './boardBackdrop';
 import { Celebration, drawCelebration } from './celebration';
-import { connectionToRemove, hasRopeKnot, occupies, routeIds, Side } from '../engine/linkTargets';
+import { hasRopeKnot, linkTargets, routeIds } from '../engine/linkTargets';
 import type { CordView } from '../engine/tethers';
 import { drawRope } from './rope';
 import { drawBucketFront, drawPart } from './partRenderer';
@@ -596,11 +596,6 @@ function drawLinkDraftOverlay(
   const accent = draft.type === 'power' ? interfaceColors.power : interfaceColors.tealDark;
   ctx.save();
   const removals: Point[] = [];
-  function targetRing(target: RuntimePartState, focus: boolean, side?: Side) {
-    const port = getLinkPortPos(target, draft.type, side);
-    if (connectionToRemove(links, draft, target.id, side)) removals.push(port);
-    else ring(port, false, focus);
-  }
   function ring(p: Point, guide = false, focus = false) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, guide ? 24 : focus ? 11 : 14, 0, Math.PI * 2);
@@ -622,21 +617,13 @@ function drawLinkDraftOverlay(
     }
   }
 
-  // Match the frontmost eligible hit used on pointer down. A conveyor
-  // will take the direction of its new driver as soon as the belt is set.
+  // Match the frontmost eligible hit used on pointer down.
   let hover: RuntimePartState | undefined;
-  for (const p of partMap.values()) {
-    if (!draft.validTargetIds.has(p.id)) continue;
-    const target = draft.type === 'belt' && p.type === 'conveyor' ? { ...p, flipped: fromPart.flipped } : p;
-    if (target.type === 'seesaw') {
-      for (const side of [-1, 1] as const) {
-        if (!draft.fixed.some(l => occupies(l, target, side))) targetRing(target, false, side);
-      }
-    } else {
-      const hit = draft.type !== 'rope' && hitTestPart(cursor.x, cursor.y, target, 14);
-      if (hit) hover = target;
-      targetRing(target, hit);
-    }
+  for (const { part, port, remove } of linkTargets(draft, fromPart, partMap.values(), links)) {
+    const hit = draft.type !== 'rope' && hitTestPart(cursor.x, cursor.y, part, 14);
+    if (hit) hover = part;
+    if (remove) removals.push(port);
+    else ring(port, false, hit);
   }
 
   let path: Path2D;

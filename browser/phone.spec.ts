@@ -1,0 +1,182 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+test.use({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
+
+const button = (page: Page | Locator, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' });
+
+async function puzzle(page: Page, name: RegExp) {
+  await page.goto('/');
+  await button(page.locator('.level-tiles'), name).tap();
+  await expect(button(page, 'Play')).toBeEnabled();
+}
+
+async function boardPoint(page: Page, x: number, y: number) {
+  const box = await page.locator('.playfield canvas').boundingBox();
+  if (!box) throw Error('Board is missing');
+  return { x: box.x + box.width * x / 1280, y: box.y + box.height * y / 720 };
+}
+
+async function tapBoard(page: Page, x: number, y: number) {
+  const point = await boardPoint(page, x, y);
+  await page.touchscreen.tap(point.x, point.y);
+}
+
+// Exercise touch pointer capture and cancellation, including a finger leaving the tray.
+async function swipe(page: Page, start: { x: number; y: number }, dx: number, dy: number, cancel = false) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    for (let i = 1; i <= 6; i++) {
+      const point = { x: start.x + dx * i / 6, y: start.y + dy * i / 6 };
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+  } finally {
+    await session.detach();
+  }
+}
+
+test('tap placement, direct drag and undo solve First Roll with touch alone', async ({ page }) => {
+  await puzzle(page, /first roll/i);
+  const planks = button(page, /plank, 2 remaining/i);
+  const start = await planks.boundingBox();
+  const drop = await boardPoint(page, 700, 440);
+  const x = start!.x + start!.width / 2, y = start!.y + start!.height / 2;
+  await swipe(page, { x, y }, drop.x - x, drop.y - y, true);
+  await expect(button(page, 'Undo')).toBeDisabled();
+  await planks.tap();
+  await expect(planks).toHaveAttribute('aria-pressed', 'true');
+  await tapBoard(page, 260, 240); // Already occupied by the fixed ramp.
+  await expect(planks).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Undo')).toBeDisabled();
+  await tapBoard(page, 520, 340);
+  await button(page, 'Rotate Right (E)').tap();
+  await button(page, 'Done').tap();
+  await expect(button(page, /plank, 1 remaining/i)).toBeVisible();
+  await swipe(page, { x, y }, drop.x - x, drop.y - y);
+  await button(page, 'Rotate Right (E)').tap();
+  await button(page, 'Undo').tap();
+  await button(page, 'Redo').tap();
+  await button(page, 'Play').tap();
+  await expect(page.getByRole('dialog', { name: /level 01 complete/i })).toBeVisible({ timeout: 10000 });
+  await button(page, 'Replay').tap();
+  await expect(button(page, /plank, 0 remaining/i)).toBeDisabled();
+});
+
+test('rails keep their touch size and the board stays fixed through hints, wiring and playback', async ({ page }) => {
+  await puzzle(page, /the works/i);
+  const session = await page.context().newCDPSession(page);
+  const board = page.locator('.playfield');
+  for (const [width, height, expectedWidth] of [[568, 320, 440], [640, 270, 459], [667, 375, 539], [844, 390, 640]]) {
+    await page.setViewportSize({ width, height });
+    if (width === 844) {
+      await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 44, right: 44, top: 0, bottom: 21 } });
+    }
+    await expect.poll(async () => Math.round((await board.boundingBox())!.width)).toBe(expectedWidth);
+    const buttons = page.locator('.phone-left button, .phone-right button');
+    await expect.poll(() => buttons.evaluateAll(nodes => nodes.every(node => {
+      const r = node.getBoundingClientRect();
+      return r.width >= 44 && r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight;
+    }))).toBe(true);
+  }
+  await session.detach();
+  const bounds = await board.boundingBox();
+  await button(page, 'Goal and hint').tap();
+  const dialog = page.getByRole('dialog');
+  for (let step = 1; step <= 3; step++) {
+    await button(dialog, `Show hint ${step} of 3`).tap();
+    await expect(dialog.getByRole('status')).toContainText(`Hint ${step} of 3`);
+  }
+  await expect(dialog).toContainText('outline');
+  await button(dialog, 'Hide puzzle hint').tap();
+  await expect(dialog.getByRole('status')).toHaveCount(0);
+  await button(page, 'Close').tap();
+  await tapBoard(page, 790, 380);
+  await expect(button(page, 'Connect to Fan')).toBeVisible();
+  expect(await board.boundingBox()).toEqual(bounds);
+  await button(page, 'Connect to Fan').tap();
+  await tapBoard(page, 790, 380);
+  await expect(button(page, 'Disconnect Fan')).toBeVisible();
+  const ring = await page.locator('.phone-ring').boundingBox();
+  // The lower edge of the ring is outside the fan's body.
+  await page.touchscreen.tap(ring!.x + ring!.width / 2, ring!.y + ring!.height - 2);
+  await tapBoard(page, 790, 380);
+  await expect(button(page, 'Connect to Fan')).toBeVisible();
+  await button(page, 'Cancel').tap();
+  await button(page, 'Play').tap();
+  await button(page, 'Change speed').tap();
+  await button(page, 'Pause').tap();
+  await expect(button(page, 'Auto reset on failure')).toContainText(/\d+s/);
+  expect(await board.boundingBox()).toEqual(bounds);
+  await button(page, 'Reset').tap();
+  expect(await board.boundingBox()).toEqual(bounds);
+});
+
+test('all ten challenge parts are reachable, and rotation preserves placement and length', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 270 });
+  await puzzle(page, /the indirect masterpiece/i);
+  const all = button(page, 'All parts');
+  await all.tap();
+  const picker = page.getByRole('dialog');
+  await expect(picker.locator('.phone-grid button')).toHaveCount(10);
+  expect(await picker.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
+  await button(picker, 'Spring').tap();
+  await expect(picker).toHaveCount(0);
+  await expect(button(page, /spring, 1 remaining/i)).toHaveAttribute('aria-pressed', 'true');
+  await all.tap();
+  await button(picker, 'Plank').tap();
+  await tapBoard(page, 380, 200);
+  await button(page, 'Adjust length').tap();
+  await button(page, 'Lengthen plank').tap();
+  await expect(page.getByRole('slider', { name: 'Plank length' })).toHaveValue('140');
+  await page.setViewportSize({ width: 375, height: 667 });
+  await expect(page.locator('.phone-left')).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: 'Plank length' })).toHaveValue('140');
+  await page.setViewportSize({ width: 640, height: 270 });
+  await button(page, 'Undo').tap();
+  await button(page, 'Workshop menu').tap();
+  await button(page.getByRole('dialog'), 'Redo').tap();
+  await button(page, 'Adjust length').tap();
+  await expect(page.getByRole('slider', { name: 'Plank length' })).toHaveValue('140');
+});
+
+test('zoom, pan, edit and fit preserve the sandbox and recent parts', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Sandbox Mode').tap();
+  await button(page, 'All parts').tap();
+  const picker = page.getByRole('dialog');
+  const category = picker.getByLabel('Part category');
+  expect((await category.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await category.selectOption('movers');
+  await button(picker, 'Rubber Ball').tap();
+  await tapBoard(page, 660, 360);
+  const canvas = page.locator('.playfield canvas');
+  const fit = await canvas.boundingBox();
+  await button(page, 'Zoom').tap();
+  await expect(canvas).toHaveAttribute('data-zoomed', 'true');
+  const before = await canvas.boundingBox();
+  expect(before!.width).toBeCloseTo(fit!.width * 2, 1);
+  await swipe(page, await boardPoint(page, 540, 240), 75, 35);
+  await expect.poll(async () => (await canvas.boundingBox())!.x).toBeGreaterThan(before!.x + 60);
+  await swipe(page, await boardPoint(page, 660, 360), -50, 0);
+  await button(page, 'Fit').tap();
+  await button(page, 'Done').tap();
+  await expect(button(page, 'Rubber Ball')).toBeVisible();
+  await tapBoard(page, 600, 360);
+  await button(page, 'Lock piece').tap();
+  await expect(button(page, 'Unlock piece')).toBeVisible();
+  await button(page, 'Zoom').tap();
+  await button(page, 'Play').tap();
+  await expect(canvas).toHaveAttribute('data-zoomed', 'false');
+  expect(await canvas.boundingBox()).toEqual(fit);
+  await tapBoard(page, 820, 320);
+  await expect(button(page, 'Play')).toBeVisible();
+  await button(page, 'Zoom').tap();
+  await button(page, 'Workshop menu').tap();
+  await button(page, 'Clear board').tap();
+  await expect(canvas).toHaveAttribute('data-zoomed', 'false');
+  await button(page, 'Undo').tap();
+  await tapBoard(page, 600, 360);
+  await expect(button(page, 'Unlock piece')).toBeVisible();
+});

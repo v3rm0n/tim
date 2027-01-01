@@ -39,7 +39,7 @@ interface LoopOptions {
   onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => PersonalBests;
   handleReset: () => void;
   handleFrameError: (error: unknown) => void;
-  setProgress: (progress: string) => void;
+  setProgress: (progress: string, satisfied: number) => void;
   setResetRemaining: (remaining: number | null) => void;
   setRunFailure: (failure: string | null) => void;
   setWonInfo: (info: WinInfo) => void;
@@ -95,7 +95,7 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
           steps++;
         }
 
-        if (activeSim.objectives) setProgress(activeSim.objectives.status);
+        if (activeSim.objectives) setProgress(activeSim.objectives.status, activeSim.objectives.satisfied);
         const failure = activeSim.getRunFailure();
         setRunFailure(failure ? `${failure.message} Tap the board to try again.` : null);
 
@@ -180,7 +180,7 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
           timeSec: sim?.getElapsedSeconds() ?? 0,
         });
 
-        if (drag?.finger && viewWidth > 0 && viewWidth <= 850) {
+        if (drag?.finger && canvas.dataset.zoomed !== 'true' && viewWidth > 0 && viewWidth <= 850) {
           drawTouchLoupe(ctx, viewWidth, drag.finger, !!drag.overlapPoint);
         }
         ctx.restore();
