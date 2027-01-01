@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Bell, Play, Wrench } from 'lucide-react';
+import { Bell, Factory, Play, Wrench } from 'lucide-react';
 import { LevelDefinition } from '../types/game';
 import { ALL_LEVELS, CAMPAIGN_LEVELS, levelNumber } from '../levels/campaignLevels';
 import type { PuzzleRecord } from '../levels/campaignProgress';
@@ -15,6 +15,7 @@ interface CampaignMenuProps {
   records: Map<number, PuzzleRecord>;
   returnToId?: number;
   onSelectLevel: (levelId: number) => void;
+  onOpenFactory: () => void;
   onOpenSandbox: () => void;
 }
 
@@ -52,7 +53,7 @@ function MenuBackdrop() {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
-export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel, onOpenSandbox }: CampaignMenuProps) {
+export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel, onOpenSandbox, onOpenFactory }: CampaignMenuProps) {
   const solved = (group: LevelDefinition[]) => group.filter(l => completedIds.has(l.id)).length;
   const nextLevel = ALL_LEVELS.find(l => !completedIds.has(l.id));
   const start = ALL_LEVELS.find(l => l.id === returnToId) ?? nextLevel ?? ALL_LEVELS[0];
@@ -118,6 +119,10 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
               <button onClick={onOpenSandbox} className="frosted-pill sandbox-open" aria-label="Sandbox Mode">
                 <Wrench aria-hidden="true" />
                 <span>Sandbox<span className="sandbox-suffix"> Mode</span></span>
+              </button>
+              <button onClick={onOpenFactory} className="frosted-pill sandbox-open" aria-label="Factory Lab"
+                title="Factory Lab" style={{ padding: 0, aspectRatio: '1', flexShrink: 0 }}>
+                <Factory aria-hidden="true" style={{ display: 'block', fill: 'none' }} />
               </button>
               <AudioControls menu />
             </div>

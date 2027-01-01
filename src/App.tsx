@@ -5,6 +5,7 @@ import { CampaignMenu } from './components/CampaignMenu';
 import { WorkshopErrorBoundary } from './components/WorkshopErrorBoundary';
 import { soundEngine } from './audio/soundEngine';
 
+const FactoryPrototype = lazy(() => import('./factory/ui/FactoryPrototype'));
 const loadWorkshop = () => import('./components/WorkshopBoard');
 const WorkshopBoard = lazy(async () => ({ default: (await loadWorkshop()).WorkshopBoard }));
 
@@ -25,10 +26,13 @@ function WorkshopScreen(props: React.ComponentProps<typeof WorkshopBoard>) {
 type ScreenState =
   | { view: 'menu'; returnToId?: number }
   | { view: 'level'; levelId: number }
+  | { view: 'factory' }
   | { view: 'sandbox' };
 
 export const App: React.FC = () => {
-  const [screen, setScreen] = useState<ScreenState>({ view: 'menu' });
+  const [screen, setScreen] = useState<ScreenState>(() =>
+    new URLSearchParams(window.location.search).get('factory') === '1' ? { view: 'factory' } : { view: 'menu' },
+  );
   const [progress, setProgress] = useState(loadCampaignProgress);
   const progressRef = useRef(progress);
 
@@ -60,11 +64,23 @@ export const App: React.FC = () => {
           soundEngine.playUiClick(620);
           setScreen({ view: 'level', levelId });
         }}
+        onOpenFactory={() => setScreen({ view: 'factory' })}
         onOpenSandbox={() => {
           soundEngine.playUiClick(660);
           setScreen({ view: 'sandbox' });
         }}
       />
+    );
+  }
+
+  if (screen.view === 'factory') {
+    const onBack = () => setScreen({ view: 'menu' });
+    return (
+      <WorkshopErrorBoundary onBack={onBack}>
+        <Suspense fallback={<main className="game-shell">Opening Factory Lab…</main>}>
+          <FactoryPrototype onBack={onBack} />
+        </Suspense>
+      </WorkshopErrorBoundary>
     );
   }
 
