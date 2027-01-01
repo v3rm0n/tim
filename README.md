@@ -2,7 +2,7 @@
 
 # The Indirect Method
 
-[Play the game](https://tim.maido.io/) · [Play on Tailscale Funnel](https://tim.bearded-stork.ts.net/) · [Design plan and original concept art](docs/design-plan.md)
+[Play the game](https://tim.maido.io/) · [Design plan and original concept art](docs/design-plan.md)
 
 Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Your progress and the last build for each puzzle and the sandbox are saved in this browser. Use **Clear board** to start over or JSON export and import to keep a separate copy of a sandbox build.
 
@@ -96,16 +96,3 @@ The game ships with a [rendered music loop](src/audio/loose-screws.mp3). To chan
 The [Pages workflow](.github/workflows/pages.yml) builds and publishes `dist/` to `tim.maido.io` on every push to `main`. The custom domain is configured in the repository's Pages settings, and Cloudflare DNS points `tim.maido.io` to `v3rm0n.github.io`.
 
 The canonical URL and social preview tags in [index.html](index.html) use `tim.maido.io`. The [sharing image](public/share.jpg) and description both include the puzzle count. Update both if the game grows.
-
-## Publish to the existing Funnel
-
-Run from the project directory on maimini using the Colima Docker context. The game image contains a snapshot of the production build. Editing the source or running the dev server leaves the live site unchanged.
-
-```sh
-pnpm test && pnpm build && docker compose up -d --build --wait
-docker compose exec -T funnel tailscale funnel status
-```
-
-The dedicated `tim` node serves public HTTPS on port 443. It proxies to Caddy on loopback inside the shared Docker network namespace. The stack publishes no host ports. Only files in `dist/` are served. Keep the external `tim_state` Docker volume, which holds the enrolled identity. No Tailscale key belongs in this project.
-
-Run `docker compose down` here to take the game offline while retaining its identity. Run `docker compose up -d --wait` to restore it. Allow time for public DNS and the Funnel relays to reconnect. The Mac mini host's own Tailscale settings are independent.

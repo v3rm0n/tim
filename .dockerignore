@@ -1,5 +1,0 @@
-*
-!deploy/
-deploy/*
-!deploy/Caddyfile
-!dist/
