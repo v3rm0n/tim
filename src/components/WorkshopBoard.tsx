@@ -4,6 +4,7 @@ import {
   LevelDefinition,
   PartInstance,
   PartType,
+  PLACEMENT_STEP,
 } from '../types/game';
 import { linkOptions, occupies, touches } from '../engine/linkTargets';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
@@ -12,6 +13,8 @@ import { AUTO_RESET_SECONDS, useWorkshopLoop, type WinInfo, type WorkshopRuntime
 import { useWorkshopPointer, type WorkshopBuild } from './useWorkshopPointer';
 import { PART_CATALOG } from '../engine/partCatalog';
 import {
+  clampToBoard,
+  findOverlapPoint,
   hasAdjustableLength,
   selectionFrame,
 } from '../engine/geometry';
@@ -56,6 +59,13 @@ interface WorkshopBoardProps {
 }
 
 const AUTO_RESET_KEY = 'tim_auto_reset';
+
+const arrowSteps = new Map([
+  ['ArrowLeft', [-PLACEMENT_STEP, 0]],
+  ['ArrowRight', [PLACEMENT_STEP, 0]],
+  ['ArrowUp', [0, -PLACEMENT_STEP]],
+  ['ArrowDown', [0, PLACEMENT_STEP]],
+]);
 
 function loadAutoReset(): boolean {
   try {
@@ -248,6 +258,22 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         }
         return;
       }
+      const step = arrowSteps.get(e.key);
+      if (step) {
+        const id = selectionRef.current.partId;
+        if (!id || runRef.current.mode !== 'build' ||
+          interactionRef.current.kind !== 'idle' || e.target instanceof HTMLInputElement) return;
+        e.preventDefault();
+        const [dx, dy] = step;
+        editPart(id, (part, board) => {
+          if (part.locked) return part;
+          const moved = { ...part, x: part.x + dx, y: part.y + dy };
+          const clamped = clampToBoard(moved, canResizeAll);
+          if (clamped.x !== moved.x || clamped.y !== moved.y || findOverlapPoint(moved, board)) return part;
+          return moved;
+        });
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         if (runRef.current.mode === 'build') handlePlay();
@@ -282,7 +308,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     handleDeleteSelected,
     selectedLine, removeLink, cancelLink,
     handleStepRotateSelected,
-    handleFlipSelected, interactionRef, setSelectedId,
+    handleFlipSelected, interactionRef, setSelectedId, selectionRef, editPart, canResizeAll,
   ]);
 
   const handleFrameError = useCallback((error: unknown) => {

@@ -31,12 +31,22 @@ async function playToWin(page: Page, level: string) {
 
 test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   await openPuzzle(page, /first roll/i);
-  await dropPart(page, /plank, 2 remaining/i, 520, 340);
+  await dropPart(page, /plank, 2 remaining/i, 500, 340);
   await expect(page.getByRole('button', { name: /plank, 1 remaining/i })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('button', { name: /plank, 2 remaining/i })).toBeVisible();
   await page.getByRole('button', { name: 'Redo' }).click();
   await expect(page.getByRole('button', { name: /plank, 1 remaining/i })).toBeVisible();
+  const firstPlank = await boardPoint(page, 500, 340);
+  await page.mouse.click(firstPlank.x, firstPlank.y);
+  const actions = page.locator('.part-actions');
+  await expect(actions).toHaveAttribute('style', /39\.0625%/);
+  await page.keyboard.press('ArrowRight');
+  await expect(actions).toHaveAttribute('style', /40\.625%/);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(actions).toHaveAttribute('style', /39\.0625%/);
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(actions).toHaveAttribute('style', /40\.625%/);
 
   const pivot = await boardPoint(page, 520 + 122, 340);
   const angle = Math.PI / 12;
