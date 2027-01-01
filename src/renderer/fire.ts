@@ -1,7 +1,7 @@
 import { burnSeconds, wick } from '../engine/fire';
 import { fusePoint } from '../engine/geometry';
 import { RuntimePartState } from '../types/game';
-import { oval, paint, Pen, sheen } from './finishes';
+import { type BakedSprite, oval, paint, Pen, sheen } from './finishes';
 import { jetFrame, smokeTexture } from './fireTextures';
 import { getSprite } from './spriteAtlas';
 
@@ -91,7 +91,7 @@ export function drawFuseFire(c: Pen, p: RuntimePartState, width: number) {
 // The nozzle ends at row 304 of the 4x sprite. Remove the spent match
 // between the fins from both the casing and its cast shadow.
 const nozzle = 32;
-let casing: HTMLCanvasElement | undefined;
+let casing: BakedSprite | undefined;
 export function litRocket() {
   const rocket = getSprite('rocket');
   if (!rocket) return null;

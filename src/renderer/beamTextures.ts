@@ -1,11 +1,11 @@
 import { FOCAL_LENGTH } from '../engine/laser';
-import { Pen, texture } from './finishes';
+import { type BakedSprite, Pen, texture } from './finishes';
 
 // Each column covers four board units along the ray. Across the ray we
 // need more samples to resolve the reflector's fine bands of light.
 const BEAM_RANGE = 2048;
 const BEAM_RADIUS = 76;
-const lamps: Partial<Record<'flashlight' | 'bulb', HTMLCanvasElement>> = {};
+const lamps: Partial<Record<'flashlight' | 'bulb', BakedSprite>> = {};
 
 function band(d: number) {
   return Math.exp(-d * d);
@@ -66,7 +66,7 @@ export function drawLamp(c: Pen, source: 'flashlight' | 'bulb', length: number, 
   c.drawImage(strip.canvas, -inset, -BEAM_RADIUS, span, 2 * BEAM_RADIUS);
 }
 
-const cones: HTMLCanvasElement[] = [];
+const cones: BakedSprite[] = [];
 export const CONE_RADIUS = 32;
 
 export function focusTexture(laser: boolean) {

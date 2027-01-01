@@ -1,10 +1,10 @@
 import { RuntimePartState } from '../types/game';
 import { drawHub } from './bench';
-import { brass, oval, paint, Pen, rect, sheen } from './finishes';
+import { type BakedSprite, brass, oval, paint, Pen, rect, sheen } from './finishes';
 import { LightPass, paintSprite } from './lighting';
 import { getSprite } from './spriteAtlas';
 
-let pieces: { body: HTMLCanvasElement; lid: HTMLCanvasElement; head: HTMLCanvasElement; coil: HTMLCanvasElement } | undefined;
+let pieces: { body: BakedSprite; lid: BakedSprite; head: BakedSprite; coil: BakedSprite } | undefined;
 
 function jackPieces() {
   if (pieces) return pieces;

@@ -2,7 +2,7 @@ import { getPartDimensions } from '../engine/partCatalog';
 import { partModule } from '../parts/registry';
 import { Point, RuntimePartState } from '../types/game';
 import { LightPass, paintSprite } from './lighting';
-import { paint, sheen } from './finishes';
+import { type BakedSprite, paint, sheen } from './finishes';
 import { getSprite } from './spriteAtlas';
 import { laserMounts, nearestPegHole, shelfMount } from './pegGrid';
 
@@ -11,7 +11,7 @@ type Pen = CanvasRenderingContext2D;
 
 // Only extend the plain strip between the rolled lip and screw. The
 // crosshead in the 198 × 270 texture sits at (99, 193), over the hole.
-const brackets = new Map<number, HTMLCanvasElement>();
+const brackets = new Map<number, BakedSprite>();
 function bracketFrame(reach: number) {
   const part = getSprite('bracket');
   if (!part) return null;

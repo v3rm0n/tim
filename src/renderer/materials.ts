@@ -1,8 +1,8 @@
 import { veneer } from './wood';
-import { paint, sheen } from './finishes';
+import { type BakedSprite, paint, sheen } from './finishes';
 
-let birchGrain: HTMLCanvasElement | undefined;
-const planks = new Map<number, HTMLCanvasElement>();
+let birchGrain: BakedSprite | undefined;
+const planks = new Map<number, BakedSprite>();
 
 // Cache actual lengths so the grain, end caps and shadow blur keep their scale.
 export function plankSprite(length: number) {

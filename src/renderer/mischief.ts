@@ -1,6 +1,6 @@
 import { PUNCH_REACH } from '../engine/partCatalog';
 import { RuntimePartState } from '../types/game';
-import { brass, paint, Pen, rect, screw, sheen, steel } from './finishes';
+import { type BakedSprite, brass, paint, Pen, rect, screw, sheen, steel } from './finishes';
 import { LightPass, paintSprite, Sprite } from './lighting';
 import { getSprite } from './spriteAtlas';
 
@@ -82,7 +82,7 @@ function trampoline(c: Pen, amount: number, mat: Sprite) {
   }
 }
 
-const frames = new Map<string, HTMLCanvasElement>();
+const frames = new Map<string, BakedSprite>();
 export function drawMischief(ctx: Pen, part: RuntimePartState, pass: LightPass, elevated: boolean, icon: boolean) {
   const { type } = part;
   const t = part.animProgress ?? 0;

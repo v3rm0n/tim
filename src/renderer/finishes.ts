@@ -1,31 +1,51 @@
-export type Pen = CanvasRenderingContext2D;
+export type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+export type BakedSprite = ImageBitmap | HTMLCanvasElement;
+
+// Detached canvas sources can draw blank on Android even while the board
+// and image assets still render. Snapshot each sprite once before reusing it.
+export function bakeSprite(width: number, height: number, draw: (ctx: Pen) => void): BakedSprite {
+  const options: CanvasRenderingContext2DSettings = { willReadFrequently: true };
+  if (typeof OffscreenCanvas !== 'undefined' && 'transferToImageBitmap' in OffscreenCanvas.prototype) {
+    const surface = new OffscreenCanvas(width, height);
+    const ctx = surface.getContext('2d', options);
+    if (ctx) {
+      draw(ctx);
+      try {
+        return surface.transferToImageBitmap();
+      } catch (error) {
+        // A lost context can prevent transfer even when the API is present.
+        if (!(error instanceof DOMException)) throw error;
+      }
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  draw(canvas.getContext('2d', options)!);
+  return canvas;
+}
 
 export function paint(w: number, h: number, draw: (ctx: Pen) => void) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w * 4;
-  canvas.height = h * 4;
-  const ctx = canvas.getContext('2d')!;
-  ctx.scale(4, 4);
-  draw(ctx);
-  return canvas;
+  return bakeSprite(w * 4, h * 4, ctx => {
+    ctx.scale(4, 4);
+    draw(ctx);
+  });
 }
 
 export function texture(width: number, height: number,
   shade: (x: number, y: number, data: Uint8ClampedArray, index: number) => void) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const c = canvas.getContext('2d')!;
-  const pixels = c.createImageData(width, height);
-  let index = 0;
-  for (let j = 0; j < height; j++) {
-    for (let i = 0; i < width; i++) {
-      shade((i + 0.5) / width, (j + 0.5) / height, pixels.data, index);
-      index += 4;
+  return bakeSprite(width, height, c => {
+    const pixels = c.createImageData(width, height);
+    let index = 0;
+    for (let j = 0; j < height; j++) {
+      for (let i = 0; i < width; i++) {
+        shade((i + 0.5) / width, (j + 0.5) / height, pixels.data, index);
+        index += 4;
+      }
     }
-  }
-  c.putImageData(pixels, 0, 0);
-  return canvas;
+    c.putImageData(pixels, 0, 0);
+  });
 }
 
 export function sheen(gradient: CanvasGradient, colors: string[]) {

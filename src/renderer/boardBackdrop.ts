@@ -94,7 +94,7 @@ function paintPegboard(canvas: HTMLCanvasElement, w: number, h: number, layout: 
   pool(0.9, 0.96, 0.35, 0.39, '#fff4dd60');
   pool(0.28, 0.2, 0.42, 0.56, '#fff9ef87');
 
-  function grain(tile: HTMLCanvasElement, width: number, height: number) {
+  function grain(tile: ReturnType<typeof veneer>, width: number, height: number) {
     ctx.save();
     ctx.scale(1 / scale, 1 / scale);
     ctx.fillStyle = ctx.createPattern(tile, 'repeat')!;
