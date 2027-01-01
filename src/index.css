@@ -479,14 +479,14 @@ button:disabled {
 }
 .rotate-note, .touch-tip, .mobile-caption { display: none; }
 
-.audio-trigger {
+.toolbar-trigger {
   display: grid;
   place-items: center;
   padding: 6px;
   border-radius: 8px;
   color: var(--ink-muted);
 }
-.audio-panel {
+.toolbar-popover {
   position: fixed;
   inset: auto;
   left: clamp(8px, var(--anchor-x), 100vw - 254px);
@@ -499,6 +499,30 @@ button:disabled {
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
+}
+.toolbar-popover .view-option, .phone-options .view-option {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 11px;
+  padding: 0 10px;
+  text-align: left;
+}
+.toolbar-popover .view-option { font: inherit; }
+.toolbar-popover .view-option + .view-option { margin-top: 6px; }
+.view-option::after {
+  content: '';
+  margin-left: auto;
+  flex: 0 0 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: radial-gradient(circle at 9px 50%, white 6px, transparent 7px), var(--ink-muted);
+}
+.view-option[aria-pressed=true]::after {
+  background: radial-gradient(circle at 21px 50%, white 6px, transparent 7px), var(--teal-dark);
 }
 .audio-channel { display: flex; align-items: center; gap: 12px; }
 .audio-channel + .audio-channel { padding-top: 10px; margin-top: 6px; border-top: 1px solid var(--border-soft); }

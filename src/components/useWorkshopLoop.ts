@@ -23,6 +23,8 @@ export type WorkshopRuntime = {
   paused: boolean;
   speed: SimSpeed;
   autoReset: boolean;
+  placementGuides: boolean;
+  ballTrails: boolean;
 };
 
 export type WinInfo = { partsUsed: number; elapsed: number; bests?: PersonalBests };
@@ -175,6 +177,8 @@ export function useWorkshopLoop({ canvasRef, backdropRef, repaintRef, runRef, bu
           ropes: sim?.getRopes(),
           lasers,
           ghostTrails: runRef.current.ghostTrails,
+          showBallTrails: runRef.current.ballTrails,
+          guideScale: runRef.current.placementGuides && viewWidth > 0 ? BOARD_WIDTH / viewWidth : 0,
           celebration: runRef.current.celebration,
           mode: runRef.current.mode,
           selectedId: selectionRef.current.partId,

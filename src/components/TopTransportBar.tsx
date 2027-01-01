@@ -12,8 +12,11 @@ import {
   Download,
   Upload,
   Trash2,
+  Eye,
 } from 'lucide-react';
 import { AudioControls } from './AudioControls';
+import { ToolbarPopover } from './ToolbarPopover';
+import { ViewOptions, type ViewOptionsProps } from './ViewOptions';
 
 export type SimSpeed = 1 | 0.25 | 2;
 
@@ -33,6 +36,7 @@ interface TopTransportBarProps {
   onHistory: (type: 'undo' | 'redo') => void;
   autoReset: boolean;
   onToggleAutoReset: () => void;
+  viewOptions: ViewOptionsProps;
   onBack: () => void;
   goalControl?: { visible: boolean; setVisible: (visible: boolean) => void };
   hintControl?: { label: string; advance: () => void };
@@ -58,6 +62,7 @@ export function TopTransportBar({
   onHistory,
   autoReset,
   onToggleAutoReset,
+  viewOptions,
   onBack,
   goalControl,
   hintControl,
@@ -120,6 +125,9 @@ export function TopTransportBar({
           onClick={() => onHistory('undo')}><Undo2 /></button>
         <button title="Redo (Ctrl/⌘ Shift Z)" aria-label="Redo" disabled={mode !== 'build' || !canRedo}
           onClick={() => onHistory('redo')}><Redo2 /></button>
+        <ToolbarPopover label="View options" icon={<Eye />}>
+          <ViewOptions {...viewOptions} />
+        </ToolbarPopover>
         <AudioControls />
       </div>
 

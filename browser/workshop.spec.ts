@@ -230,6 +230,21 @@ test('counts down to an automatic return to Build after an unsuccessful run', as
   await expect(page.getByRole('alert')).toContainText('Back to Build.', { timeout: 9000 });
   await expect(page.getByTitle('Run contraption (Space)')).toBeEnabled();
   await expect(page.getByRole('button', { name: /plank, 2 remaining/i })).toBeVisible();
+
+  // The playfield is transparent over the wood where the ball fell off the ramp.
+  const trailVisible = () => page.locator('.playfield canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const scale = canvas.width / 1280;
+    const pixels = canvas.getContext('2d')!.getImageData(450 * scale, 360 * scale, 200 * scale, 200 * scale);
+    return pixels.data.some(value => value > 0);
+  });
+  await expect.poll(trailVisible).toBe(true);
+  await page.getByRole('button', { name: 'View options' }).click();
+  const trails = page.getByRole('button', { name: 'Ball ghost trails' });
+  await trails.click();
+  await expect.poll(trailVisible).toBe(false);
+  await expect(page.getByRole('button', { name: 'Placement guides' })).toHaveAttribute('aria-pressed', 'true');
+  await trails.click();
+  await expect.poll(trailVisible).toBe(true);
 });
 
 test('the spring aim arrow follows the launch angle in Build', async ({ page }) => {

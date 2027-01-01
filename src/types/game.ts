@@ -145,6 +145,7 @@ export interface Point {
 
 export interface GhostTrail {
   partId: string;
+  type: PartType;
   color: string;
   points: Point[];
 }

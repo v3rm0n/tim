@@ -63,8 +63,6 @@ interface WorkshopBoardProps {
   onNextLevel?: () => void;
 }
 
-const AUTO_RESET_KEY = 'tim_auto_reset';
-
 const arrowSteps = new Map([
   ['ArrowLeft', [-PLACEMENT_STEP, 0]],
   ['ArrowRight', [PLACEMENT_STEP, 0]],
@@ -72,12 +70,23 @@ const arrowSteps = new Map([
   ['ArrowDown', [0, PLACEMENT_STEP]],
 ]);
 
-function loadAutoReset(): boolean {
-  try {
-    return localStorage.getItem(AUTO_RESET_KEY) !== 'false';
-  } catch {
-    return true;
+function useWorkshopToggle(key: string) {
+  const [enabled, setEnabled] = useState(() => {
+    try {
+      return localStorage.getItem(key) !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  function toggle() {
+    setEnabled(!enabled);
+    try {
+      localStorage.setItem(key, String(!enabled));
+    } catch {
+      // The toggle still works for the open board when storage is unavailable.
+    }
   }
+  return [enabled, toggle] as const;
 }
 
 export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
@@ -112,7 +121,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const { fit } = zoom;
   const [paused, setPaused] = useState(false);
   const [simSpeed, setSimSpeed] = useState<SimSpeed>(1);
-  const [autoReset, setAutoReset] = useState(loadAutoReset);
+  const [autoReset, toggleAutoReset] = useWorkshopToggle('tim_auto_reset');
+  const [placementGuides, togglePlacementGuides] = useWorkshopToggle('tim_placement_guides');
+  const [ballTrails, toggleBallTrails] = useWorkshopToggle('tim_ball_trails');
   const linkPaths = useRef(new Map<string, Path2D>());
   const [goalVisible, setGoalVisible] = useState(!!level);
   useEffect(() => {
@@ -149,7 +160,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const repaint = useCallback(() => repaintRef.current?.(), []);
   const buildRef = useRef({ parts, links });
   const runRef = useRef<WorkshopRuntime>({
-    mode, paused, speed: simSpeed, autoReset, sim: null, ghostTrails: [], celebration: null,
+    mode, paused, speed: simSpeed, autoReset, placementGuides, ballTrails, sim: null, ghostTrails: [], celebration: null,
   });
   const showToastMsg = useCallback((msg: string) => {
     setToast(msg);
@@ -175,8 +186,11 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     runRef.current.paused = paused;
     runRef.current.speed = simSpeed;
     runRef.current.autoReset = autoReset;
+    runRef.current.placementGuides = placementGuides;
+    runRef.current.ballTrails = ballTrails;
     repaint();
-  }, [parts, links, hintPlacement, mode, paused, simSpeed, autoReset, selectedId, selectedLine, interaction, repaint]);
+  }, [parts, links, hintPlacement, mode, paused, simSpeed, autoReset, placementGuides, ballTrails,
+    selectedId, selectedLine, interaction, repaint]);
 
   useEffect(() => {
     const runtime = runRef.current;
@@ -260,14 +274,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   }, [stopRun]);
 
   function handleToggleAutoReset() {
-    const enabled = !autoReset;
-    setAutoReset(enabled);
-    try {
-      localStorage.setItem(AUTO_RESET_KEY, String(enabled));
-    } catch {
-      // The toggle still works for the open board when storage is unavailable.
-    }
-    showToastMsg(enabled ? 'Auto reset on.' : 'Auto reset off.');
+    toggleAutoReset();
+    showToastMsg(autoReset ? 'Auto reset off.' : 'Auto reset on.');
   }
 
   const handleTogglePause = useCallback(() => {
@@ -476,6 +484,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     canUndo: !history.draft && history.past.length > 0,
     canRedo: !history.draft && history.future.length > 0,
     onHistory: stepHistory, autoReset, onToggleAutoReset: handleToggleAutoReset, onBack,
+    viewOptions: { placementGuides, togglePlacementGuides, ballTrails, toggleBallTrails },
     goalControl: level ? { visible: goalVisible, setVisible: setGoalVisible } : undefined,
     hintControl: level ? {
       label: hintStep === hintCount ? 'Hide puzzle hint' : `Show hint ${hintStep + 1} of ${hintCount}`,

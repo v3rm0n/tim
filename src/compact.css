@@ -58,7 +58,7 @@
     align-items: center;
     justify-content: center;
     padding: 0 !important;
-    min-height: min(44px, (100cqh - 46px) / 10);
+    min-height: min(44px, (100cqh - 50px) / 12);
     width: 100% !important;
   }
   .board-controls button, .workshop:not(.sandbox) .utility-panel button { border-radius: 9px; height: auto; }

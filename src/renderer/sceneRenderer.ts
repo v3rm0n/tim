@@ -41,6 +41,8 @@ export interface RenderSceneOptions {
   objectives?: Objective[];
   hintPlacement?: PartInstance;
   ghostTrails: GhostTrail[];
+  showBallTrails: boolean;
+  guideScale: number;
   celebration: Celebration | null;
   mode: 'build' | 'play';
   selectedId: string | null;
@@ -92,10 +94,11 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     }
   }
 
-  // 2. Last-run ghost trails (visible in build mode, subtle in play mode)
+  // 2. Last-run ghost trails
   if (ghostTrails.length > 0 && mode === 'build') {
     ctx.save();
     for (const trail of ghostTrails) {
+      if (!opts.showBallTrails && (trail.type === 'rubber_ball' || trail.type === 'steel_ball')) continue;
       if (trail.points.length < 2) continue;
       ctx.strokeStyle = trail.color;
       ctx.lineWidth = 2.6;
@@ -198,6 +201,10 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   }
   for (const p of frontOverlayParts) drawPart(ctx, p, { pass: 'surface', skipMounts: true });
 
+  if (mode === 'build' && draggedPart && opts.guideScale) {
+    drawPlacementGuides(ctx, draggedPart, opts.guideScale);
+  }
+
   // The beam stays visible on the glass even while a mirror is being positioned.
   const draggingOptics = draggedPart && ['mirror', 'laser', 'flashlight', 'bulb', 'solar_panel', 'magnifier'].includes(draggedPart.type);
   if (draggedPart && draggingOptics) drawPart(ctx, draggedPart, { elevated: true });
@@ -242,6 +249,26 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
       drawLinkDraftOverlay(ctx, linkDraft, partMap, links);
     }
   }
+}
+
+// Keep the dots legible at phone scale and when zoomed in. The part's
+// center already includes the grab offset, grid snap and edge constraints.
+function drawPlacementGuides(ctx: CanvasRenderingContext2D, { x, y }: Point, unit: number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(FRAME_THICKNESS, y);
+  ctx.lineTo(BOARD_WIDTH - FRAME_THICKNESS, y);
+  ctx.moveTo(x, FRAME_THICKNESS);
+  ctx.lineTo(x, BOARD_HEIGHT - FRAME_THICKNESS);
+  ctx.lineCap = 'round';
+  ctx.setLineDash([0, 7 * unit]);
+  ctx.lineWidth = 5 * unit;
+  ctx.strokeStyle = '#fffdf5';
+  ctx.stroke();
+  ctx.lineWidth = 3 * unit;
+  ctx.strokeStyle = '#007473';
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawLaunchDirection(ctx: CanvasRenderingContext2D, part: PartInstance) {

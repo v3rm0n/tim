@@ -12,6 +12,7 @@ import { PhoneDialog } from './PhoneDialog';
 import { PhoneEditor, type EditorActions } from './PhoneEditor';
 import { PhoneParts } from './PhoneParts';
 import type { TopTransportBar } from './TopTransportBar';
+import { ViewOptions } from './ViewOptions';
 import './PhoneWorkshop.css';
 
 type Transport = ComponentProps<typeof TopTransportBar>;
@@ -62,6 +63,7 @@ function WorkshopMenu({ transport: t, open, close, showUndo }: {
       <div className="phone-options">
         <button title="Back to Workshop Menu" onClick={t.onBack}><LayoutGrid />Levels</button>
         <button onClick={() => open('sound')}><Volume2 />Sound</button>
+        <ViewOptions {...t.viewOptions} />
         {t.isSandbox ? <>
           <button title="Export contraption JSON" onClick={action(t.onSaveSandbox)}><Download />Export</button>
           <button title="Import contraption JSON" onClick={action(t.onLoadSandbox)}><Upload />Import</button>

@@ -28,6 +28,8 @@ On a phone in landscape, tap a part on the right, then tap where to place it. Yo
 
 Tap the flag for the goal and hints. When connecting parts, tap a highlighted ring or choose the matching part on the right. In Sandbox, **All parts** opens the catalog and **Demos** opens example machines. The top-left menu has sound, board and file controls.
 
+While placing or moving a part, dotted **Placement guides** cross at its center. **Ball ghost trails** show the paths of rubber and steel balls from the last run after you reset. Toggle either in the **Workshop menu** on landscape phones or under **View options** (the eye beside the speaker) on larger screens and in portrait. Both start on, and your browser remembers each choice.
+
 Start a rope, wire, power lead or belt at either end. If a part has several connection types, choose one from its toolbar. Tap a highlighted ring to connect. A minus sign marks an existing connection you can remove.
 
 To disconnect just one line, tap the line and choose **Disconnect** or press **Delete**. You can also tap the two ends again in either order. Preinstalled campaign connections stay attached.

@@ -81,12 +81,12 @@
   justify-self: end;
   gap: 1.15cqw;
 }
-.menu-tools .audio-trigger, .sandbox-open {
+.menu-tools .toolbar-trigger, .sandbox-open {
   height: 3.7cqw;
   border-radius: 99px;
   color: var(--ink);
 }
-.menu-tools .audio-trigger { width: 3.7cqw; }
+.menu-tools .toolbar-trigger { width: 3.7cqw; }
 .menu-tools svg { width: 1.85cqw; height: 1.85cqw; fill: #737e79; stroke-width: 1.5; color: #737e79; }
 .sandbox-open {
   gap: .75cqw;
@@ -253,8 +253,8 @@
   .workshop-title h1 { font-size: clamp(20px, 5.9cqw, 26px); }
   .workshop-title p { font-size: 9px; margin-top: 3px; }
   .menu-tools { gap: 9px; }
-  .menu-tools .audio-trigger, .sandbox-open { height: 40px; }
-  .menu-tools .audio-trigger { width: 40px; }
+  .menu-tools .toolbar-trigger, .sandbox-open { height: 40px; }
+  .menu-tools .toolbar-trigger { width: 40px; }
   .menu-tools svg { width: 19px; height: 19px; }
   .sandbox-open { font-size: 14px; padding: 0 14px; gap: 7px; }
   .level-ranges { font-size: 14px; padding: 4px; gap: 3px; }
@@ -291,7 +291,7 @@
     .menu-header { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .menu-tools { grid-row: 2; justify-self: stretch; gap: 7px; }
     .menu-tools button { height: 44px; border-radius: 12px; }
-    .menu-tools .audio-trigger { flex: 0 0 44px; height: 44px; }
+    .menu-tools .toolbar-trigger { flex: 0 0 44px; height: 44px; }
     .sandbox-open { font-size: 13px; padding: 0 12px; }
     .sandbox-open:first-child { flex: 1; }
     .sandbox-suffix { display: none; }
