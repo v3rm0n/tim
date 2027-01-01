@@ -139,7 +139,7 @@ export interface FactoryWall {
   ramps?: Box[];
   catchers?: (Box & { id: string })[];
   gutterY?: number;
-  spawners?: { cabinetId: string; intervalTicks: number; offset?: number }[];
+  spawners?: { cabinetId: string; intervalTicks: number; offset?: number; feed?: FactoryItemKind[] }[];
   closures?: { cabinetId: string; portId: string; period: number; duration: number }[];
   maxActiveItems?: number;
   baseRPM?: number;

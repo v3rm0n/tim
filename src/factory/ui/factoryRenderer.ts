@@ -24,6 +24,11 @@ export function paintFactory(
   scene: FactorySnapshot,
   camera: Camera,
   selected: string,
+  preview?: {
+    ramp?: Box;
+    slots?: (Box & { id: string })[];
+    ghost?: Box & { valid: boolean; blueprint: Cabinet['blueprint'] };
+  },
 ) {
   const g = canvas.getContext('2d')!;
   const ratio = Math.min(devicePixelRatio, 2);
@@ -360,6 +365,34 @@ export function paintFactory(
       shadow(0);
       if (kind === 'cured_rubber') dot(0, 0, r * 0.73, 'transparent', '#ffcf80');
     }
+    g.restore();
+  }
+  if (preview?.ramp) beam(preview.ramp, ['#fffcea', '#ffdfab', '#be8954']);
+  for (const slot of preview?.slots ?? []) {
+    g.save();
+    g.setLineDash([9 / camera.scale, 5 / camera.scale]);
+    rect(slot.x, slot.y, slot.width, slot.height, '#defbf396', '#19766f', 14, 2 / camera.scale);
+    g.setLineDash([]);
+    label(slot.id + ' · Sorter', slot.x + slot.width / 2, slot.y + slot.height / 2, 420, 86);
+    g.restore();
+  }
+  if (preview?.ghost) {
+    const { x, y, width, height, valid, blueprint } = preview.ghost;
+    g.save();
+    g.translate(x, y);
+    rect(
+      0,
+      0,
+      width,
+      height,
+      valid ? '#a1e4d7ae' : '#ffb9a499',
+      valid ? '#176960' : '#a73a24',
+      12,
+      2 / camera.scale,
+    );
+    g.globalAlpha = 0.65;
+    for (const b of wallSegments(blueprint)) beam(b);
+    for (const f of blueprint.fixtures) beam(f, brass);
     g.restore();
   }
   g.restore();

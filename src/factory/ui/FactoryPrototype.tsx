@@ -1,18 +1,45 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Maximize, Pause, Play, RotateCcw, StepForward, Wrench } from 'lucide-react';
 import { initRapier } from '../../engine/simulation';
-import { FactorySimulation, type FactorySnapshot } from '../factorySimulation';
+import type { FactorySimulation, FactorySnapshot } from '../factorySimulation';
 import {
   GEODE_CRUSHER_CHIMNEY,
   MAG_SORTER_POCKET,
+  MAG_SORTER_BENCH,
   MILESTONE_0_WALL,
   RUBBER_KILN_BENCH,
   STALL_SAFE_SORTER_BENCH,
 } from '../presets';
-import { balances, CHASSIS, FIXED_DT, type CabinetBlueprint, type FactoryWall } from '../types';
-import { isExit } from '../chassisGeometry';
+import {
+  balances,
+  CHASSIS,
+  CHASSIS_CELL,
+  type Point,
+  type Box,
+  type FailureProfile,
+  FIXED_DT,
+  type CabinetBlueprint,
+  type FactoryWall,
+} from '../types';
+import { isExit, isIntake } from '../chassisGeometry';
 import { runBenchFailureProfile, runBrassCertification, runGoldCertification } from '../certification';
 import { fitView, paintFactory, type Camera } from './factoryRenderer';
+import { CabinetWorkbench, type WorkbenchCertResult } from './CabinetWorkbench';
+import { ExactReplayRecorder } from '../replay';
+import { MILESTONE_0_PLAYABLE_WALL, ScenarioTracker, SLOT_ANCHORS } from '../scenario';
+import {
+  createInitialLibrary,
+  publishVersion,
+  previewRetrofit,
+  executeRetrofit,
+  STARTING_STOCK,
+  canAfford,
+  applyCostDelta,
+  type BlueprintCertSummary,
+  type BlueprintVersion,
+  type InstalledVersions,
+  type WorkshopStock,
+} from '../blueprints';
 import './FactoryPrototype.css';
 
 function bench(blueprint: CabinetBlueprint, intervalTicks = 60): FactoryWall {
@@ -22,6 +49,7 @@ function bench(blueprint: CabinetBlueprint, intervalTicks = 60): FactoryWall {
   };
 }
 const presets = [
+  { name: 'Milestone 0 Scenario', wall: MILESTONE_0_PLAYABLE_WALL },
   { name: '4-Cabinet Wall', wall: MILESTONE_0_WALL },
   { name: 'Stall-Safe Bench', wall: bench(STALL_SAFE_SORTER_BENCH) },
   { name: 'Pocket 6×6 Sorter', wall: bench(MAG_SORTER_POCKET) },
@@ -34,16 +62,17 @@ type Props = { onBack: () => void };
 export default function FactoryPrototype({ onBack }: Props) {
   const [preset, setPreset] = useState(0);
   const [generation, reset] = useState(0);
-  const [simulation, setSimulation] = useState<FactorySimulation>();
+  const [simulation, setSimulation] = useState<ExactReplayRecorder>();
+  const [fast, setFast] = useState(true);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let disposed = false,
-      sim: FactorySimulation | undefined;
+      sim: ExactReplayRecorder | undefined;
     void initRapier()
       .then(() => {
         if (disposed) return;
         // Apply the wall schedule in the viewer so manual overrides persist.
-        sim = new FactorySimulation({ ...presets[preset].wall, closures: [] });
+        sim = new ExactReplayRecorder({ ...presets[preset].wall, closures: [] });
         setSimulation(sim);
       })
       .catch(() => {
@@ -64,7 +93,9 @@ export default function FactoryPrototype({ onBack }: Props) {
     );
   return (
     <Workshop
-      sim={simulation}
+      recorder={simulation}
+      fast={fast}
+      setFast={setFast}
       preset={preset}
       onBack={onBack}
       restart={(index) => {
@@ -77,14 +108,32 @@ export default function FactoryPrototype({ onBack }: Props) {
 }
 
 function Workshop({
-  sim,
+  recorder,
+  fast,
+  setFast,
   preset,
   onBack,
   restart,
-}: Props & { sim: FactorySimulation; preset: number; restart: (index: number) => void }) {
+}: Props & {
+  recorder: ExactReplayRecorder;
+  fast: boolean;
+  setFast: (value: boolean) => void;
+  preset: number;
+  restart: (index: number) => void;
+}) {
+  const sim = recorder.simulation;
+  const [session] = useState(() => new LabSession(preset, fast));
+  const { library, installed, stock, tracker } = session;
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [tool, setTool] = useState<'ramp' | BlueprintVersion>();
+  const [editing, setEditing] = useState<{ version: BlueprintVersion; profile?: FailureProfile }>();
+  const [target, setTarget] = useState<BlueprintVersion>();
+  const resume = useRef(false);
+  const pointer = useRef<Point | undefined>(undefined);
+  const origin = useRef<Point | undefined>(undefined);
   const [snapshot, show] = useState(() => sim.getSnapshot());
   const [selected, select] = useState(0);
-  const cabinet = snapshot.cabinets[selected];
+  const cabinet = snapshot.cabinets[selected] ?? snapshot.cabinets[0];
   const [playing, play] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [auto, setAuto] = useState(true);
@@ -96,20 +145,63 @@ function Workshop({
   const frame = useRef(snapshot);
 
   function refresh() {
-    frame.current = sim.getSnapshot();
+    frame.current = recorder.simulation.getSnapshot();
+    if (tracker && frame.current.tick === recorder.latestTick)
+      session.history.set(frame.current.tick, { status: tracker.status(), stock: { ...stock } });
     show(frame.current);
+  }
+  function seek(tick: number) {
+    play(false);
+    setTool(undefined);
+    pointer.current = origin.current = undefined;
+    recorder.seek(Math.max(recorder.oldestTick, tick));
+    refresh();
+    if (!frame.current.cabinets[selected]) select(0);
+    setLastDrain(undefined);
+  }
+  function edit(version: BlueprintVersion, id?: string) {
+    resume.current = playing;
+    play(false);
+    setTool(undefined);
+    refresh();
+    setEditing({ version, profile: id ? recorder.simulation.captureFailureProfile(id) : undefined });
+  }
+  function close() {
+    setEditing(undefined);
+    setTarget(undefined);
+    play(resume.current);
+    refresh();
+  }
+  function save(bp: CabinetBlueprint, certs: WorkbenchCertResult) {
+    const version = publishVersion(library, editing!.version.familyId, bp, {
+      brass: summary(certs.brass),
+      gold: summary(certs.gold),
+    });
+    setEditing(undefined);
+    if (previewRetrofit(frame.current, installed, version).cabinets.length) setTarget(version);
+    else close();
   }
   const advance = useCallback(
     (tick: number) => {
-      if (auto && schedule)
-        sim.setShutter(
-          schedule.cabinetId,
-          schedule.portId,
-          tick % schedule.period >= schedule.period - schedule.duration,
-        );
-      sim.step();
+      if (tick < recorder.latestTick) return void recorder.step();
+      if (auto && schedule) {
+        const closed = tick % schedule.period >= schedule.period - schedule.duration;
+        const c = frame.current.cabinets.find((c) => c.id === schedule.cabinetId);
+        if (c?.shutters[schedule.portId] !== closed)
+          recorder.command({
+            cmd: 'shutter',
+            cabinetId: schedule.cabinetId,
+            portId: schedule.portId,
+            closed,
+          });
+      }
+      if (tracker) {
+        const status = tracker.step(recorder, stock);
+        session.history.set(tick + 1, { status, stock: { ...stock } });
+        session.history.delete(recorder.oldestTick - 1);
+      } else recorder.step();
     },
-    [auto, schedule, sim],
+    [auto, schedule, recorder, session, stock, tracker],
   );
 
   useEffect(() => {
@@ -147,6 +239,7 @@ function Workshop({
       displayed = 0;
     let painted: FactorySnapshot | undefined;
     let lastCamera: Camera | undefined;
+    let lastPointer: Point | undefined;
     function animate(now: number) {
       if (playing) {
         elapsed += (Math.min(100, now - last) * speed) / 1000;
@@ -155,7 +248,7 @@ function Workshop({
           advance(tick++);
           elapsed -= FIXED_DT;
         }
-        if (tick !== frame.current.tick) frame.current = sim.getSnapshot();
+        if (tick !== frame.current.tick) frame.current = recorder.simulation.getSnapshot();
         if (now - displayed >= 80) {
           show(frame.current);
           displayed = now;
@@ -163,8 +256,15 @@ function Workshop({
       }
       last = now;
       camera.current ??= fitView(board, frame.current);
-      if (frame.current !== painted || camera.current !== lastCamera) {
-        paintFactory(board, frame.current, camera.current, cabinet.id);
+      if (frame.current !== painted || camera.current !== lastCamera || pointer.current !== lastPointer) {
+        lastPointer = pointer.current;
+        const preview =
+          tool === 'ramp'
+            ? { ramp: makeRamp(frame.current, origin.current, lastPointer) }
+            : tool
+              ? placement(frame.current, tool, !!tracker, lastPointer)
+              : undefined;
+        paintFactory(board, frame.current, camera.current, cabinet.id, preview);
         painted = frame.current;
         lastCamera = camera.current;
       }
@@ -172,203 +272,426 @@ function Workshop({
     }
     raf = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(raf);
-  }, [sim, playing, speed, cabinet.id, advance]);
+  }, [recorder, playing, speed, cabinet.id, advance, tool, tracker]);
 
   const s = snapshot;
+  const past = s.tick < recorder.latestTick && !playing;
+  const historical = session.history.get(s.tick);
+  const status = historical?.status ?? tracker?.status();
+  const shownStock = s.tick < recorder.latestTick && historical ? historical.stock : stock;
+  function position(e: PointerEvent<HTMLCanvasElement>) {
+    const view = camera.current!;
+    const rect = e.currentTarget.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left - view.x) / view.scale,
+      y: (e.clientY - rect.top - view.y) / view.scale,
+    };
+  }
+  function cancelDrag() {
+    drag.current = null;
+    origin.current = pointer.current = undefined;
+  }
+  function finish(e: PointerEvent<HTMLCanvasElement>) {
+    const d = drag.current,
+      start = origin.current;
+    cancelDrag();
+    if (!d || !camera.current) return;
+    const point = position(e);
+    const wall = frame.current;
+    if (tool === 'ramp') {
+      const ramp = makeRamp(wall, start, point);
+      if (ramp) {
+        recorder.command({ cmd: 'add_ramp', ramp });
+        refresh();
+      }
+      return;
+    }
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return;
+    if (tool) {
+      const ghost = placement(wall, tool, !!tracker, point).ghost;
+      if (!ghost?.valid) return;
+      const next = { ...stock };
+      if (!applyCostDelta(next, tool.stampCost)) return;
+      const { id, x, y } = ghost;
+      recorder.command({ cmd: 'add_cabinet', cabinet: { id, x, y, blueprint: tool.blueprint } });
+      Object.assign(stock, next);
+      installed[id] = tool;
+      select(wall.cabinets.length);
+      setTool(undefined);
+      setLibraryOpen(false);
+      refresh();
+      return;
+    }
+    const index = wall.cabinets.findIndex((c) => inside(point, c, 24));
+    if (index >= 0) {
+      select(index);
+      setLibraryOpen(false);
+    }
+  }
   return (
-    <main className="factory-lab">
-      <header className="frosted-pill">
-        <button onClick={onBack} aria-label="Back to Menu" title="Back to Menu">
-          <ArrowLeft /> Menu
-        </button>
-        <select aria-label="Factory preset" value={preset} onChange={(e) => restart(Number(e.target.value))}>
-          {presets.map(({ name }, i) => (
-            <option value={i} key={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <div className="factory-controls">
-          <button
-            className="primary"
-            onClick={() => {
-              play(!playing);
-              refresh();
-            }}
-            aria-label={playing ? 'Pause' : 'Play'}
-            title={playing ? 'Pause' : 'Play'}
-          >
-            {playing ? <Pause /> : <Play />}
+    <>
+      <main className="factory-lab" inert={!!editing}>
+        <header className="frosted-pill">
+          <button onClick={onBack} aria-label="Back to Menu" title="Back to Menu">
+            <ArrowLeft /> Menu
           </button>
-          <button
-            aria-label="Step"
-            title="Pause and step one tick"
-            onClick={() => {
-              play(false);
-              advance(frame.current.tick);
-              refresh();
-            }}
+          <select
+            aria-label="Factory preset"
+            value={preset}
+            onChange={(e) => restart(Number(e.target.value))}
           >
-            <StepForward />
-          </button>
-          <select aria-label="Speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
-            {[1, 2, 4].map((n) => (
-              <option key={n} value={n}>
-                {n}×
+            {presets.map(({ name }, i) => (
+              <option value={i} key={name}>
+                {name}
               </option>
             ))}
           </select>
-          <button aria-label="Reset" title="Reset" onClick={() => restart(preset)}>
-            <RotateCcw />
-          </button>
-          <button onClick={() => (camera.current = null)} aria-label="Fit View">
-            <Maximize /> Fit
-          </button>
-        </div>
-        <div className="factory-stats">
-          <span>Tick {s.tick}</span>
-          <b>{s.actualRPM.toFixed(1)} RPM</b>
-          <span title="Active + Tray + Reserved / Max">
-            {s.activeItemCount} + {s.recoveryTray.length} + {s.reservedSlots} / {s.maxActiveItems}
-          </span>
-        </div>
-      </header>
-      <div className="factory-board">
-        <canvas
-          ref={canvas}
-          aria-label="Factory wall. Drag to pan, scroll to zoom, click a cabinet to inspect."
-          onPointerDown={(e) => {
-            if (!camera.current) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            drag.current = { x: e.clientX, y: e.clientY, start: camera.current };
-          }}
-          onPointerMove={(e) => {
-            const d = drag.current;
-            if (!d) return;
-            camera.current = { ...d.start, x: d.start.x + e.clientX - d.x, y: d.start.y + e.clientY - d.y };
-          }}
-          onPointerCancel={() => (drag.current = null)}
-          onPointerUp={(e) => {
-            const d = drag.current;
-            drag.current = null;
-            if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 5) return;
-            const bounds = e.currentTarget.getBoundingClientRect();
-            const x = (e.clientX - bounds.left - d.start.x) / d.start.scale,
-              y = (e.clientY - bounds.top - d.start.y) / d.start.scale;
-            const index = s.cabinets.findIndex((c) => {
-              const { width, height } = CHASSIS[c.blueprint.chassis];
-              return x >= c.x - 24 && x <= c.x + width + 24 && y >= c.y - 24 && y <= c.y + height + 24;
-            });
-            if (index >= 0) select(index);
-          }}
-        />
-      </div>
-      <aside className="frosted-pill">
-        <div className="factory-row">
-          <h2>
-            <Wrench /> Inspector
-          </h2>
-          <span className={'pilot ' + cabinet.pilot}>{cabinet.pilot}</span>
-        </div>
-        <select
-          className="factory-name"
-          aria-label="Inspect cabinet"
-          value={selected}
-          onChange={(e) => select(Number(e.target.value))}
-        >
-          {s.cabinets.map((c, i) => (
-            <option key={c.id} value={i}>
-              {c.blueprint.name}
-            </option>
-          ))}
-        </select>
-        <small>
-          {
-            {
-              bench_10x6: '10×6 Bench',
-              pocket_6x6: '6×6 Pocket',
-              chimney_6x12: '6×12 Chimney',
-              grand_12x10: '12×10 Grand',
-            }[cabinet.blueprint.chassis]
-          }
-        </small>
-        <section>
-          <label>
-            <span className="factory-row">
-              <b>Supply torque</b>
-              {s.supplyTorque.toFixed(1)} Nm · Load {s.loadTorque} Nm
-            </span>
-            <input
-              type="range"
-              min="0"
-              max="12"
-              step=".1"
-              value={s.supplyTorque}
-              onChange={(e) => {
-                sim.supplyTorque = Number(e.target.value);
+          <div className="factory-controls">
+            <button
+              className="primary"
+              onClick={() => {
+                if (past) seek(recorder.latestTick);
+                play(!playing);
                 refresh();
               }}
-            />
-          </label>
-        </section>
-        <section>
-          <h2>Exit shutters</h2>
-          {cabinet.blueprint.ports.filter(isExit).map((p) => {
-            const timed = schedule?.portId === p.id && schedule.cabinetId === cabinet.id;
-            return (
-              <div key={p.id} className="factory-row shutter">
-                <span>
-                  {p.id}
-                  {p.kind === 'relief_throat' ? ' · relief' : ''}
-                </span>
-                {timed && (
-                  <button aria-pressed={auto} onClick={() => setAuto(!auto)}>
-                    Auto
-                  </button>
-                )}
+              aria-label={playing ? 'Pause' : 'Play'}
+              title={playing ? 'Pause' : 'Play'}
+            >
+              {playing ? <Pause /> : <Play />}
+            </button>
+            <button
+              aria-label="Step"
+              title="Pause and step one tick"
+              onClick={() => {
+                play(false);
+                advance(frame.current.tick);
+                refresh();
+              }}
+            >
+              <StepForward />
+            </button>
+            <select aria-label="Speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+              {[1, 2, 4].map((n) => (
+                <option key={n} value={n}>
+                  {n}×
+                </option>
+              ))}
+            </select>
+            <button aria-label="Reset" title="Reset" onClick={() => restart(preset)}>
+              <RotateCcw />
+            </button>
+            <button onClick={() => (camera.current = null)} aria-label="Fit View">
+              <Maximize /> Fit
+            </button>
+          </div>
+          {tracker && (
+            <button aria-pressed={fast} title="Applies on reset" onClick={() => setFast(!fast)}>
+              Fast Timing{fast !== session.fast ? ' · on reset' : ''}
+            </button>
+          )}
+          <button
+            disabled={past}
+            aria-pressed={tool === 'ramp'}
+            onClick={() => setTool(tool === 'ramp' ? undefined : 'ramp')}
+          >
+            Add Ramp
+          </button>
+          {tool === 'ramp' && (
+            <button
+              disabled={!s.ramps.length}
+              onClick={() => {
+                recorder.command({ cmd: 'remove_ramp', index: s.ramps.length - 1 });
+                refresh();
+              }}
+            >
+              Remove Last Ramp
+            </button>
+          )}
+          <div className="factory-stats">
+            <b>{s.actualRPM.toFixed(1)} RPM</b>
+            <span title="Active + Tray + Reserved / Max">
+              {s.activeItemCount} + {s.recoveryTray.length} + {s.reservedSlots} / {s.maxActiveItems}
+            </span>
+          </div>
+        </header>
+        {status && <ScenarioHUD status={status} stock={shownStock} />}
+        <div className="factory-board">
+          <canvas
+            ref={canvas}
+            aria-label="Factory wall. Drag to pan, scroll to zoom, click a cabinet to inspect."
+            data-tool={!!tool}
+            onPointerDown={(e) => {
+              if (!camera.current || e.button) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { x: e.clientX, y: e.clientY, start: camera.current };
+              if (tool) origin.current = pointer.current = position(e);
+            }}
+            onPointerMove={(e) => {
+              if (tool && camera.current) {
+                pointer.current = position(e);
+                return;
+              }
+              const d = drag.current;
+              if (d)
+                camera.current = {
+                  ...d.start,
+                  x: d.start.x + e.clientX - d.x,
+                  y: d.start.y + e.clientY - d.y,
+                };
+            }}
+            onPointerLeave={() => {
+              if (!drag.current) pointer.current = undefined;
+            }}
+            onPointerCancel={cancelDrag}
+            onPointerUp={finish}
+          />
+          {(tool || past) && (
+            <div className="lab-tip">
+              {past
+                ? 'Replay · Return to Live to edit'
+                : tool === 'ramp'
+                  ? 'Drag across open board · Free ramp'
+                  : 'Click to stamp · Teal marks a valid position'}
+            </div>
+          )}
+        </div>
+        <aside className="frosted-pill">
+          <nav className="factory-row">
+            <button
+              aria-pressed={!libraryOpen}
+              onClick={() => {
+                setLibraryOpen(false);
+                setTool(undefined);
+              }}
+            >
+              <Wrench /> Inspector
+            </button>
+            <button aria-pressed={libraryOpen} onClick={() => setLibraryOpen(true)}>
+              Blueprints
+            </button>
+          </nav>
+          {libraryOpen ? (
+            <>
+              {!tracker && <p>Workshop Stock · {materials(stock)}</p>}
+              {Object.values(library).map((versions) => {
+                const v = versions[versions.length - 1];
+                const affordable = canAfford(stock, v.stampCost);
+                return (
+                  <section key={v.id}>
+                    <div className="factory-row">
+                      <h2>
+                        {v.familyId} · v{v.version}
+                      </h2>
+                      {(['brass', 'gold'] as const).map((m) => (
+                        <small className="medal" data-earned={!!v[m]?.passed} key={m}>
+                          {m}
+                          {v[m]?.passed ? ' ✓' : v[m] ? ' ×' : ''}
+                        </small>
+                      ))}
+                    </div>
+                    <p>
+                      <b>{v.blueprint.name}</b>
+                    </p>
+                    <p>Stamp · {materials(v.stampCost)}</p>
+                    {!affordable && <small>Insufficient stock</small>}
+                    <div className="factory-row">
+                      <button disabled={past} onClick={() => edit(v)}>
+                        Edit
+                      </button>
+                      <button
+                        disabled={past || !affordable}
+                        aria-pressed={tool === v}
+                        onClick={() => setTool(tool === v ? undefined : v)}
+                      >
+                        {tool === v ? 'Cancel stamp' : 'Stamp Copy'}
+                      </button>
+                    </div>
+                    {previewRetrofit(s, installed, v).swaps.length > 0 && v.version > 1 && (
+                      <button
+                        className="wide"
+                        disabled={past}
+                        onClick={() => {
+                          resume.current = playing;
+                          play(false);
+                          refresh();
+                          setTarget(v);
+                          setTool(undefined);
+                        }}
+                      >
+                        Preview Retrofit
+                      </button>
+                    )}
+                  </section>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              <div className="factory-row">
+                <h2>
+                  {cabinet.id} {!past && ' · v' + installed[cabinet.id].version}
+                </h2>
+                <span className={'pilot ' + cabinet.pilot}>{cabinet.pilot}</span>
+              </div>
+              <select
+                className="factory-name"
+                aria-label="Inspect cabinet"
+                value={selected}
+                onChange={(e) => select(Number(e.target.value))}
+              >
+                {s.cabinets.map((c, i) => (
+                  <option key={c.id} value={i}>
+                    {c.blueprint.name}
+                  </option>
+                ))}
+              </select>
+              <small>
+                {
+                  {
+                    bench_10x6: '10×6 Bench',
+                    pocket_6x6: '6×6 Pocket',
+                    chimney_6x12: '6×12 Chimney',
+                    grand_12x10: '12×10 Grand',
+                  }[cabinet.blueprint.chassis]
+                }
+              </small>
+              <button
+                className="wide primary"
+                disabled={past}
+                onClick={() => edit(installed[cabinet.id], cabinet.id)}
+              >
+                Edit on Workbench
+              </button>
+              <section>
+                <label>
+                  <span className="factory-row">
+                    <b>Supply torque</b>
+                    {s.supplyTorque.toFixed(1)} Nm · Load {s.loadTorque} Nm
+                  </span>
+                  <input
+                    type="range"
+                    disabled={past}
+                    min="0"
+                    max="12"
+                    step=".1"
+                    value={s.supplyTorque}
+                    onChange={(e) => {
+                      recorder.command({ cmd: 'torque', supplyTorque: Number(e.target.value) });
+                      refresh();
+                    }}
+                  />
+                </label>
+              </section>
+              <section>
+                <h2>Exit shutters</h2>
+                {cabinet.blueprint.ports.filter(isExit).map((p) => {
+                  const timed = schedule?.portId === p.id && schedule.cabinetId === cabinet.id;
+                  return (
+                    <div key={p.id} className="factory-row shutter">
+                      <span>
+                        {p.id}
+                        {p.kind === 'relief_throat' ? ' · relief' : ''}
+                      </span>
+                      {timed && (
+                        <button disabled={past} aria-pressed={auto} onClick={() => setAuto(!auto)}>
+                          Auto
+                        </button>
+                      )}
+                      <button
+                        disabled={past}
+                        aria-label={p.id + ' shutter'}
+                        aria-pressed={cabinet.shutters[p.id]}
+                        onClick={() => {
+                          if (timed) setAuto(false);
+                          recorder.command({
+                            cmd: 'shutter',
+                            cabinetId: cabinet.id,
+                            portId: p.id,
+                            closed: !frame.current.cabinets[selected].shutters[p.id],
+                          });
+                          refresh();
+                        }}
+                      >
+                        {cabinet.shutters[p.id] ? 'Closed' : 'Open'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </section>
+              <Tests key={cabinet.id + installed[cabinet.id].id} sim={sim} cabinet={cabinet} tick={s.tick} />
+              <Ledger cabinet={cabinet} />
+              <section>
+                <div className="factory-row">
+                  <h2>Recovery tray</h2>
+                  <b>{s.recoveryTray.length} items</b>
+                </div>
+                <p>{counts(s.recoveryTray) || 'Empty'}</p>
                 <button
-                  aria-label={p.id + ' shutter'}
-                  aria-pressed={cabinet.shutters[p.id]}
+                  disabled={past}
+                  className="wide"
                   onClick={() => {
-                    if (timed) setAuto(false);
-                    sim.setShutter(cabinet.id, p.id, !frame.current.cabinets[selected].shutters[p.id]);
+                    const start = frame.current.recoveryTray.length;
+                    recorder.command({ cmd: 'drain', cabinetId: cabinet.id });
                     refresh();
+                    setLastDrain(
+                      cabinet.blueprint.name +
+                        ' · ' +
+                        (counts(frame.current.recoveryTray.slice(start)) || '0 items'),
+                    );
                   }}
                 >
-                  {cabinet.shutters[p.id] ? 'Closed' : 'Open'}
+                  Drain to Recovery Tray
                 </button>
-              </div>
-            );
-          })}
-        </section>
-        <Tests key={cabinet.id} sim={sim} cabinet={cabinet} tick={s.tick} />
-        <Ledger cabinet={cabinet} />
-        <section>
-          <div className="factory-row">
-            <h2>Recovery tray</h2>
-            <b>{s.recoveryTray.length} items</b>
-          </div>
-          <p>{counts(s.recoveryTray) || 'Empty'}</p>
+                {lastDrain && <p role="status">Last drain · {lastDrain}</p>}
+              </section>
+            </>
+          )}
+        </aside>
+        <footer className="frosted-pill">
+          <label>
+            Rewind{' '}
+            <input
+              type="range"
+              aria-label="Rewind"
+              min={recorder.oldestTick}
+              max={recorder.latestTick}
+              value={s.tick}
+              onPointerDown={() => {
+                play(false);
+                refresh();
+              }}
+              onChange={(e) => seek(Number(e.target.value))}
+            />
+          </label>
+          <span>
+            Tick {s.tick} · {(s.tick * FIXED_DT).toFixed(2)} s
+          </span>
           <button
-            className="wide"
+            className={past ? 'primary' : ''}
             onClick={() => {
-              const start = frame.current.recoveryTray.length;
-              sim.drainCabinetToRecoveryTray(cabinet.id);
-              refresh();
-              setLastDrain(
-                cabinet.blueprint.name +
-                  ' · ' +
-                  (counts(frame.current.recoveryTray.slice(start)) || '0 items'),
-              );
+              seek(recorder.latestTick);
+              play(true);
             }}
           >
-            Drain to Recovery Tray
+            Live
           </button>
-          {lastDrain && <p role="status">Last drain · {lastDrain}</p>}
-        </section>
-      </aside>
-      <footer>Drag to pan · Scroll to zoom · Select a cabinet to inspect</footer>
-    </main>
+        </footer>
+        {target && (
+          <Retrofit target={target} snapshot={s} session={session} recorder={recorder} close={close} />
+        )}
+      </main>
+      {editing && (
+        <div className="lab-overlay" role="dialog" aria-label="Cabinet Workbench">
+          <CabinetWorkbench
+            initialBlueprint={editing.version.blueprint}
+            versionLabel={editing.version.id}
+            failureProfile={editing.profile}
+            onClose={close}
+            onSaveVersion={save}
+          />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -496,4 +819,231 @@ function Tests({ cabinet, sim, tick }: { cabinet: Cabinet; sim: FactorySimulatio
       )}
     </section>
   );
+}
+
+type Status = ReturnType<ScenarioTracker['status']>;
+class LabSession {
+  library = createInitialLibrary();
+  installed: InstalledVersions = {};
+  stock: WorkshopStock = { ...STARTING_STOCK };
+  tracker?: ScenarioTracker;
+  history = new Map<number, { status: Status; stock: WorkshopStock }>();
+  fast: boolean;
+  constructor(preset: number, fast: boolean) {
+    this.fast = fast;
+    if (!preset) {
+      this.tracker = new ScenarioTracker({ fastMode: fast });
+      this.history.set(0, { status: this.tracker.status(), stock: { ...this.stock } });
+    }
+    for (const c of presets[preset].wall.cabinets) {
+      const family =
+        c.blueprint === GEODE_CRUSHER_CHIMNEY
+          ? 'crusher'
+          : c.id === 'kiln' || c.blueprint === RUBBER_KILN_BENCH
+            ? 'kiln'
+            : 'sorter';
+      const base = this.library[family][0];
+      this.installed[c.id] =
+        !preset || c.blueprint === MAG_SORTER_BENCH || c.blueprint === GEODE_CRUSHER_CHIMNEY
+          ? base
+          : publishVersion(this.library, family, c.blueprint);
+    }
+  }
+}
+
+const products = { iron_nugget: 'Iron', raw_crystal: 'Crystal', cured_rubber: 'Cured Rubber' };
+const keys = Object.keys(products) as (keyof typeof products)[];
+function materials(cost: WorkshopStock, delta = false) {
+  return (
+    keys
+      .filter((k) => cost[k])
+      .map((k) => {
+        const n = cost[k]!;
+        return (delta ? (n > 0 ? 'Spend ' : 'Refund ') : '') + Math.abs(n) + ' ' + products[k];
+      })
+      .join(' · ') || 'No change'
+  );
+}
+function ScenarioHUD({ status: s, stock }: { status: Status; stock: WorkshopStock }) {
+  return (
+    <div className="lab-hud frosted-pill">
+      <div className="lab-goal">
+        <b>{s.phase === 'complete' ? 'Complete' : 'Phase ' + s.phase}</b> {s.prompt}
+        <progress aria-label="Phase progress" value={s.progress} max={1} />
+      </div>
+      <div className="lab-rates">
+        {keys.map((k) => (
+          <span key={k}>
+            {products[k]}
+            <strong>
+              {s.rates[k]} / {s.targets[k]} <small>per min</small>
+            </strong>
+          </span>
+        ))}
+        <span>
+          Gutter Recirculation
+          <strong>
+            {s.recirculationRatePerMin} <small>items/min</small>
+          </strong>
+        </span>
+        {s.secondsUntilToggle !== null && (
+          <span>
+            Shutters
+            <strong>
+              {s.shutterClosed ? 'CLOSED' : 'OPEN'} · {Math.ceil(s.secondsUntilToggle)}s
+            </strong>
+          </span>
+        )}
+      </div>
+      <div>
+        <h2>Workshop Stock</h2>
+        <div className="lab-stock">
+          {keys.map((k) => (
+            <span key={k}>
+              {products[k]} <b>{stock[k] ?? 0}</b>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+function summary(
+  r: WorkbenchCertResult['brass'] | WorkbenchCertResult['gold'],
+): BlueprintCertSummary | undefined {
+  if (!r) return;
+  const times = [
+    ...r.recoveries,
+    ...('individual' in r ? r.individual.flatMap((a) => a.recoveries) : []),
+  ].map((a) => a.elapsed);
+  return {
+    passed: r.passed,
+    testedRatePerMin: r.testedPerMinute,
+    yieldPct: r.productiveYield * 100,
+    balanced: r.conserved,
+    maxRecoverySec:
+      times.length && times.every((t) => t !== undefined) ? Math.max(...times) * FIXED_DT : undefined,
+  };
+}
+function Retrofit({
+  target,
+  snapshot,
+  session,
+  recorder,
+  close,
+}: {
+  target: BlueprintVersion;
+  snapshot: FactorySnapshot;
+  session: LabSession;
+  recorder: ExactReplayRecorder;
+  close: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  const { installed, stock } = session;
+  const batch = previewRetrofit(snapshot, installed, target);
+  const { compatible, awaitingDrain, requiresReroute } = batch.counts;
+  return (
+    <dialog ref={dialog} className="lab-retrofit frosted-pill" onCancel={close} aria-label="Retrofit Preview">
+      <h2>Retrofit Preview · {target.id}</h2>
+      <h3>{target.blueprint.name}</h3>
+      <p>
+        {compatible} compatible · {awaitingDrain} awaiting drain · {requiresReroute} require reroute
+      </p>
+      {!!awaitingDrain && <p>Occupied copies drain to the recovery tray before deployment.</p>}
+      {(['canary', 'batch'] as const).map((mode) => {
+        const plan = mode === 'batch' ? batch : previewRetrofit(snapshot, installed, target, mode);
+        const affordable = canAfford(stock, plan.costDelta);
+        return (
+          <section key={mode}>
+            <b>{plan.swaps.map((c) => c.id).join(', ') || 'No eligible copies'}</b>
+            <p>
+              Stock · {materials(plan.costDelta, true)}
+              <br />
+              Torque · {plan.torqueDelta > 0 ? '+' : ''}
+              {plan.torqueDelta} Nm
+            </p>
+            {!affordable && <small>Insufficient stock</small>}
+            <button
+              className="wide primary"
+              disabled={!affordable || !plan.swaps.length}
+              onClick={() => {
+                if (executeRetrofit(recorder, installed, target, stock, mode).applied) close();
+              }}
+            >
+              {mode === 'batch' ? 'Retrofit All Compatible' : 'Canary Deploy (1 Copy)'}
+            </button>
+          </section>
+        );
+      })}
+      <button className="wide" onClick={close}>
+        Library Only
+      </button>
+    </dialog>
+  );
+}
+
+function inside(p: Point, c: Cabinet, pad: number) {
+  const { width, height } = CHASSIS[c.blueprint.chassis];
+  return p.x >= c.x - pad && p.y >= c.y - pad && p.x <= c.x + width + pad && p.y <= c.y + height + pad;
+}
+// Project the cabinet and rotated ramp onto both pairs of edge normals.
+function intersects(c: Point, size: Pick<Box, 'width' | 'height'>, r: Box) {
+  const w = size.width / 2,
+    h = size.height / 2;
+  const dx = r.x - c.x - w,
+    dy = r.y - c.y - h;
+  const a = Math.cos(r.angle ?? 0),
+    b = Math.sin(r.angle ?? 0);
+  const A = Math.abs(a),
+    B = Math.abs(b),
+    u = r.width / 2,
+    v = r.height / 2;
+  return (
+    Math.abs(dx) < w + A * u + B * v &&
+    Math.abs(dy) < h + B * u + A * v &&
+    Math.abs(dx * a + dy * b) < u + w * A + h * B &&
+    Math.abs(dy * a - dx * b) < v + w * B + h * A
+  );
+}
+function makeRamp(wall: FactorySnapshot, a?: Point, b?: Point): Box | undefined {
+  if (!a || !b) return;
+  const ramp = {
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+    width: Math.hypot(b.x - a.x, b.y - a.y),
+    height: 12,
+    angle: Math.atan2(b.y - a.y, b.x - a.x),
+  };
+  if (ramp.width >= 20 && !wall.cabinets.some((c) => intersects(c, CHASSIS[c.blueprint.chassis], ramp)))
+    return ramp;
+}
+function placement(wall: FactorySnapshot, v: BlueprintVersion, scenario: boolean, p?: Point) {
+  const { width, height } = CHASSIS[v.blueprint.chassis];
+  const slots = scenario
+    ? Object.entries(SLOT_ANCHORS)
+        .filter(([id]) => !wall.cabinets.some((c) => c.id === id))
+        .map(([id, pos]) => ({ id, ...pos, width: 800, height: 480 }))
+    : [];
+  if (!p) return { slots };
+  const slot = slots.find((s) => p.x >= s.x && p.x <= s.x + s.width && p.y >= s.y && p.y <= s.y + s.height);
+  const snap = (n: number) => Math.round(n / CHASSIS_CELL) * CHASSIS_CELL;
+  const x = slot?.x ?? snap(p.x - width / 2),
+    y = slot?.y ?? snap(p.y - height / 2);
+  const id = slot?.id ?? v.familyId + '-' + wall.cabinets.length;
+  const box = { x: x + width / 2, y: y + height / 2, width, height };
+  const valid =
+    (!slot ||
+      (v.familyId === 'sorter' &&
+        v.blueprint.chassis === 'bench_10x6' &&
+        v.blueprint.ports.some(isIntake))) &&
+    (!wall.gutterY || y + height < wall.gutterY) &&
+    !wall.cabinets.some((c) => intersects(c, CHASSIS[c.blueprint.chassis], box)) &&
+    !slots.some((s) => s !== slot && intersects(s, s, box)) &&
+    ![...wall.ramps, ...wall.catchers].some((r) => intersects({ x, y }, box, r));
+  return { slots, ghost: { id, x, y, width, height, valid, blueprint: v.blueprint } };
 }

@@ -34,6 +34,7 @@ interface Fixture extends CabinetFixture {
   offset: number;
 }
 interface Cabinet extends DeployedCabinet {
+  walls: R.Collider[];
   ledger: ReturnType<typeof emptyLedger>;
   fixtures: Fixture[];
   shutters: Map<string, R.Collider>;
@@ -80,7 +81,7 @@ function rectangle(b: Box) {
 const at = (d: R.ColliderDesc, p: Point) => d.setTranslation(p.x / PPM, p.y / PPM);
 
 export class FactorySimulation {
-  private readonly world = new R.World({ x: 0, y: 10 });
+  private world = new R.World({ x: 0, y: 10 });
   private readonly items = new Map<number, Item>();
   private readonly cabinets: Cabinet[] = [];
   private readonly wall: FactoryWall;
@@ -102,7 +103,15 @@ export class FactorySimulation {
   readonly maxActiveItems: number;
   baseRPM: number;
   supplyTorque: number;
-  readonly loadTorque: number;
+  private readonly ramps: R.Collider[] = [];
+  private gutterCount = 0;
+  get currentTick() {
+    return this.tick;
+  }
+  get loadTorque() {
+    return this.load;
+  }
+  private load = 0;
   get actualRPM() {
     return this.baseRPM * (this.loadTorque ? Math.min(1, this.supplyTorque / this.loadTorque) : 1);
   }
@@ -114,45 +123,147 @@ export class FactorySimulation {
     this.maxActiveItems = this.wall.maxActiveItems ?? 256;
     this.baseRPM = this.wall.baseRPM ?? 60;
     this.supplyTorque = this.wall.supplyTorque ?? 10;
-    let load = 0;
-    for (const deployment of this.wall.cabinets) {
-      const c: Cabinet = {
-        ...deployment,
-        ledger: emptyLedger(),
-        fixtures: [],
-        shutters: new Map(),
-        reliefUntil: 0,
-        lastFeed: -Infinity,
-        arrivals: [],
-        history: [],
-      };
-      this.cabinets.push(c);
-      const bp = c.blueprint;
-      for (const b of wallSegments(bp)) this.world.createCollider(at(rectangle(b), toWorld(c, b)));
-      for (const p of bp.ports.filter(isExit)) {
-        const b = portBox(bp, p);
-        const shutter = this.world.createCollider(at(rectangle(b), toWorld(c, b)).setEnabled(false));
-        c.shutters.set(p.id, shutter);
-      }
-      for (const spec of bp.fixtures) {
-        const f: Fixture = { ...spec, active: false, offset: 0 };
-        c.fixtures.push(f);
-        if (['magnet', 'fan', 'pressure_switch', 'focal_lamp'].includes(f.kind)) continue;
-        if (f.kind === 'conveyor' || f.kind === 'cam_hammer') load += f.loadTorque ?? 1;
-        const moving = f.kind === 'input_gate' || f.kind === 'cam_hammer';
-        const desc = moving ? R.RigidBodyDesc.kinematicPositionBased() : R.RigidBodyDesc.fixed();
-        if (f.kind === 'input_gate') f.offset = -f.width;
-        f.body = this.world.createRigidBody(
-          desc.setTranslation((c.x + f.x + f.offset) / PPM, (c.y + f.y) / PPM),
-        );
-        this.world.createCollider(
-          rectangle(f).setRestitution(f.kind === 'anvil' || f.kind === 'plank' ? 1 : 0),
-          f.body,
-        );
-      }
+    for (const deployment of this.wall.cabinets) this.cabinets.push(this.buildCabinet(deployment));
+    for (const b of this.wall.ramps ?? []) this.ramps.push(this.world.createCollider(at(rectangle(b), b)));
+  }
+  private buildCabinet(deployment: DeployedCabinet) {
+    const c: Cabinet = {
+      ...deployment,
+      walls: [],
+      ledger: emptyLedger(),
+      fixtures: [],
+      shutters: new Map(),
+      reliefUntil: 0,
+      lastFeed: -Infinity,
+      arrivals: [],
+      history: [],
+    };
+
+    const bp = c.blueprint;
+    for (const b of wallSegments(bp))
+      c.walls.push(this.world.createCollider(at(rectangle(b), toWorld(c, b))));
+    for (const p of bp.ports.filter(isExit)) {
+      const b = portBox(bp, p);
+      const shutter = this.world.createCollider(at(rectangle(b), toWorld(c, b)).setEnabled(false));
+      c.shutters.set(p.id, shutter);
     }
-    this.loadTorque = load;
-    for (const b of this.wall.ramps ?? []) this.world.createCollider(at(rectangle(b), b));
+    for (const spec of bp.fixtures) {
+      const f: Fixture = { ...spec, active: false, offset: 0 };
+      c.fixtures.push(f);
+      if (['magnet', 'fan', 'pressure_switch', 'focal_lamp'].includes(f.kind)) continue;
+      if (f.kind === 'conveyor' || f.kind === 'cam_hammer') this.load += f.loadTorque ?? 1;
+      const moving = f.kind === 'input_gate' || f.kind === 'cam_hammer';
+      const desc = moving ? R.RigidBodyDesc.kinematicPositionBased() : R.RigidBodyDesc.fixed();
+      if (f.kind === 'input_gate') f.offset = -f.width;
+      f.body = this.world.createRigidBody(
+        desc.setTranslation((c.x + f.x + f.offset) / PPM, (c.y + f.y) / PPM),
+      );
+      this.world.createCollider(
+        rectangle(f).setRestitution(f.kind === 'anvil' || f.kind === 'plank' ? 1 : 0),
+        f.body,
+      );
+    }
+    return c;
+  }
+  deliveryCounters() {
+    return { tick: this.tick, caught: structuredClone(this.caught), gutterCount: this.gutterCount };
+  }
+  getWallConfig(): FactoryWall {
+    return structuredClone({ ...this.wall, baseRPM: this.baseRPM, supplyTorque: this.supplyTorque });
+  }
+  setSpawners(spawners: NonNullable<FactoryWall['spawners']>) {
+    this.wall.spawners = structuredClone(spawners);
+  }
+  addCabinet(deployment: DeployedCabinet) {
+    if (this.cabinets.some((c) => c.id === deployment.id)) throw new RangeError('Duplicate cabinet');
+    const copy = structuredClone(deployment);
+    this.cabinets.push(this.buildCabinet(copy));
+    this.wall.cabinets.push(copy);
+  }
+  replaceCabinet(id: string, blueprint: CabinetBlueprint) {
+    const old = this.cabinet(id);
+    const index = this.cabinets.indexOf(old);
+    const deployment = { ...this.wall.cabinets[index], blueprint: structuredClone(blueprint) };
+    const next = this.buildCabinet(deployment);
+    next.ledger = old.ledger;
+    next.lastFeed = old.lastFeed;
+    for (const i of this.items.values()) if (i.owner === old) i.owner = next;
+    for (const [port, shutter] of old.shutters) {
+      next.shutters.get(port)?.setEnabled(shutter.isEnabled());
+      this.world.removeCollider(shutter, true);
+    }
+    for (const collider of old.walls) this.world.removeCollider(collider, true);
+    for (const f of old.fixtures) {
+      if (f.body) this.world.removeRigidBody(f.body);
+      if (f.kind === 'conveyor' || f.kind === 'cam_hammer') this.load -= f.loadTorque ?? 1;
+    }
+    this.wall.closures = this.wall.closures?.filter((s) => s.cabinetId !== id || next.shutters.has(s.portId));
+    this.wall.cabinets[index] = deployment;
+    this.cabinets[index] = next;
+  }
+  // Timber chutes are always free, even when workshop stock is exhausted.
+  addRamp(ramp: Box) {
+    const b = structuredClone(ramp);
+    (this.wall.ramps ??= []).push(b);
+    return this.ramps.push(this.world.createCollider(at(rectangle(b), b))) - 1;
+  }
+  removeRamp(index: number) {
+    if (!Number.isInteger(index) || !this.ramps[index]) throw new RangeError('Unknown ramp');
+    this.world.removeCollider(this.ramps.splice(index, 1)[0], true);
+    this.wall.ramps!.splice(index, 1);
+  }
+  /** Copy the solver's contact caches as well as gameplay state. Handles survive serialization. */
+  fork() {
+    const copy = new FactorySimulation({ ...this.getWallConfig(), cabinets: [], ramps: [] });
+    copy.world.free();
+    copy.world = R.World.restoreSnapshot(this.world.takeSnapshot());
+    Object.assign(copy.wall, this.getWallConfig());
+    copy.load = this.load;
+    copy.tick = this.tick;
+    copy.phase = this.phase;
+    copy.gutterCount = this.gutterCount;
+    copy.reserved = this.reserved;
+    copy.nextId = this.nextId;
+    copy.events = structuredClone(this.events);
+    copy.tray.push(...structuredClone(this.tray));
+    Object.assign(copy.caught, structuredClone(this.caught));
+    const collider = (s: R.Collider) => copy.world.getCollider(s.handle);
+    copy.ramps.push(...this.ramps.map(collider));
+    for (const { walls, shutters, fixtures, ...data } of this.cabinets) {
+      copy.cabinets.push({
+        ...structuredClone(data),
+        walls: walls.map(collider),
+        shutters: new Map([...shutters].map(([id, s]) => [id, collider(s)])),
+        fixtures: fixtures.map(({ body, ...f }) => ({
+          ...f,
+          body: body && copy.world.getRigidBody(body.handle),
+        })),
+      });
+    }
+    for (const [id, i] of this.items)
+      copy.items.set(id, {
+        ...i,
+        owner: i.owner && copy.cabinet(i.owner.id),
+        body: copy.world.getRigidBody(i.body.handle),
+      });
+    return copy;
+  }
+  stateHash() {
+    const state = JSON.stringify(
+      [
+        this.getSnapshot(),
+        this.wall.spawners,
+        this.wall.closures,
+        this.nextId,
+        this.baseRPM,
+        this.cabinets.map((c) => [c.lastFeed, c.reliefUntil]),
+        [...this.items.values()].map((i) => [i.body.linvel(), i.body.angvel(), i.born, i.stationary]),
+      ],
+      (_, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e7) / 1e7 : v),
+    );
+    let hash = 0x811c9dc5;
+    for (const byte of new TextEncoder().encode(state)) hash = Math.imul(hash ^ byte, 0x01000193);
+    return (hash >>> 0).toString(16).padStart(8, '0');
   }
   destroy() {
     this.world.free();
@@ -391,7 +502,10 @@ export class FactorySimulation {
       const counts = (this.caught[catcher.id] ??= {});
       counts[i.kind] = (counts[i.kind] ?? 0) + 1;
       this.remove(i);
-    } else if (p.y > (this.wall.gutterY ?? 5000)) this.recover(i);
+    } else if (p.y > (this.wall.gutterY ?? 5000)) {
+      this.gutterCount++;
+      this.recover(i);
+    }
   }
   private recover(i: Item) {
     // A tray transfer leaves this cabinet, but the stock still exists.
@@ -426,7 +540,10 @@ export class FactorySimulation {
       for (const s of this.wall.spawners ?? []) {
         const t = this.tick - (s.offset ?? 0);
         if (t >= 0 && t % s.intervalTicks === 0) {
-          const feed = this.cabinet(s.cabinetId).blueprint.feed;
+          const cabinet = this.cabinets.find((c) => c.id === s.cabinetId);
+          if (!cabinet) continue; // An open scenario slot has no intake yet.
+          const feed = s.feed ?? cabinet.blueprint.feed;
+          if (!feed.length) continue;
           this.offer(s.cabinetId, feed[(t / s.intervalTicks) % feed.length]);
         }
       }
@@ -487,6 +604,7 @@ export class FactorySimulation {
       loadTorque: this.loadTorque,
       phase: this.phase,
       deliveries: this.events,
+      gutterCount: this.gutterCount,
       recoveryTray: this.tray,
       caught: this.caught,
       cabinets: this.cabinets.map((c) => ({
