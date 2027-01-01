@@ -31,6 +31,9 @@ async function swipe(page: Page, start: { x: number; y: number }, dx: number, dy
       const point = { x: start.x + dx * i / 6, y: start.y + dy * i / 6 };
       await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
     }
+    // Hold the finger still before lifting. Linux Chromium treats a fast release
+    // as a fling and can suppress the click from the next tap.
+    if (!cancel) await page.waitForTimeout(120);
     await session.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
   } finally {
     await session.detach();
@@ -56,6 +59,7 @@ test('tap placement, direct drag and undo solve First Roll with touch alone', as
   await expect(button(page, /plank, 1 remaining/i)).toBeVisible();
   await swipe(page, { x, y }, drop.x - x, drop.y - y);
   await button(page, 'Rotate Right (E)').tap();
+  await expect(page.locator('.phone-caption')).toContainText('15°');
   await button(page, 'Undo').tap();
   await button(page, 'Redo').tap();
   await button(page, 'Play').tap();
@@ -161,6 +165,7 @@ test('zoom, pan, edit and fit preserve the sandbox and recent parts', async ({ p
   await expect.poll(async () => (await canvas.boundingBox())!.x).toBeGreaterThan(before!.x + 60);
   await swipe(page, await boardPoint(page, 660, 360), -50, 0);
   await button(page, 'Fit').tap();
+  await expect(canvas).toHaveAttribute('data-zoomed', 'false');
   await button(page, 'Done').tap();
   await expect(button(page, 'Rubber Ball')).toBeVisible();
   await tapBoard(page, 600, 360);
