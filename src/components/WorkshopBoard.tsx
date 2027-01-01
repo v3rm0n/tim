@@ -160,9 +160,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const trayColumns = isSandbox ? 9 : 5;
   const repaintRef = useRef<(() => void) | null>(null);
   const repaint = useCallback(() => repaintRef.current?.(), []);
-  const buildRef = useRef({ parts, links });
+  const buildRef = useRef({ parts, links, committed: history.present });
   const runRef = useRef<WorkshopRuntime>({
-    mode, paused, speed: simSpeed, autoReset, placementGuides, ballTrails, sim: null, ghostTrails: [], celebration: null,
+    mode, paused, speed: simSpeed, autoReset, placementGuides, ballTrails, sim: null, lastRun: null, celebration: null,
   });
   const showToastMsg = useCallback((msg: string) => {
     setToast(msg);
@@ -182,7 +182,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   }, [phone, interaction.kind, cancelInteraction]);
 
   useLayoutEffect(() => {
-    buildRef.current = { parts, links };
+    buildRef.current = { parts, links, committed: history.present };
     hintRef.current = hintPlacement;
     runRef.current.mode = mode;
     runRef.current.paused = paused;
@@ -191,7 +191,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     runRef.current.placementGuides = placementGuides;
     runRef.current.ballTrails = ballTrails;
     repaint();
-  }, [parts, links, hintPlacement, mode, paused, simSpeed, autoReset, placementGuides, ballTrails,
+  }, [parts, links, history.present, hintPlacement, mode, paused, simSpeed, autoReset, placementGuides, ballTrails,
     selectedId, selectedLine, interaction, repaint]);
 
   useEffect(() => {
@@ -235,7 +235,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     repaint();
     if (sim) {
       try {
-        if (keepTrails) runRef.current.ghostTrails = sim.getGhostTrails();
+        if (keepTrails) {
+          runRef.current.lastRun = { build: buildRef.current.committed, trails: sim.getGhostTrails() };
+        }
       } finally {
         sim.destroy();
       }
@@ -388,7 +390,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     if (runRef.current.mode === 'play') handleReset();
     dispatch({ type: 'edit', change: () => ({ parts, links }) });
     setWorkshopError(null);
-    runRef.current.ghostTrails = [];
+    runRef.current.lastRun = null;
   }, [setSelectedId, cancelLink, handleReset, fit]);
 
   const { save: handleSaveSandbox, load: handleLoadSandbox, cancelImport: cancelSandboxImport } =
@@ -400,7 +402,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     handleReset();
     dispatch({ type: 'cancel' });
     dispatch({ type: 'edit', change: () => initialBuild(level).present });
-    runRef.current.ghostTrails = [];
+    runRef.current.lastRun = null;
     setSelectedId(null);
     cancelLink();
     setToast(null);
@@ -522,7 +524,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     cancelInteraction();
     fit();
     dispatch({ type: 'edit', change: () => ({ parts: example.parts, links: example.links }) });
-    runRef.current.ghostTrails = [];
+    runRef.current.lastRun = null;
     showToastMsg(example.tip);
   }
 

@@ -19,7 +19,7 @@ import type { WorkshopBuild, WorkshopSelection } from './useWorkshopPointer';
 export type WorkshopRuntime = {
   mode: 'build' | 'play';
   sim: PhysicsSimulation | null;
-  ghostTrails: GhostTrail[];
+  lastRun: { build: WorkshopBuild; trails: GhostTrail[] } | null;
   celebration: Celebration | null;
   paused: boolean;
   speed: SimSpeed;
@@ -36,7 +36,7 @@ interface LoopOptions {
   backdropRef: RefObject<HTMLCanvasElement | null>;
   repaintRef: RefObject<(() => void) | null>;
   runRef: RefObject<WorkshopRuntime>;
-  buildRef: RefObject<WorkshopBuild>;
+  buildRef: RefObject<WorkshopBuild & { committed: WorkshopBuild }>;
   interactionRef: RefObject<BoardInteraction>;
   selectionRef: RefObject<WorkshopSelection>;
   linkPaths: RefObject<Map<string, Path2D>>;
@@ -171,6 +171,9 @@ export function useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, 
 
         const current = interactionRef.current;
         const drag = isPartDrag(current) ? current : null;
+        // Keep the path as a guide during a drag. Committing changes the
+        // history snapshot, and undo restores the exact one we ran.
+        const { lastRun } = runRef.current;
         renderScene(ctx, {
           background,
           parts: renderParts,
@@ -179,7 +182,7 @@ export function useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, 
           links: buildRef.current.links,
           ropes: sim?.getRopes(),
           lasers,
-          ghostTrails: runRef.current.ghostTrails,
+          ghostTrails: lastRun?.build === buildRef.current.committed ? lastRun.trails : [],
           showBallTrails: runRef.current.ballTrails,
           celebration: runRef.current.celebration,
           mode: runRef.current.mode,

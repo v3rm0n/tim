@@ -143,6 +143,46 @@ test('First Roll keeps its ramps in portrait when detached sprite canvases draw 
   await expect.poll(artwork).toEqual(expected);
 });
 
+test('Spring Fling shows the last bounce only on the layout that produced it', async ({ page }) => {
+  await page.setViewportSize({ width: 384, height: 780 });
+  await puzzle(page, /spring fling/i);
+  async function place(name: RegExp, x: number, y: number) {
+    const tray = (await button(page, name).boundingBox())!;
+    const start = { x: tray.x + tray.width / 2, y: tray.y + tray.height / 2 };
+    const drop = await boardPoint(page, x, y);
+    await swipe(page, start, drop.x - start.x, drop.y - start.y);
+  }
+  await place(/plank, 1 remaining/i, 360, 280);
+  await page.getByTitle('Rotate Right (E)').tap();
+  await page.getByTitle('Rotate Right (E)').tap();
+  await place(/spring, 1 remaining/i, 500, 440);
+  await page.getByTitle('Speed: Normal (1x)').tap();
+  await page.getByTitle('Speed: Slow-Mo (0.25x)').tap();
+  await button(page, 'Play').tap();
+  await expect(page.getByRole('alert')).toContainText('Back to Build.', { timeout: 9000 });
+
+  // Look for the red dashes above the wall, clear of the parts and controls.
+  const highArc = () => page.locator('.playfield canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const scale = canvas.width / 1280;
+    const { data } = canvas.getContext('2d')!.getImageData(640 * scale, 50 * scale, 150 * scale, 100 * scale);
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] - data[i + 1] > 70) return true;
+    }
+    return false;
+  });
+  await expect.poll(highArc).toBe(true);
+  const start = await boardPoint(page, 500, 440);
+  const end = await boardPoint(page, 480, 480);
+  await swipe(page, start, end.x - start.x, end.y - start.y, true);
+  await expect.poll(highArc).toBe(true);
+  await swipe(page, start, end.x - start.x, end.y - start.y);
+  await expect.poll(highArc).toBe(false);
+  await button(page, 'Undo').tap();
+  await expect.poll(highArc).toBe(true);
+  await button(page, 'Redo').tap();
+  await expect.poll(highArc).toBe(false);
+});
+
 test('tap placement, direct drag and undo solve First Roll with touch alone', async ({ page }) => {
   await puzzle(page, /first roll/i);
   const planks = button(page, /plank, 2 remaining/i);
