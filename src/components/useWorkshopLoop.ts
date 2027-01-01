@@ -198,7 +198,7 @@ export function useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, 
 
         const center = drag?.kind === 'move' && runRef.current.mode === 'build' && runRef.current.placementGuides
           ? renderParts.find(part => part.id === drag.partId) : undefined;
-        if (center) positionGuides(guides, center, canvas.getBoundingClientRect(), background?.railPx);
+        if (center) positionGuides(guides, center, canvas.getBoundingClientRect(), background);
         else guides.removeAttribute('d');
 
         if (drag?.finger && canvas.dataset.zoomed !== 'true' && viewWidth > 0 && viewWidth <= 850) {

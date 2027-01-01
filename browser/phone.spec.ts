@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { BOARD_HEIGHT, FRAME_THICKNESS } from '../src/types/game';
 
 test.use({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true });
 
@@ -52,7 +53,9 @@ test('touch placement guides follow the snapped center and respect the saved swi
   const expectGuides = async (x: number, y: number) => {
     const center = await boardPoint(page, x, y);
     const frame = (await page.locator('.workshop-backdrop').boundingBox())!;
-    // Check both axes at the inner edge of the 5px frame. The center can
+    const field = (await page.locator('.playfield').boundingBox())!;
+    const floor = field.y + field.height * (1 - FRAME_THICKNESS / BOARD_HEIGHT);
+    // Check both axes at the inner edge of the fixed frame. The center can
     // fall in a dash gap, so use the horizontal start and vertical end.
     await expect.poll(() => guides.evaluate((path: SVGPathElement) => {
       if (!path.hasAttribute('d')) return [];
@@ -61,7 +64,7 @@ test('touch placement guides follow the snapped center and respect the saved swi
       const first = path.getPointAtLength(0).matrixTransform(screen);
       const last = path.getPointAtLength(path.getTotalLength()).matrixTransform(screen);
       return [axes.left, axes.top, axes.right, axes.bottom, last.x, first.y].map(Math.round);
-    })).toEqual([frame.x + 5, frame.y + 5, frame.x + frame.width - 5, frame.y + frame.height - 5,
+    })).toEqual([frame.x + 5, frame.y + 5, frame.x + frame.width - 5, floor,
       center.x, center.y].map(Math.round));
   };
   await button(page, /plank, 2 remaining/i).tap();
@@ -209,6 +212,34 @@ test('tap placement, direct drag and undo solve First Roll with touch alone', as
   await expect(page.getByRole('dialog', { name: /level 01 complete/i })).toBeVisible({ timeout: 10000 });
   await button(page, 'Replay').tap();
   await expect(button(page, /plank, 0 remaining/i)).toBeDisabled();
+});
+
+test('landscape oak meets the level 60 floor and fills the home indicator inset after rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await puzzle(page, /the indirect masterpiece/i);
+  const session = await page.context().newCDPSession(page);
+  await page.setViewportSize({ width: 874, height: 402 });
+  await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 62, right: 62, top: 0, bottom: 20 } });
+  await button(page, 'Play').tap();
+  await expect(button(page, 'Pause')).toBeVisible();
+  const pause = (await button(page, 'Pause').boundingBox())!;
+  expect(pause.y + pause.height).toBeLessThanOrEqual(402 - 20);
+  const frame = page.locator('.workshop-backdrop');
+  const wood = (await frame.boundingBox())!;
+  expect(wood.y + wood.height).toBe(402);
+  const floor = await boardPoint(page, 640, BOARD_HEIGHT - FRAME_THICKNESS);
+  // Sample the backdrop between peg columns, just above and below the collision line.
+  await expect.poll(() => frame.evaluate((canvas: HTMLCanvasElement, point) => {
+    const box = canvas.getBoundingClientRect();
+    const ctx = canvas.getContext('2d')!;
+    const x = (point.x - box.left) * canvas.width / box.width;
+    return [-3, 3].map(offset => {
+      const y = (point.y + offset - box.top) * canvas.height / box.height;
+      const [r, , b] = ctx.getImageData(x, y, 1, 1).data;
+      return r - b > 35;
+    });
+  }, floor)).toEqual([false, true]);
+  await session.detach();
 });
 
 test('rails keep their touch size and the board stays fixed through hints, wiring and playback', async ({ page }) => {

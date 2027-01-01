@@ -12,14 +12,14 @@
   color: var(--phone-ink);
   container-type: size;
 }
-/* Use the shell's six-pixel gutter for the oak surround. Keep both
-   control columns and the fitted playfield at their full touch sizes. */
+/* Extend only the wood and guides through the home indicator inset.
+   The controls and fitted playfield stay inside the safe area. */
 .phone .workshop-backdrop, .phone .placement-guides {
   display: block;
   position: absolute;
-  inset: -6px;
+  inset: -6px auto auto -6px;
   width: calc(100% + 12px);
-  height: calc(100% + 12px);
+  height: calc(100% + 6px + var(--bottom-gutter));
   pointer-events: none;
   box-shadow: none;
 }
