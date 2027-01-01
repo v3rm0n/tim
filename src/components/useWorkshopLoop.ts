@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react';
-import { BOARD_HEIGHT, BOARD_WIDTH, type GhostTrail, type LevelDefinition, type RuntimePartState } from '../types/game';
+import { BOARD_HEIGHT, BOARD_WIDTH, type GhostTrail, type LevelDefinition, type PartInstance, type RuntimePartState } from '../types/game';
 import { isPartDrag, type BoardInteraction } from '../engine/boardInteraction';
 import { resolveDrives } from '../engine/drives';
 import { computeLasers } from '../engine/laser';
@@ -35,6 +35,7 @@ interface LoopOptions {
   interactionRef: RefObject<BoardInteraction>;
   selectionRef: RefObject<WorkshopSelection>;
   linkPaths: RefObject<Map<string, Path2D>>;
+  hintRef: RefObject<PartInstance | undefined>;
   level?: LevelDefinition;
   onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => PersonalBests;
   handleReset: () => void;
@@ -63,7 +64,7 @@ function previewParts(parts: WorkshopBuild['parts'], links: WorkshopBuild['links
   return states;
 }
 
-export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths,
+export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef,
   level, onLevelComplete, handleReset, handleFrameError, setProgress, setRunFailure, setWonInfo }: LoopOptions) {
   // Build repaints are scheduled by edits. Play keeps a fixed-timestep clock.
   useEffect(() => {
@@ -157,6 +158,7 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
         renderScene(ctx, {
           parts: renderParts,
           objectives: level?.objectives,
+          hintPlacement: hintRef.current,
           links: buildRef.current.links,
           ropes: sim?.getRopes(),
           lasers,
@@ -234,7 +236,7 @@ export function useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, inter
       window.removeEventListener('resize', measure);
       unsubscribeSprites();
     };
-  }, [canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level,
+  }, [canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, hintRef, level,
     onLevelComplete, handleReset, handleFrameError, setProgress, setRunFailure, setWonInfo]);
 
 }

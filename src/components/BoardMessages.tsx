@@ -18,7 +18,7 @@ export function BoardMessages({ goal, hint, progress, failure, tip, power, wire,
   return (
     <div className={`board-messages${alignRight ? ' on-right' : ''}`}>
       {goal && <p className="board-message frosted-pill" data-kind="goal"><Flag aria-hidden="true" />{goal}</p>}
-      {hint && <p className="board-message frosted-pill" data-kind="hint"><Lightbulb aria-hidden="true" />Hint: {hint}</p>}
+      {hint && <p className="board-message frosted-pill" data-kind="hint" role="status"><Lightbulb aria-hidden="true" />{hint}</p>}
       {progress && <p className="board-message frosted-pill" data-kind="progress"><ChartNoAxesColumn aria-hidden="true" />{progress}</p>}
       {failure && <p className="board-message frosted-pill" data-kind="failure" role="alert"><CircleAlert aria-hidden="true" />{failure}</p>}
       {power && <p className="board-message frosted-pill" data-kind="power" role="status"><Zap aria-hidden="true" />{power}</p>}

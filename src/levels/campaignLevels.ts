@@ -21,7 +21,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'FIRST ROLL',
     slug: 'first-roll',
     goalDescription: 'Get the steel ball into the basket.',
-    hint: 'Match the slope of the starting ramp. Leave a small drop between the two planks.',
+    hints: [
+      'Carry the fall forward in two small steps.',
+      'Match the slope of the starting ramp. Leave a small drop between the two planks.',
+    ],
     icon: 'plank',
     parts: [
       part('first-roll-shelf', 'plank', 260, 240, { width: 220 }, 15),
@@ -41,7 +44,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'DOMINO EFFECT',
     slug: 'domino-effect',
     goalDescription: 'Catch the rubber ball in the basket.',
-    hint: 'Bridge the steel ball onto the domino shelf using the plank.',
+    hints: [
+      'The first falling weight can start a chain across the whole shelf.',
+      'Bridge the steel ball onto the domino shelf using the plank.',
+    ],
     icon: 'domino',
     parts: [
       part('domino-effect-top', 'plank', 220, 220, { width: 180 }, 15),
@@ -66,7 +72,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'SPRING FLING',
     slug: 'spring-fling',
     goalDescription: 'Get the rubber ball into the basket beyond the wall.',
-    hint: 'Tilt the spring one step clockwise. Try moving it up or down to change the arc.',
+    hints: [
+      'Trade the straight drop for a diagonal bounce.',
+      'Tilt the spring one step clockwise. Try moving it up or down to change the arc.',
+    ],
     icon: 'spring',
     parts: [
       part('spring-fling-ball', 'rubber_ball', 320, 220),
@@ -88,7 +97,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'SEESAW LAUNCH',
     slug: 'seesaw-launch',
     goalDescription: 'Ring the high bell with the rubber ball.',
-    hint: 'Drop the steel ball onto the left end of the seesaw to catapult the rubber ball.',
+    hints: [
+      'A drop on one side can launch the other side upward.',
+      'Drop the steel ball onto the left end of the seesaw to catapult the rubber ball.',
+    ],
     icon: 'seesaw',
     parts: [
       part('seesaw-launch-seesaw', 'seesaw', 540, 540),
@@ -110,7 +122,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'CURVED DESCENT',
     slug: 'curved-descent',
     goalDescription: 'Catch the falling steel ball in the basket.',
-    hint: 'Catch the drop in the curve. Use the plank to bridge the gap from the lip to the long ramp.',
+    hints: [
+      'Make the falling ball change direction before the long descent.',
+      'Catch the drop in the curve. Use the plank to bridge the gap from the lip to the long ramp.',
+    ],
     icon: 'chute',
     parts: [
       part('curved-descent-ball', 'steel_ball', 260, 160),
@@ -138,7 +153,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'BELT DRIVE',
     slug: 'belt-drive',
     goalDescription: 'Get the steel ball into the basket on the far right.',
-    hint: 'Drop the motor below the conveyor. Tap Belt, then tap the conveyor. Place a gentle ramp just beyond its right roller.',
+    hints: [
+      'Give the load a powered ride and a smooth way off at the far end.',
+      'Drop the motor below the conveyor. Tap Belt, then tap the conveyor. Place a gentle ramp just beyond its right roller.',
+    ],
     icon: 'motor',
     parts: [
       part('belt-drive-ball', 'steel_ball', 460, 240),
@@ -161,7 +179,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'UP & AWAY',
     slug: 'up-and-away',
     goalDescription: 'Ring the bell with the balloon.',
-    hint: 'Place the fan on the left blowing right to push the rising balloon clear of the shelf.',
+    hints: [
+      'Move the rising load sideways before it meets the overhang.',
+      'Place the fan on the left blowing right to push the rising balloon clear of the shelf.',
+    ],
     icon: 'balloon',
     parts: [
       part('up-and-away-balloon', 'balloon', 300, 560),
@@ -183,7 +204,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'MAGNETIC SHIFT',
     slug: 'magnetic-shift',
     goalDescription: 'Get the steel ball into the basket across the gap.',
-    hint: 'Pull the steel ball to the right from above. Try a level plank just beyond the chute to carry the ball over the gap.',
+    hints: [
+      'Pull the moving load across the gap from the far side.',
+      'Pull the steel ball to the right from above. Try a level plank just beyond the chute to carry the ball over the gap.',
+    ],
     icon: 'magnet',
     parts: [
       part('magnetic-shift-ball', 'steel_ball', 380, 150),
@@ -206,7 +230,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'TRAPDOOR RELEASE',
     slug: 'trapdoor-release',
     goalDescription: 'Catch the steel ball in the basket below.',
-    hint: 'Tap the trip switch, then the trapdoor to connect them. A gentle rightward slope will carry the rubber ball across.',
+    hints: [
+      'Use the first landing to open a path below.',
+      'Tap the trip switch, then the trapdoor to connect them. A gentle rightward slope will carry the rubber ball across.',
+    ],
     icon: 'switch',
     parts: [
       part('trapdoor-release-rubber', 'rubber_ball', 220, 200),
@@ -232,7 +259,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'COUNTERWEIGHT',
     slug: 'counterweight',
     goalDescription: 'Get the rubber ball into the basket on the left.',
-    hint: 'Tap the bucket, the pulley, then the trapdoor. Extend the ramp down to the left.',
+    hints: [
+      'Let the falling load do the work of opening the path.',
+      'Tap the bucket, the pulley, then the trapdoor. Extend the ramp down to the left.',
+    ],
     icon: 'bucket',
     parts: [
       part('counterweight-trap', 'trapdoor', 300, 280),
@@ -262,7 +292,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'LASER GATE',
     slug: 'laser-gate',
     goalDescription: 'Get the balloon to ring the high bell.',
-    hint: 'Turn the beam down onto the light sensor. Wire the light sensor to your fan and aim below the shelf.',
+    hints: [
+      'Choose where to bend the beam to start the breeze.',
+      'Turn the beam down onto the light sensor. Wire the light sensor to your fan and aim below the shelf.',
+    ],
     icon: 'sensor',
     parts: [
       part('laser-gate-laser', 'laser', 200, 200),
@@ -291,7 +324,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { kind: 'triggered', label: 'Light sensor', targets: ['light-bounce-sensor'], holdFor: 1 },
       { kind: 'rung', label: 'Bell', targets: ['light-bounce-bell'] },
     ],
-    hint: 'Aim high over the first wall, down the middle channel, then right under the second wall.',
+    hints: [
+      'There is a clear path between the two barriers at two different heights.',
+      'Aim high over the first wall, down the middle channel, then right under the second wall.',
+    ],
     icon: 'laser',
     parts: [
       part('light-bounce-low', 'plank', 460, 460, { width: 440 }, 90),
@@ -316,7 +352,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'CHAIN REACTION',
     slug: 'chain-reaction',
     goalDescription: 'Catch the rubber ball in the basket on the left.',
-    hint: 'Complete the upper ramp. Wire the trip switch to the motor, belt it to the conveyor and catch the ball on its way left.',
+    hints: [
+      'Start the top of the chain first, then bring the moving load back left.',
+      'Complete the upper ramp. Wire the trip switch to the motor, belt it to the conveyor and catch the ball on its way left.',
+    ],
     icon: 'conveyor',
     parts: [
       part('chain-reaction-top', 'plank', 220, 220, { width: 180 }, 15),
@@ -353,7 +392,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { kind: 'filled', label: 'Rubber ball', targets: ['magnetic-sort-basket'] },
     ],
     goalDescription: 'Open the trapdoor and catch the rubber ball in the basket.',
-    hint: 'Pull the steel ball to the left, wire the trip switch to the trapdoor and build a landing ramp.',
+    hints: [
+      'Separate the two loads before they reach the lower landing.',
+      'Pull the steel ball to the left, wire the trip switch to the trapdoor and build a landing ramp.',
+    ],
     icon: 'magnet',
     parts: [
       part('magnetic-sort-steel', 'steel_ball', 540, 140),
@@ -382,7 +424,10 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'THE GRAND MACHINE',
     slug: 'the-grand-machine',
     goalDescription: 'Ring the bell behind the barrier.',
-    hint: 'Launch the rubber ball onto the high trip switch and wire it to the laser. Turn the beam up, build a ramp to the bucket and rope it over the pulley to the bell.',
+    hints: [
+      'Pass the motion from a high trigger through a beam into a falling weight.',
+      'Launch the rubber ball onto the high trip switch and wire it to the laser. Turn the beam up, build a ramp to the bucket and rope it over the pulley to the bell.',
+    ],
     icon: 'bell',
     parts: [
       part('the-grand-machine-rubber', 'rubber_ball', 180, 220),

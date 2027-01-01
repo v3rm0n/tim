@@ -5,7 +5,10 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 41, act: 8, title: 'FIRST LIGHT', slug: 'first-light', icon: 'generator',
     goalDescription: 'Power the laser around the partition to ring the brass bell.',
-    hint: 'Wake a gerbil wheel beneath the falling steel ball, belt it to a generator, supply the laser, and route the beam over the wall with two mirrors.',
+    hints: [
+      'Turn the opening fall into electricity, then send light past the barrier.',
+      'Wake a gerbil wheel beneath the falling steel ball, belt it to a generator, supply the laser, and route the beam over the wall with two mirrors.',
+    ],
     parts: [
       part('starter', 'steel_ball', 180, 140),
       part('laser', 'laser', 500, 520, { requiresPower: true }, -90),
@@ -33,7 +36,10 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 42, act: 8, title: 'BURN AFTER READING', slug: 'burn-after-reading', icon: 'candle',
     goalDescription: 'Burn the seesaw tether and power the conveyor to deliver the steel ball.',
-    hint: 'Burn through the tether so the rubber ball crosses the divider into the gerbil wheel. Supply the motor from a generator and bridge the final gap.',
+    hints: [
+      'The drive can only start once the tether lets the moving load through.',
+      'Burn through the tether so the rubber ball crosses the divider into the gerbil wheel. Supply the motor from a generator and bridge the final gap.',
+    ],
     objectives: [
       { kind: 'released', label: 'Seesaw free', targets: ['beam'] },
       { kind: 'filled', label: 'Basket', targets: ['catch'] },
@@ -72,7 +78,10 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 43, act: 8, title: 'CROSS FIRE', slug: 'cross-fire', icon: 'fuse',
     goalDescription: 'Cut the swinging bucket onto the trip switch and fire the powered laser into the light sensor.',
-    hint: 'Time a flipped fuse to drop the bucket onto the trip switch while wind-generated electricity supplies the laser. One tray part is a red herring.',
+    hints: [
+      'Start the power supply and the release on separate paths.',
+      'Time a flipped fuse to drop the bucket onto the trip switch while wind-generated electricity supplies the laser. One tray part is a red herring.',
+    ],
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
       { kind: 'triggered', label: 'Trip switch', targets: ['button'] },
@@ -117,7 +126,10 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 44, act: 8, title: 'HOT START', slug: 'hot-start', icon: 'windmill',
     goalDescription: 'Get the steel ball into the basket.',
-    hint: 'Start the fan from a fuse, generate power for both the laser and conveyor motor, reverse the gear train, and bridge the final gap.',
+    hints: [
+      'A delayed start gives the drive time to send the load the other way.',
+      'Start the fan from a fuse, generate power for both the laser and conveyor motor, reverse the gear train, and bridge the final gap.',
+    ],
     parts: [
       part('wax', 'candle', 200, 520),
       part('stand', 'plank', 200, 559, { width: 80 }),
@@ -161,7 +173,10 @@ export const POWER_LEVELS: LevelDefinition[] = [
   {
     id: 45, act: 8, title: 'CATCH THE DRAFT', slug: 'catch-the-draft', icon: 'fan',
     goalDescription: 'Ring the high bell with the balloon.',
-    hint: 'Guide the steel ball onto the boxing glove button to wake the generator, then tune the fuse length so the breeze catches the rising balloon on line with the bell.',
+    hints: [
+      'Catch the rising load with a gust at the moment it reaches the opening.',
+      'Guide the steel ball onto the boxing glove button to wake the generator, then tune the fuse length so the breeze catches the rising balloon on line with the bell.',
+    ],
     parts: [
       part('starter', 'steel_ball', 60, 120),
       part('stop', 'plank', 260, 140, { width: 160 }, 90),

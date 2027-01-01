@@ -8,7 +8,10 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 51, act: 10, title: 'HIDE & SQUEAK', slug: 'hide-and-squeak', icon: 'mouse',
     goalDescription: 'Drop the cat onto the starting shelf and guide the mouse safely into the mouse hole.',
-    hint: 'Roll the steel ball onto the trip switch to drop the cat behind the mouse, then build a two-step staircase across the chasm.',
+    hints: [
+      'Start the chase from behind and give the runner two smaller gaps to cross.',
+      'Roll the steel ball onto the trip switch to drop the cat behind the mouse, then build a two-step staircase across the chasm.',
+    ],
     objectives: [{ kind: 'triggered', label: 'Home', targets: ['home'] }],
     parts: [
       part('steel', 'steel_ball', 80, 420),
@@ -35,7 +38,10 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 52, act: 10, title: 'GONE FISHING', slug: 'gone-fishing', icon: 'fishbowl',
     goalDescription: 'Open the trapdoor and deliver the steel ball to the left basket while the cat watches the fish.',
-    hint: 'Lure the cat over the trip switch to release the steel ball onto the conveyor, and power a reversed motor from the gerbil wheel on the right.',
+    hints: [
+      'Use the chase to release a heavy load that can feed the return trip.',
+      'Lure the cat over the trip switch to release the steel ball onto the conveyor, and power a reversed motor from the gerbil wheel on the right.',
+    ],
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 1 },
       { kind: 'triggered', label: 'Trapdoor open', targets: ['gate'] },
@@ -77,7 +83,10 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 53, act: 10, title: 'ROOM SERVICE', slug: 'room-service', icon: 'conveyor', iconLoad: 'steel_ball',
     goalDescription: 'Get the mouse home and ring the bell with the steel ball.',
-    hint: 'Send the mouse across to the mouse hole to release the steel ball, and harness the upper breeze to generate power for a reversed conveyor drive.',
+    hints: [
+      'The first arrival can release the weight for the next stage.',
+      'Send the mouse across to the mouse hole to release the steel ball, and harness the upper breeze to generate power for a reversed conveyor drive.',
+    ],
     objectives: [
       { kind: 'triggered', label: 'Home', targets: ['home'] },
       { kind: 'rung', label: 'Bell', targets: ['bell'] },
@@ -119,7 +128,10 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 54, act: 10, title: 'CATAPULT', slug: 'catapult', icon: 'cat',
     goalDescription: 'Breach the brick wall, get the mouse into the mouse hole, and keep the cat watching the fish for two seconds.',
-    hint: 'Draw the cat left across the trip switch to ignite a rocket beneath the brick wall while the fleeing mouse rebounds up to the high landing.',
+    hints: [
+      'Use the pursuit both to start the launch and to reach the high landing.',
+      'Draw the cat left across the trip switch to ignite a rocket beneath the brick wall while the fleeing mouse rebounds up to the high landing.',
+    ],
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },
       { kind: 'broken', label: 'Brick wall', targets: ['barrier'] },
@@ -157,7 +169,10 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
   {
     id: 55, act: 10, title: 'HOUSE GUESTS', slug: 'house-guests', icon: 'mouse_hole',
     goalDescription: 'Get both mice home and keep the upstairs cat watching the fish for two seconds.',
-    hint: 'Distract the upstairs cat with the fishbowl, generate wind power for the laser, and use the upstairs arrival signal to reflect a beam down to the lower trapdoor sensor.',
+    hints: [
+      'Keep the upper chase busy long enough to open the lower route.',
+      'Distract the upstairs cat with the fishbowl, generate wind power for the laser, and use the upstairs arrival signal to reflect a beam down to the lower trapdoor sensor.',
+    ],
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['tabby'], holdFor: 2 },
       { kind: 'triggered', label: 'Home', targets: ['upstairs', 'downstairs'] },

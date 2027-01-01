@@ -8,7 +8,10 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'CATCH THE WIND',
     slug: 'catch-the-wind',
     goalDescription: 'Deliver the steel ball to the basket across the workshop.',
-    hint: 'Place the windmill in the breeze and belt it to the conveyor. Catch the drop in the chute and bridge the gap with a ramp.',
+    hints: [
+      'Turn the existing breeze into motion before guiding the load off the ride.',
+      'Place the windmill in the breeze and belt it to the conveyor. Catch the drop in the chute and bridge the gap with a ramp.',
+    ],
     icon: 'windmill',
     parts: [
       part('catch-the-wind-fan', 'fan', 180, 220),
@@ -37,7 +40,10 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'MISSING TEETH',
     slug: 'missing-teeth',
     goalDescription: 'Ring the bell on the left with the rubber ball.',
-    hint: 'Each gear contact reverses the drive. Put the seesaw beside the short wall so the steel ball lands on its right end.',
+    hints: [
+      'The drive must reverse before the two loads meet.',
+      'Each gear contact reverses the drive. Put the seesaw beside the short wall so the steel ball lands on its right end.',
+    ],
     icon: 'gear',
     parts: [
       part('missing-teeth-red', 'rubber_ball', 320, 460),
@@ -69,7 +75,10 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'SNIP & SPRING',
     slug: 'snip-and-spring',
     goalDescription: 'Free the seesaw and ring the bell with the rubber ball.',
-    hint: 'Put the scissors across the rope for a green dot. Drop the steel ball on a red handle. Aim the spring where the rubber ball rolls off the seesaw.',
+    hints: [
+      'Use a falling weight to free the tether, then redirect the released load upward.',
+      'Put the scissors across the rope for a green dot. Drop the steel ball on a red handle. Aim the spring where the rubber ball rolls off the seesaw.',
+    ],
     objectives: [
       { kind: 'released', label: 'Seesaw free', targets: ['snip-and-spring-beam'] },
       { kind: 'rung', label: 'Bell', targets: ['snip-and-spring-goal'] },
@@ -102,7 +111,10 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'PERFECT TIMING',
     slug: 'perfect-timing',
     goalDescription: 'Free the swinging bucket and get the rubber ball into the basket.',
-    hint: 'Place the scissors across the rope near the eye hook and start the balloon below a red handle so the bucket hits the left end of the seesaw. Use the plank to stop an overshoot.',
+    hints: [
+      'The swinging bucket has to be released at the right moment.',
+      'Place the scissors across the rope near the eye hook and start the balloon below a red handle so the bucket hits the left end of the seesaw. Use the plank to stop an overshoot.',
+    ],
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['perfect-timing-load'] },
       { kind: 'filled', label: 'Basket', targets: ['perfect-timing-goal'] },
@@ -135,7 +147,10 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     title: 'FULL CIRCLE',
     slug: 'full-circle',
     goalDescription: 'Ring the bell with the rubber ball.',
-    hint: 'Lift a handle from below. Wire the trip switch to the fan. Mesh a gear, belt it to the conveyor and bounce the rubber ball back.',
+    hints: [
+      'Free the suspended weight to start a return trip.',
+      'Lift a handle from below. Wire the trip switch to the fan. Mesh a gear, belt it to the conveyor and bounce the rubber ball back.',
+    ],
     icon: 'gear',
     parts: [
       part('full-circle-anchor', 'eye_hook', 220, 160),

@@ -11,7 +11,10 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     slug: 'split-second-exchange',
     icon: 'gear',
     goalDescription: 'Free the tethered seesaw and hold both balls in their matching baskets for one second.',
-    hint: 'Not every part in the crate belongs on the wall. Stretch your planks, reverse the upper belt, and burn through the right-hand tether.',
+    hints: [
+      'The two loads must arrive together, so pace the upper and lower routes separately.',
+      'Not every part in the crate belongs on the wall. Stretch your planks, reverse the upper belt, and burn through the right-hand tether.',
+    ],
     objectives: [
       { kind: 'released', label: 'Seesaw free', targets: ['beam'] },
       { kind: 'filled', label: 'Both baskets', targets: ['left', 'right'], holdFor: 1 },
@@ -62,7 +65,10 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     slug: 'blackout-workshop',
     icon: 'generator',
     goalDescription: 'Keep the solar panel lit for one second, run the motor, and pull the sheltered bell.',
-    hint: 'Every outlet starts cold. Turn falling weight into current, bend the beam around the darkroom baffle, and stretch a plank to load the bucket counterweight.',
+    hints: [
+      'Start with gravity, then use light to feed the drive in the dark compartment.',
+      'Every outlet starts cold. Turn falling weight into current, bend the beam around the darkroom baffle, and stretch a plank to load the bucket counterweight.',
+    ],
     objectives: [
       { kind: 'powered', label: 'Solar panel', targets: ['panel'], holdFor: 1 },
       { kind: 'powered', label: 'Motor', targets: ['motor'] },
@@ -113,7 +119,10 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     slug: 'fragile-cargo',
     icon: 'rocket',
     goalDescription: 'Keep both candles out for two seconds, protect both balloons, break the roof and launch the rocket out the top.',
-    hint: 'A single draft can douse the wicks and spin the windmill—as long as the balloons stay moored clear of the pins while the powered beam lights a stretched fuse.',
+    hints: [
+      'The same breeze can both put out flames and power the last stage.',
+      'A single draft can douse the wicks and spin the windmill—as long as the balloons stay moored clear of the pins while the powered beam lights a stretched fuse.',
+    ],
     objectives: [
       { kind: 'out', label: 'Candles out', targets: ['c1', 'c2'], holdFor: 2 },
       { kind: 'intact', label: 'Balloons safe', targets: ['b1', 'b2'] },
@@ -168,7 +177,10 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     slug: 'cat-burglar',
     icon: 'mouse_hole',
     goalDescription: 'Keep the lower cat watching the fish for two seconds, light the pull-cord bulb, and get both mice into their mouse holes.',
-    hint: 'Stretch a plank across the upper chase to trip the bucket hoist, bend the pull-cord bulb light beneath the partition, and occupy the second cat before the jack-in-the-box fires.',
+    hints: [
+      'Finish the upper pursuit first to switch on the lower route.',
+      'Stretch a plank across the upper chase to trip the bucket hoist, bend the pull-cord bulb light beneath the partition, and occupy the second cat before the jack-in-the-box fires.',
+    ],
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },
       { kind: 'powered', label: 'Pull-cord bulb', targets: ['bulb'] },
@@ -226,7 +238,10 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
     icon: 'jack_box',
     iconLoad: 'steel_ball',
     goalDescription: 'Distract the cat for two seconds, shelter the mouse, light the pull-cord bulb, breach the roof, and launch the rocket out the top.',
-    hint: 'Five workshop eras in one chain reaction: animal chase to trapdoor release, falling weight to current, wind to jack-in-the-box catapult, and hoisted light to magnifying glass ignition.',
+    hints: [
+      'Let each stage hand off motion or energy to the next before attempting the final launch.',
+      'Five workshop eras in one chain reaction: animal chase to trapdoor release, falling weight to current, wind to jack-in-the-box catapult, and hoisted light to magnifying glass ignition.',
+    ],
     objectives: [
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },
       { kind: 'triggered', label: 'Mouse home', targets: ['hole'] },

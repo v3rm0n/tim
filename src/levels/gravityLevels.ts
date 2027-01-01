@@ -5,7 +5,10 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 31, act: 6, title: 'LIGHT TOUCH', slug: 'light-touch', icon: 'seesaw',
     goalDescription: 'Get the rubber ball into the basket beyond the barrier.',
-    hint: 'Tie a balloon to the left end of the seesaw. Guide the rolling rubber ball down a plank onto a spring to clear the wall.',
+    hints: [
+      'Make lift on one side turn into forward motion on the other.',
+      'Tie a balloon to the left end of the seesaw. Guide the rolling rubber ball down a plank onto a spring to clear the wall.',
+    ],
     parts: [
       part('beam', 'seesaw', 380, 300),
       part('red', 'rubber_ball', 380, 254),
@@ -28,7 +31,10 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 32, act: 6, title: 'WAKE-UP CALL', slug: 'wake-up-call', icon: 'eye_hook',
     goalDescription: 'Ring the high bell with the rubber ball.',
-    hint: 'Swing the bucket from an eye hook into the gerbil wheel, belt it to the conveyor, and angle a spring to rebound the rubber ball up to the bell.',
+    hints: [
+      'The hanging weight needs a running start to wake the drive.',
+      'Swing the bucket from an eye hook into the gerbil wheel, belt it to the conveyor, and angle a spring to rebound the rubber ball up to the bell.',
+    ],
     parts: [
       part('weight', 'bucket', 140, 280),
       part('conveyor', 'conveyor', 720, 220, { width: 260 }),
@@ -54,7 +60,10 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 33, act: 6, title: 'FREIGHT LIFT', slug: 'freight-lift', icon: 'pulley',
     goalDescription: 'Load the counterweight hoist and raise the rubber ball to ring the high bell.',
-    hint: 'Build a two-stage ramp to roll the steel ball into the left bucket, then route a hoist rope over pulleys above both buckets.',
+    hints: [
+      'Put the heavier load to work lifting the lighter one.',
+      'Build a two-stage ramp to roll the steel ball into the left bucket, then route a hoist rope over pulleys above both buckets.',
+    ],
     parts: [
       part('pail', 'bucket', 220, 340),
       part('steel', 'steel_ball', 500, 100),
@@ -79,7 +88,10 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 34, act: 6, title: 'POINT TAKEN', slug: 'point-taken', icon: 'scissors',
     goalDescription: 'Cut the balloon tether and deliver the steel ball into the marked basket.',
-    hint: 'Sever the lower tether so the balloon pops on the upper scissors and opens the trapdoor. Not every piece in the tray is needed.',
+    hints: [
+      'Free the tether in two stages to open the route for the falling load.',
+      'Sever the lower tether so the balloon pops on the upper scissors and opens the trapdoor. Not every piece in the tray is needed.',
+    ],
     objectives: [
       { kind: 'released', label: 'Tether cut', targets: ['float'] },
       { kind: 'filled', label: 'Steel ball', targets: ['catch'] },
@@ -112,7 +124,10 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
   {
     id: 35, act: 6, title: 'UNDER TENSION', slug: 'under-tension', icon: 'bucket',
     goalDescription: 'Catch the steel ball in the corner basket.',
-    hint: 'Hoist the left end of the seesaw over two pulleys while cutting the right tether. Wake the gerbil wheel to spin the high gear and pop the release balloon.',
+    hints: [
+      'Raise one side while freeing the other, then clear the upper obstacle.',
+      'Hoist the left end of the seesaw over two pulleys while cutting the right tether. Wake the gerbil wheel to spin the high gear and pop the release balloon.',
+    ],
     parts: [
       part('pail', 'bucket', 120, 400),
       part('near', 'pulley', 144, 140),

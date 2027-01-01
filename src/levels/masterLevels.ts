@@ -8,7 +8,10 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     title: 'LIGHT WORK',
     slug: 'light-work',
     goalDescription: 'Both balls must be in their matching baskets at the same time.',
-    hint: 'Route the beam above the divider and wire the light sensor to a magnet just beyond the ledge. Slope the ramps apart.',
+    hints: [
+      'The two loads share a route at first but must finish on different sides.',
+      'Route the beam above the divider and wire the light sensor to a magnet just beyond the ledge. Slope the ramps apart.',
+    ],
     icon: 'mirror',
     parts: [
       part('light-work-red', 'rubber_ball', 720, 280),
@@ -43,7 +46,10 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     title: 'POP GOES THE MOTOR',
     slug: 'pop-goes-the-motor',
     goalDescription: 'Get the steel ball into the basket on the left.',
-    hint: 'Use one fan below the shelf and angle another down to counter the lift. Wire the pin to the motor and reverse the belt.',
+    hints: [
+      'Use a breeze to lift the floating load, then counter it to keep the load low.',
+      'Use one fan below the shelf and angle another down to counter the lift. Wire the pin to the motor and reverse the belt.',
+    ],
     icon: 'balloon',
     parts: [
       part('pop-goes-the-motor-balloon', 'balloon', 280, 560),
@@ -76,7 +82,10 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     title: 'DOUBLE DUTY',
     slug: 'double-duty',
     goalDescription: 'Catch the rubber ball in the marked basket.',
-    hint: 'Catch the edge of the breeze with the windmill. Reverse its drive with gears. Route the bucket rope over the pulley to the trapdoor.',
+    hints: [
+      'One stream of air can move a load and drive another part of the machine.',
+      'Catch the edge of the breeze with the windmill. Reverse its drive with gears. Route the bucket rope over the pulley to the trapdoor.',
+    ],
     icon: 'bucket',
     parts: [
       part('double-duty-gear', 'gear', 760, 160),
@@ -118,7 +127,10 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       { kind: 'rung', label: 'Bell', targets: ['return-flight-goal'] },
     ],
     goalDescription: 'Free the bucket and ring the bell with the rubber ball.',
-    hint: 'Roll the steel ball down a short slope into the handles. Cut near the bottom of the swing and tilt the spring toward the ball on the shelf.',
+    hints: [
+      'The suspended weight can come back as a projectile after it is released.',
+      'Roll the steel ball down a short slope into the handles. Cut near the bottom of the swing and tilt the spring toward the ball on the shelf.',
+    ],
     icon: 'scissors',
     parts: [
       part('return-flight-anchor', 'eye_hook', 540, 160),
@@ -149,7 +161,10 @@ export const MASTER_LEVELS: LevelDefinition[] = [
     title: 'THE WORKS',
     slug: 'the-works',
     goalDescription: 'Ring the bell on the far left with the rubber ball.',
-    hint: 'Lift a handle beneath the seesaw. Complete the domino row, wire the fan, mesh the gears vertically and bounce the return shot under the shelf.',
+    hints: [
+      'Start the low chain first, then send the returning load beneath the shelf.',
+      'Lift a handle beneath the seesaw. Complete the domino row, wire the fan, mesh the gears vertically and bounce the return shot under the shelf.',
+    ],
     icon: 'bell',
     parts: [
       part('the-works-anchor', 'eye_hook', 244, 470),

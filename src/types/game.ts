@@ -119,8 +119,8 @@ export interface LevelDefinition {
   slug: string;
   act: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 'bonus';
   title: string;
-  hint: string;
-  /** Describe the win conditions here. Save the solution steps for the hint. */
+  hints: [idea: string, strategy: string];
+  /** Describe the win conditions here. */
   goalDescription: string;
   /** Replaces automatic bell, basket, sensor and pin wins when specified. */
   objectives?: Objective[];

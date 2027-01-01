@@ -69,8 +69,8 @@ describe('All puzzles', () => {
 
   it('uses the catalog names in goals, hints and objective labels', () => {
     const retiredNames = /\b(?:pails?|lens(?:es)?|gates?|mats?|fists?|terracotta)\b/i;
-    for (const { slug, goalDescription, hint, objectives } of ALL_LEVELS) {
-      for (const text of [goalDescription, hint, ...(objectives ?? []).map(goal => goal.label)]) {
+    for (const { slug, goalDescription, hints, objectives } of ALL_LEVELS) {
+      for (const text of [goalDescription, ...hints, ...(objectives ?? []).map(goal => goal.label)]) {
         expect(text, slug).not.toMatch(retiredNames);
       }
     }

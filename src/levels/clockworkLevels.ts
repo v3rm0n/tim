@@ -8,7 +8,10 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 56, act: 11, title: 'WIND IT BACK', slug: 'wind-it-back', icon: 'jack_box',
     goalDescription: 'Ring the bell beyond the wall with the steel ball.',
-    hint: 'Roll the rubber ball into the gerbil wheel, reverse the shaft through a meshed gear, and wind the jack-in-the-box beneath the steel ball to throw left.',
+    hints: [
+      'Change the direction of the drive before launching the load to the left.',
+      'Roll the rubber ball into the gerbil wheel, reverse the shaft through a meshed gear, and wind the jack-in-the-box beneath the steel ball to throw left.',
+    ],
     objectives: [
       { kind: 'rung', label: 'Steel strike', targets: ['bell'] },
     ],
@@ -40,7 +43,10 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 57, act: 11, title: 'PULL FOR LIGHT', slug: 'pull-for-light', icon: 'bulb',
     goalDescription: 'Turn on the pull-cord bulb and keep the candle burning for two seconds.',
-    hint: 'Load the bucket counterweight over a pulley to click on the pull-cord bulb, then route its beam under the screen with two mirrors and focus with the magnifying glass on the wick.',
+    hints: [
+      'Use a falling weight to turn on a light that starts a fire elsewhere.',
+      'Load the bucket counterweight over a pulley to click on the pull-cord bulb, then route its beam under the screen with two mirrors and focus with the magnifying glass on the wick.',
+    ],
     objectives: [
       { kind: 'powered', label: 'Pull-cord bulb', targets: ['bulb'] },
       { kind: 'lit', label: 'Candle lit', targets: ['wax'], holdFor: 2 },
@@ -73,7 +79,10 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 58, act: 11, title: 'SUN MILL', slug: 'sun-mill', icon: 'solar_panel',
     goalDescription: 'Keep the fan running for two seconds and catch the steel ball in the left basket.',
-    hint: 'Route the laser beam under the screen to power the fan from the solar panel, catch its breeze to reverse the gear-driven conveyor, and bridge the final drop.',
+    hints: [
+      'Turn light into airflow, then use that airflow to change the return direction.',
+      'Route the laser beam under the screen to power the fan from the solar panel, catch its breeze to reverse the gear-driven conveyor, and bridge the final drop.',
+    ],
     objectives: [
       { kind: 'powered', label: 'Fan', targets: ['fan'], holdFor: 2 },
       { kind: 'filled', label: 'Steel ball', targets: ['basket'] },
@@ -111,7 +120,10 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 59, act: 11, title: 'AIR MAIL', slug: 'air-mail', icon: 'rocket',
     goalDescription: 'Light the pull-cord bulb, break the roof and send the rocket out through the top of the board.',
-    hint: 'Wind the jack-in-the-box to toss the steel ball into the bucket hoist, then focus the pull-cord bulb onto a lengthened fuse leading to the rocket tail.',
+    hints: [
+      'The first launch should deliver weight to the mechanism that starts the second.',
+      'Wind the jack-in-the-box to toss the steel ball into the bucket hoist, then focus the pull-cord bulb onto a lengthened fuse leading to the rocket tail.',
+    ],
     objectives: [
       { kind: 'powered', label: 'Pull-cord bulb', targets: ['bulb'] },
       { kind: 'broken', label: 'Roof', targets: ['roof'] },
@@ -153,7 +165,10 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
   {
     id: 60, act: 11, title: 'MIDNIGHT SPECIAL', slug: 'midnight-special', icon: 'jack_box', iconLoad: 'mouse',
     goalDescription: 'Get the mouse home, run the motor and keep the cat watching the fish for two seconds.',
-    hint: 'Hoist the pull-cord bulb on, snake its light around the darkroom screen to the solar panel, reverse the motor train to wind the jack-in-the-box, and keep the cat occupied.',
+    hints: [
+      'Carry light across the divide before starting the final chase.',
+      'Hoist the pull-cord bulb on, snake its light around the darkroom screen to the solar panel, reverse the motor train to wind the jack-in-the-box, and keep the cat occupied.',
+    ],
     objectives: [
       { kind: 'powered', label: 'Motor', targets: ['motor'] },
       { kind: 'triggered', label: 'Watching', targets: ['cat'], holdFor: 2 },

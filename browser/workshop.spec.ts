@@ -133,3 +133,18 @@ test('resizes a bonus-challenge plank and undoes the length edit', async ({ page
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(length).toHaveValue('120');
 });
+
+test('reveals puzzle hints one step at a time', async ({ page }) => {
+  await openPuzzle(page, /first roll/i);
+  const hint = page.locator('[data-kind=hint]');
+  await expect(hint).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show hint 1 of 3' }).click();
+  await expect(hint).toContainText('Carry the fall forward in two small steps.');
+  await expect(hint).not.toContainText('Match the slope');
+  await page.getByRole('button', { name: 'Show hint 2 of 3' }).click();
+  await expect(hint).toContainText('Match the slope');
+  await page.getByRole('button', { name: 'Show hint 3 of 3' }).click();
+  await expect(hint).toContainText('The outline shows one place to put the plank.');
+  await page.getByRole('button', { name: 'Hide puzzle hint' }).click();
+  await expect(hint).toHaveCount(0);
+});

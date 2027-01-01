@@ -33,8 +33,7 @@ interface TopTransportBarProps {
   autoReset: boolean;
   onToggleAutoReset: () => void;
   onBack: () => void;
-  showHint: boolean;
-  onToggleHint?: () => void;
+  hintControl?: { label: string; advance: () => void };
   onSaveSandbox: () => void;
   onLoadSandbox: () => void;
   onClearBoard: () => void;
@@ -58,8 +57,7 @@ export function TopTransportBar({
   autoReset,
   onToggleAutoReset,
   onBack,
-  showHint,
-  onToggleHint,
+  hintControl,
   onSaveSandbox,
   onLoadSandbox,
   onClearBoard,
@@ -82,9 +80,11 @@ export function TopTransportBar({
           </>
         ) : (
           <>
-            <button onClick={onToggleHint} title="Show puzzle hint" aria-pressed={showHint}>
-              <HelpCircle />
-            </button>
+            {hintControl && (
+              <button onClick={hintControl.advance} title={hintControl.label} aria-label={hintControl.label}>
+                <HelpCircle />
+              </button>
+            )}
             <button
               className="auto-reset-toggle"
               aria-label="Auto reset on failure"

@@ -5,6 +5,7 @@ import {
   GhostTrail,
   LaserSegment,
   Objective,
+  PartInstance,
   PartLink,
   Point,
   RuntimePartState,
@@ -37,6 +38,7 @@ export interface RenderSceneOptions {
   ropes?: ReadonlyMap<string, CordView>;
   lasers: LaserSegment[];
   objectives?: Objective[];
+  hintPlacement?: PartInstance;
   ghostTrails: GhostTrail[];
   celebration: Celebration | null;
   mode: 'build' | 'play';
@@ -204,6 +206,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
 
   // Build-mode selection bounding box, 15° rotate dial, and drag-link UX (Pass 2B)
   if (mode === 'build') {
+    if (opts.hintPlacement) drawHintPlacement(ctx, opts.hintPlacement);
     const line = opts.selectedLinkId && opts.linkPaths?.get(opts.selectedLinkId);
     if (line) {
       ctx.save();
@@ -227,6 +230,26 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
       drawLinkDraftOverlay(ctx, linkDraft, partMap, links);
     }
   }
+}
+
+function drawHintPlacement(ctx: CanvasRenderingContext2D, part: PartInstance) {
+  const { width, height, radius } = getPartDimensions(part.type, part.props);
+  ctx.save();
+  ctx.translate(part.x, part.y);
+  ctx.rotate(part.angle);
+  ctx.beginPath();
+  if (radius) ctx.arc(0, 0, radius + 5, 0, Math.PI * 2);
+  else ctx.roundRect(-width / 2 - 5, -height / 2 - 5, width + 10, height + 10, 5);
+  ctx.fillStyle = `${interfaceColors.teal}30`;
+  ctx.fill();
+  ctx.strokeStyle = '#fffdf5';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = interfaceColors.tealDark;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([8, 5]);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawLinks(

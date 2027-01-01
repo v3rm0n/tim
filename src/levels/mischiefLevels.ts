@@ -5,7 +5,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 36, act: 7, title: 'THIRD TIME UP', slug: 'third-time-up', icon: 'trampoline',
     goalDescription: 'Free the bucket and launch the rubber ball over the wall into the basket.',
-    hint: 'Let the steel ball build three bounces on a level trampoline to cut the line. Wire the trip switch to the trapdoor and bounce the rubber ball past the barrier.',
+    hints: [
+      'Repeated bounces can reach a release that the first bounce misses.',
+      'Let the steel ball build three bounces on a level trampoline to cut the line. Wire the trip switch to the trapdoor and bounce the rubber ball past the barrier.',
+    ],
     objectives: [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
       { kind: 'filled', label: 'Basket', targets: ['goal'] },
@@ -37,7 +40,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 37, act: 7, title: 'SECOND WIND', slug: 'second-wind', icon: 'bellows',
     goalDescription: 'Free the tethered balloon and ring the high bell with the rubber ball.',
-    hint: 'Roll the upper steel ball onto the trip switch to drop the lower steel ball onto the scissors. Once free, the balloon presses the bellows and sends the rubber ball to the trampoline.',
+    hints: [
+      'Free the floating load from below so it can set off a gust.',
+      'Roll the upper steel ball onto the trip switch to drop the lower steel ball onto the scissors. Once free, the balloon presses the bellows and sends the rubber ball to the trampoline.',
+    ],
     objectives: [
       { kind: 'released', label: 'Balloon free', targets: ['lift'] },
       { kind: 'rung', label: 'Bell', targets: ['goal'] },
@@ -73,7 +79,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 38, act: 7, title: 'RIGHT HOOK', slug: 'right-hook', icon: 'boxing_glove',
     goalDescription: 'Ring the high marked bell with the rubber ball.',
-    hint: 'Roll the steel ball onto the boxing glove button so its punch swings a hanging bucket into the gerbil wheel. Leave any spare part in the tray.',
+    hints: [
+      'Turn a falling load into a horizontal push, then a swing.',
+      'Roll the steel ball onto the boxing glove button so its punch swings a hanging bucket into the gerbil wheel. Leave any spare part in the tray.',
+    ],
     parts: [
       part('weight', 'steel_ball', 320, 180),
       part('load', 'bucket', 680, 420),
@@ -104,7 +113,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 39, act: 7, title: 'SPECIAL DELIVERY', slug: 'special-delivery', icon: 'domino',
     goalDescription: 'Ring the bell with the rubber ball.',
-    hint: 'Support the domino in front of the boxing glove so its flight wakes the gerbil wheel. Drive the conveyor and rebound the rubber ball back over it.',
+    hints: [
+      'The first impact can throw a small load into the drive.',
+      'Support the domino in front of the boxing glove so its flight wakes the gerbil wheel. Drive the conveyor and rebound the rubber ball back over it.',
+    ],
     parts: [
       part('weight', 'steel_ball', 160, 140),
       part('tile', 'domino', 340, 260),
@@ -132,7 +144,10 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
   {
     id: 40, act: 7, title: 'ONE-TWO PUNCH', slug: 'one-two-punch', icon: 'gerbil',
     goalDescription: 'Release the cargo and catch the steel ball in the basket.',
-    hint: 'Bounce into the bellows, blow the rubber ball onto the boxing glove, and drive the top gear train so the side gear pops the release balloon while reversing the belt.',
+    hints: [
+      'Use successive impacts to turn a bounce into a change of direction.',
+      'Bounce into the bellows, blow the rubber ball onto the boxing glove, and drive the top gear train so the side gear pops the release balloon while reversing the belt.',
+    ],
     parts: [
       part('starter', 'steel_ball', 180, 420),
       part('red', 'rubber_ball', 380, 200),

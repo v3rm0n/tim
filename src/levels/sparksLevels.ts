@@ -8,7 +8,10 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 46, act: 9, title: 'IN FOCUS', slug: 'in-focus', icon: 'magnifier',
     goalDescription: 'Keep the candle burning for one second.',
-    hint: 'Roll the steel ball onto the flashlight button, steer the beam under the hanging baffle with two mirrors, and focus it with the magnifying glass onto the wick.',
+    hints: [
+      'Turn the opening impact into a narrow spot of heat on the far side.',
+      'Roll the steel ball onto the flashlight button, steer the beam under the hanging baffle with two mirrors, and focus it with the magnifying glass onto the wick.',
+    ],
     objectives: [{ kind: 'lit', label: 'Candle lit', targets: ['wax'], holdFor: 1 }],
     parts: [
       part('steel', 'steel_ball', 100, 100),
@@ -34,7 +37,10 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 47, act: 9, title: 'SKYWRITER', slug: 'skywriter', icon: 'flashlight',
     goalDescription: 'Break the brick roof and send the rocket out through the top of the board.',
-    hint: 'Guide the steel ball onto the flashlight button on the upper bench, reflect the beam down past the divider, and focus it on the red fuse tip.',
+    hints: [
+      'Carry light from the upper workbench down into the lower compartment.',
+      'Guide the steel ball onto the flashlight button on the upper bench, reflect the beam down past the divider, and focus it on the red fuse tip.',
+    ],
     objectives: [
       { kind: 'broken', label: 'Roof', targets: ['roof'] },
       { kind: 'exit', edge: 'top', label: 'Top exit', targets: ['ship'] },
@@ -66,7 +72,10 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 48, act: 9, title: 'AFTERBURN', slug: 'afterburn', icon: 'rocket',
     goalDescription: 'Break both walls and leave the two rightmost candles lit.',
-    hint: 'Focus the reflected flashlight beam onto an angled fuse so the rocket settles horizontal on its pad before launching through both brick walls.',
+    hints: [
+      'Delay ignition until the moving load lines up with both barriers.',
+      'Focus the reflected flashlight beam onto an angled fuse so the rocket settles horizontal on its pad before launching through both brick walls.',
+    ],
     objectives: [
       { kind: 'broken', label: 'Walls broken', targets: ['first', 'second'] },
       { kind: 'lit', label: 'Candles lit', targets: ['near', 'far'] },
@@ -101,7 +110,10 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 49, act: 9, title: 'BIRTHDAY SURPRISE', slug: 'birthday-surprise', icon: 'candle',
     goalDescription: 'Keep all three candles out for three seconds without popping either balloon.',
-    hint: 'Generate electricity for the fan to blow out the row of flames while anchoring both balloons safely below the pins.',
+    hints: [
+      'Put out the flames with a single breeze while keeping the fragile loads low.',
+      'Generate electricity for the fan to blow out the row of flames while anchoring both balloons safely below the pins.',
+    ],
     objectives: [
       { kind: 'out', label: 'Candles out', targets: ['one', 'two', 'three'], holdFor: 3 },
       { kind: 'intact', label: 'Balloons safe', targets: ['left', 'right'] },
@@ -138,7 +150,10 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
   {
     id: 50, act: 9, title: 'SMOKE SIGNALS', slug: 'smoke-signals', icon: 'brick_wall',
     goalDescription: 'Launch both rockets, break both brick sections and pop both balloons.',
-    hint: 'Demolish the brick shelf so the falling steel ball rolls onto the trip switch, then wire and focus the upper beam to ignite the second launch.',
+    hints: [
+      'The first launch can clear a path for the second ignition.',
+      'Demolish the brick shelf so the falling steel ball rolls onto the trip switch, then wire and focus the upper beam to ignite the second launch.',
+    ],
     objectives: [
       { kind: 'launched', label: 'Rockets', targets: ['one', 'two'] },
       { kind: 'broken', label: 'Walls', targets: ['shelf', 'roof'] },

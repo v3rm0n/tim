@@ -108,7 +108,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [simSpeed, setSimSpeed] = useState<SimSpeed>(1);
   const [autoReset, setAutoReset] = useState(loadAutoReset);
   const linkPaths = useRef(new Map<string, Path2D>());
-  const [showHint, setShowHint] = useState(false);
+  const [hintStep, setHintStep] = useState(0);
+  const referencePart = level?.solutionParts?.[0];
+  const hintCount = referencePart ? 3 : 2;
+  const hintPlacement = hintStep === 3 ? referencePart : undefined;
+  const hintText = hintPlacement
+    ? `The outline shows one place to put the ${PART_CATALOG[hintPlacement.type].name.toLowerCase()}.`
+    : level?.hints[hintStep - 1];
+  const hintRef = useRef(hintPlacement);
   const [toast, setToast] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
   const [runFailure, setRunFailure] = useState<string | null>(null);
@@ -138,12 +145,13 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
 
   useLayoutEffect(() => {
     buildRef.current = { parts, links };
+    hintRef.current = hintPlacement;
     runRef.current.mode = mode;
     runRef.current.paused = paused;
     runRef.current.speed = simSpeed;
     runRef.current.autoReset = autoReset;
     repaint();
-  }, [parts, links, mode, paused, simSpeed, autoReset, selectedId, selectedLine, interaction, repaint]);
+  }, [parts, links, hintPlacement, mode, paused, simSpeed, autoReset, selectedId, selectedLine, interaction, repaint]);
 
   useEffect(() => {
     const runtime = runRef.current;
@@ -334,7 +342,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       : 'The board could not draw. Try Undo or return to Levels.');
   }, [stopRun, cancelInteraction]);
 
-  useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level,
+  useWorkshopLoop({ canvasRef, repaintRef, runRef, buildRef, interactionRef, selectionRef, linkPaths, level, hintRef,
     onLevelComplete, handleReset, handleFrameError, setProgress, setRunFailure, setWonInfo });
 
   const applySandboxImport = useCallback(({ parts, links }: WorkshopBuild) => {
@@ -486,11 +494,13 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           autoReset={autoReset}
           onToggleAutoReset={handleToggleAutoReset}
           onBack={onBack}
-          showHint={showHint}
-          onToggleHint={level ? () => {
-            cancelLink();
-            setShowHint(h => !h);
-            setSelectedId(null);
+          hintControl={level ? {
+            label: hintStep === hintCount ? 'Hide puzzle hint' : `Show hint ${hintStep + 1} of ${hintCount}`,
+            advance: () => {
+              cancelLink();
+              setHintStep(step => (step + 1) % (hintCount + 1));
+              setSelectedId(null);
+            },
           } : undefined}
           onSaveSandbox={handleSaveSandbox}
           onLoadSandbox={handleLoadSandbox}
@@ -546,7 +556,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         <BoardMessages
           alignRight={messageOnRight}
           goal={level?.goalDescription}
-          hint={showHint ? level?.hint : undefined}
+          hint={hintText && `Hint ${hintStep} of ${hintCount} · ${hintText}`}
           progress={mode === 'play' ? progress : undefined}
           failure={workshopError ?? runFailure}
           power={powerNotice}
