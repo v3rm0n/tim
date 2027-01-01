@@ -76,7 +76,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       loose('bowl', 'fishbowl', 600, 300),
       loose('gen', 'generator', 1140, 520),
       { ...loose('motor', 'motor', 920, 600, socket), flipped: true },
-      loose('ramp', 'plank', 600, 540, { width: 200 }, -15),
+      loose('ramp', 'plank', 600, 560, { width: 200 }),
     ],
     solutionLinks: [
       { id: 'release', type: 'wire', fromId: 'switch', toId: 'gate' },
@@ -156,8 +156,8 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('stand', 'plank', 820, 589, { width: 80 }),
       part('pad', 'plank', 820, 513, { width: 80 }),
       part('barrier', 'brick_wall', 820, 260, undefined, 90),
-      part('home', 'mouse_hole', 1080, 266),
-      part('wall', 'plank', 1150, 290, { width: 180 }, 90),
+      part('home', 'mouse_hole', 1080, 246),
+      part('wall', 'plank', 1170, 290, { width: 180 }, 90),
     ],
     links: [],
     inventory: [
@@ -170,8 +170,8 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
     solutionParts: [
       loose('bowl', 'fishbowl', 120, 320),
       loose('ship', 'rocket', 820, 460),
-      loose('spring', 'spring', 660, 560),
-      loose('landing', 'plank', 980, 300, { width: 280 }),
+      loose('spring', 'spring', 660, 540),
+      loose('landing', 'plank', 1000, 300, { width: 280 }),
     ],
     solutionLinks: [{ id: 'ignite', type: 'wire', fromId: 'button', toId: 'wax' }],
   },

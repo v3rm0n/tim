@@ -16,7 +16,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     icon: 'windmill',
     parts: [
       part('catch-the-wind-fan', 'fan', 180, 220),
-      part('catch-the-wind-belt', 'conveyor', 400, 300, { width: 240 }),
+      part('catch-the-wind-belt', 'conveyor', 420, 300, { width: 240 }),
       part('catch-the-wind-ball', 'steel_ball', 440, 200),
       part('catch-the-wind-goal', 'basket', 1100, 600),
     ],
@@ -68,7 +68,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     solutionParts: [
       loose('missing-teeth-solution-mid1', 'gear', 740, 200),
       loose('missing-teeth-solution-mid2', 'gear', 820, 200),
-      loose('missing-teeth-solution-beam', 'seesaw', 400, 600),
+      loose('missing-teeth-solution-beam', 'seesaw', 400, 580),
     ],
   },
   {
@@ -91,7 +91,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       part('snip-and-spring-anchor', 'eye_hook', 260, 620),
       part('snip-and-spring-beam', 'seesaw', 348, 340),
       part('snip-and-spring-load', 'rubber_ball', 396, 294),
-      part('snip-and-spring-wall', 'plank', 680, 500, { width: 240 }, 90),
+      part('snip-and-spring-wall', 'plank', 680, 520, { width: 240 }, 90),
       part('snip-and-spring-goal', 'bell', 820, 340, { acceptBall: 'rubber_ball' }),
     ],
     links: [
@@ -159,7 +159,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
     ],
     icon: 'gear',
     parts: [
-      part('full-circle-anchor', 'eye_hook', 220, 160),
+      part('full-circle-anchor', 'eye_hook', 230, 160),
       part('full-circle-load', 'bucket', 220, 340),
       part('full-circle-switch', 'switch', 220, 540),
       part('full-circle-shelf', 'plank', 220, 570, { width: 160 }),

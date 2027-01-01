@@ -68,7 +68,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
     solutionParts: [
       loose('runner', 'gerbil', 620, 540),
       loose('track', 'conveyor', 780, 420, { width: 200 }),
-      loose('timer', 'fuse', 360, 240, { width: 160 }),
+      loose('timer', 'fuse', 340, 220, { width: 160 }),
       loose('guide', 'plank', 460, 440, { width: 180 }, 15),
       loose('gen', 'generator', 640, 320),
       loose('exit', 'plank', 980, 500, { width: 180 }, 15),
@@ -93,8 +93,8 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { kind: 'rung', label: 'Bell', targets: ['bell'] },
     ],
     parts: [
-      part('wax', 'candle', 840, 260),
-      part('stand', 'plank', 840, 299, { width: 80 }),
+      part('wax', 'candle', 830, 270),
+      part('stand', 'plank', 830, 309, { width: 80 }),
       part('hook', 'eye_hook', 720, 140),
       part('pail', 'bucket', 480, 300),
       part('button', 'switch', 920, 657),
@@ -164,11 +164,11 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { type: 'mirror', count: 1 },
     ],
     solutionParts: [
-      loose('timer', 'fuse', 280, 480),
+      loose('timer', 'fuse', 260, 460),
       loose('rotor', 'windmill', 380, 240),
       loose('gen', 'generator', 400, 400),
       loose('reverse', 'gear', 1080, 280),
-      loose('bridge', 'plank', 660, 560, { width: 180 }, -15),
+      loose('bridge', 'plank', 640, 560, { width: 180 }),
     ],
     solutionLinks: [
       { id: 'light', type: 'wire', fromId: 'timer', toId: 'fan' },
@@ -208,7 +208,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       loose('ramp', 'plank', 80, 200, { width: 120 }, 30),
       loose('punch', 'boxing_glove', 180, 300),
       loose('gen', 'generator', 380, 440),
-      loose('timer', 'fuse', 420, 560, { width: 160 }),
+      loose('timer', 'fuse', 400, 540, { width: 160 }),
     ],
     solutionLinks: [
       { id: 'control', type: 'wire', fromId: 'timer', toId: 'fan' },

@@ -184,13 +184,10 @@ describe('Campaign balance', () => {
     expect(wins(level, [{ ...steel, x: 780, y: 160 }])).toBe(false);
   });
 
-  const tolerantLayouts = ['first-roll', 'curved-descent', 'belt-drive', 'magnetic-shift', 'magnetic-sort', 'skywriter', 'afterburn'];
-  const finalActs = CAMPAIGN_LEVELS.filter(l => l.act === 10 || l.act === 11);
-  for (const level of [...tolerantLayouts.map(bySlug), ...finalActs, ...CHALLENGE_LEVELS]) {
+  for (const level of ALL_LEVELS) {
     it(`allows one-step adjustments around each placement in ${level.slug}`, () => {
       const solution = level.solutionParts!;
       const offsets = [-PLACEMENT_STEP, 0, PLACEMENT_STEP];
-      const earlyAct = typeof level.act === 'number' && level.act <= 4;
       for (const part of solution) {
         let successes = 0;
         for (const dx of offsets) {
@@ -199,10 +196,8 @@ describe('Campaign balance', () => {
             if (canPlace(level, moved) && wins(level, moved)) successes++;
           }
         }
-        // Early acts leave broad placement margins; late multi-stage and resized-part puzzles still allow neighbor slack.
-        const minimum = earlyAct
-          ? (part.type === 'gear' ? 3 : part.type === 'magnet' ? 8 : 6)
-          : 2;
+        // Gears must stay near their pitch circle. Magnet puzzles teach broad attraction.
+        const minimum = part.type === 'gear' ? 3 : part.type === 'magnet' ? 8 : 6;
         expect(successes, part.id).toBeGreaterThanOrEqual(minimum);
       }
     });

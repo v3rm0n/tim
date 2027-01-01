@@ -259,7 +259,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     inventory: [{ type: 'plank', count: 2, props: { width: 200 } }],
     solutionParts: [
       loose('trapdoor-release-solution-p1', 'plank', 280, 340, { width: 200 }, 15),
-      loose('trapdoor-release-solution-p2', 'plank', 480, 460, { width: 200 }, 15),
+      loose('trapdoor-release-solution-p2', 'plank', 440, 460, { width: 200 }, 15),
     ],
   },
   {
