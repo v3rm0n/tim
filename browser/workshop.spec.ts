@@ -88,12 +88,15 @@ test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   await page.getByTitle('Rotate Right (E)').click();
   await playToWin(page, '01');
   await expect(page.getByText('New best · Fewest parts', { exact: true })).toBeVisible();
+  const dialog = page.getByRole('dialog');
+  // The entrance animation briefly carries the panel above its final position.
+  await expect(dialog).toHaveCSS('transform', 'none');
   const frame = (await page.locator('.workshop-backdrop').boundingBox())!;
-  const panel = (await page.getByRole('dialog').boundingBox())!;
+  const panel = (await dialog.boundingBox())!;
   expect(panel.x + panel.width / 2).toBeCloseTo(frame.x + frame.width / 2, 1);
   expect(panel.y + panel.height / 2).toBeCloseTo(frame.y + frame.height / 2, 1);
   await page.getByRole('button', { name: 'Replay' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: /plank, 0 remaining/i })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: /first roll, completed, best 2 parts · 0\.1s/i })).toBeVisible();
