@@ -33,7 +33,7 @@ export function PhoneConnections({ draft, targets, portsFor, onConnect, onCancel
   return (
     <>
       <strong className="phone-link-kind" data-link-type={draft.type}>
-        {linkTools[draft.type].name} {reverse ? 'from' : 'to'}
+        {linkTools[draft.type].name}{first && (reverse ? ' from' : ' to')}
       </strong>
       <div className="phone-targets" data-link-type={draft.type}>
         {targets.map(({ part, side, remove }, i) => {

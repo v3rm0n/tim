@@ -32,17 +32,19 @@ Drag parts from the tray and tap a piece to edit it. Use the arrow keys to move 
 
 On a phone in landscape, tap a part on the right, then tap where to place it. You can also drag straight from the tray. Tap **Done** to return to the tray. Use **Zoom** for a closer look, drag empty space to pan and tap **Fit** to see the whole machine. Your build stays in place as you turn the device.
 
-Tap the flag for the goal and hints. When connecting parts, tap a highlighted ring or choose the matching part on the right. In Sandbox, **All parts** opens the catalog and **Demos** opens example machines. The top-left menu has sound, board and file controls.
+Tap the flag for the goal and hints. With **Connection hints** on, tap a highlighted ring or choose the matching part on the right. In Sandbox, **All parts** opens the catalog and **Demos** opens example machines. The top-left menu has sound, board and file controls.
 
 While placing or moving a part, dashed **Placement guides** span the pegboard and cross at the part’s center. **Ball ghost trails** show the paths of rubber and steel balls from the last run after you reset. Trails stay visible while you drag, then disappear when you finish an edit. Undo back to the last run’s layout to see them again. Toggle either in the **Workshop menu** on landscape phones or under **View options** (the eye beside the speaker) on larger screens and in portrait. Both start on, and your browser remembers each choice.
 
-In Build, drag between matching fittings or tap one end and then the other. The rings and dashed preview show which parts match. You can also select the part and choose **Power**, **Signal**, **Belt** or **Rope** from its toolbar.
+**Connection hints** starts off. Enable it under **View options** or in the phone **Workshop menu** to highlight matching power, signal, belt and rope connections and show pulley guides. Your browser remembers the setting.
+
+In Build, drag between matching fittings or tap one end and then the other. The dashed cable follows your pointer. You can also select the part and choose **Power**, **Signal**, **Belt** or **Rope** from its toolbar.
 
 Each puzzle shows only the electrical fittings it uses. A laser that runs on its own has no plug or signal jack. Sandbox shows every available fitting.
 
 - **Power** connects a gold two-prong plug to the two-slot outlet on a generator or solar panel. A lit bolt means the supply is live. A crossed-out bolt marks a device that needs power. In Sandbox, devices use their built-in supply until you plug them in.
 - **Signal** connects a brass pin in a teal collar to a white-ringed teal jack. The wire glows when the sender is active. A motor can take power and a signal while driving a belt from its center hub.
-- **Belt** and **Rope** also work from either end. Tap the highlighted ring to connect. A minus sign marks an existing connection you can remove.
+- **Belt** and **Rope** also work from either end. Tap the other end to connect. A minus sign marks an existing connection you can remove.
 
 To disconnect just one line, tap the line and choose **Disconnect** or press **Delete**. You can also tap the two ends again in either order. Preinstalled campaign connections stay attached.
 
@@ -78,7 +80,7 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - Try **Wake up** to see a Gerbil Wheel in action. Belt it to a conveyor or gear. A firm hit from a ball, domino, bucket or boxing glove starts the gerbil wheel until Reset. Flip changes the direction. The motor still works continuously or from a wire.
 - Place gear centers four grid steps apart. Touching gears mesh automatically. Connect a motor or windmill to the first gear and belt the last one to a conveyor. Each mesh reverses the direction. Opposing drives stall the train.
 - Choose **Air lift** to see a balloon tip a seesaw and roll a rubber ball toward a bell. Try tying the balloon to the other end. Pins, scissor tips and spinning gears pop balloons and release the rope. Choose **Signal** on a balloon to use its pop as a signal.
-- Find **Eye Hook** under Ropes. Choose **Rope** on an anchor, balloon or bucket, then tap a teal ring. Tap gold pulleys in order before the final ring to change the direction of pull. Tap a chosen pulley again to undo the route from there. Tap empty space to cancel.
+- Find **Eye Hook** under Ropes. Choose **Rope** on an anchor, balloon or bucket, then tap the other attachment point. Tap pulleys in order before the final attachment point to change the direction of pull. Tap a chosen pulley again to undo the route from there. Tap empty space to cancel.
 - Select **Left rope** or **Right rope** on a seesaw. On a fixed campaign seesaw, tap the corresponding end. Each end can hold a separate line.
 - Hang a bucket from an **Eye Hook** and move the bucket to one side to make a pendulum. Steel and rubber balls have no rope attachment points. To lift a ball, drop it into a bucket or put it on a seesaw.
 - To make a counterweight, route a rope between a bucket and a gate, pull-cord bulb or unmarked bell. Start at either end, tap the pulleys in path order, then tap the other end. A direct rope only tethers the bucket. To reroute it, choose a different path between the same ends. Leave room below the bucket for the pull.

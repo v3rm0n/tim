@@ -339,16 +339,18 @@ test('phone controls stay outside the pegboard and the board stays fixed through
   await expect(dialog.getByRole('status')).toHaveCount(0);
   await button(page, 'Close').tap();
   await tapBoard(page, 790, 380);
-  await expect(button(page, 'Connect to Fan')).toBeVisible();
+  await expect(page.locator('.phone-link-kind')).toHaveText('signal');
+  await expect(page.locator('.phone-targets button, .phone-ring')).toHaveCount(0);
   expect(await board.boundingBox()).toEqual(bounds);
-  await button(page, 'Connect to Fan').tap();
+  await tapBoard(page, 690, 205);
   await tapBoard(page, 790, 380);
   await expect(button(page, 'Disconnect Fan')).toBeVisible();
   const ring = await page.locator('.phone-ring').boundingBox();
   // The lower edge of the ring is outside the fan's body.
   await page.touchscreen.tap(ring!.x + ring!.width / 2, ring!.y + ring!.height - 2);
   await tapBoard(page, 790, 380);
-  await expect(button(page, 'Connect to Fan')).toBeVisible();
+  await expect(page.locator('.phone-link-kind')).toHaveText('signal');
+  await expect(page.locator('.phone-targets button, .phone-ring')).toHaveCount(0);
   await button(page, 'Cancel').tap();
   await button(page, 'Play').tap();
   await button(page, 'Change speed').tap();
@@ -359,19 +361,33 @@ test('phone controls stay outside the pegboard and the board stays fixed through
   expect(await board.boundingBox()).toEqual(bounds);
 });
 
-test('Sun Mill only offers the fan as a power target on the phone', async ({ page }) => {
+test('the phone menu enables connection rings and matching part buttons', async ({ page }) => {
   await puzzle(page, /sun mill/i);
-  await tapBoard(page, 174, 224); // No loose plug on the already lit laser.
-  await expect(page.locator('.phone-link-kind')).toHaveCount(0);
+  await button(page, 'Workshop menu').tap();
+  const hints = button(page, 'Connection hints');
+  await expect(hints).toHaveAttribute('aria-pressed', 'false');
+  await hints.tap();
+  await button(page, 'Close').tap();
   await tapBoard(page, 640, 400);
-  await expect(button(page, 'Connect to Fan')).toBeVisible();
   await expect(page.locator('.phone-ring')).toHaveCount(1);
   await button(page, 'Connect to Fan').tap();
   await tapBoard(page, 640, 400);
   await expect(button(page, 'Disconnect Fan')).toBeVisible();
 });
 
-test('a loose power plug, the target ring and touch drags use the same fitting', async ({ page }) => {
+test('Sun Mill lets players wire the fan without revealing the power target', async ({ page }) => {
+  await puzzle(page, /sun mill/i);
+  await tapBoard(page, 174, 224); // No loose plug on the already lit laser.
+  await expect(page.locator('.phone-link-kind')).toHaveCount(0);
+  await tapBoard(page, 640, 400);
+  await expect(page.locator('.phone-link-kind')).toHaveText('power');
+  await expect(page.locator('.phone-targets button, .phone-ring')).toHaveCount(0);
+  await tapBoard(page, 813, 252);
+  await tapBoard(page, 640, 400);
+  await expect(button(page, 'Disconnect Fan')).toBeVisible();
+});
+
+test('a loose power plug supports touch drags without revealing the target', async ({ page }) => {
   await page.goto('/');
   await button(page, 'Sandbox Mode').tap();
   await button(page, 'Demos').tap();
@@ -381,16 +397,16 @@ test('a loose power plug, the target ring and touch drags use the same fitting',
   await button(page, 'Disconnect Solar Panel').tap();
   await tapBoard(page, 526, 242);
   const ring = page.locator('.phone-ring[data-link-type=power]');
-  const bounds = (await ring.boundingBox())!;
+  await expect(page.locator('.phone-link-kind')).toHaveText('power');
+  await expect(ring).toHaveCount(0);
   const plug = await boardPoint(page, 361, 612);
-  expect(bounds.x + bounds.width / 2).toBeCloseTo(plug.x, 0);
-  expect(bounds.y + bounds.height / 2).toBeCloseTo(plug.y, 0);
   await button(page, 'Cancel').tap();
   const outlet = await boardPoint(page, 526, 242);
   await swipe(page, plug, outlet.x - plug.x, outlet.y - plug.y, true);
   await expect(ring).toHaveCount(0);
   await tapBoard(page, 361, 612);
-  await expect(button(page, 'Connect to Solar Panel')).toBeVisible();
+  await expect(page.locator('.phone-link-kind')).toHaveText('power');
+  await expect(page.locator('.phone-targets button')).toHaveCount(0);
   await button(page, 'Cancel').tap();
   await swipe(page, plug, outlet.x - plug.x, outlet.y - plug.y);
   await tapBoard(page, 526, 242);

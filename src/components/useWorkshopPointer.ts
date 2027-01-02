@@ -4,8 +4,8 @@ import { BOARD_WIDTH, BOARD_HEIGHT, type LevelDefinition, type PartInstance, typ
 import { interactionReducer, idleInteraction, isPartDrag, isPointerEditing, type InteractionAction, type LinkDraft } from '../engine/boardInteraction';
 import type { BuildAction } from '../engine/buildHistory';
 import { connectorPoint, editFrame, pickConnector, pickLeadTarget, type Connector, type PortsFor } from '../engine/connectors';
-import { isSupply, PART_CATALOG } from '../engine/partCatalog';
-import { connectionToRemove, disconnect, getValidLinkInfo, linkOptions, occupies, toggleLink, touches,
+import { PART_CATALOG } from '../engine/partCatalog';
+import { disconnect, getValidLinkInfo, linkOptions, occupies, toggleLink, touches,
   type LinkOption, type LinkTarget, type Side } from '../engine/linkTargets';
 import { clampToBoard, findOverlapPoint, getLinkPortPos, hitTestPart, needsClearance, partFits,
   snapAngle, snapToGrid } from '../engine/geometry';
@@ -20,7 +20,7 @@ type EditPart = (id: string, change: (part: PartInstance, board: PartInstance[])
 interface PointerOptions {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   buildRef: RefObject<WorkshopView>;
-  runRef: RefObject<{ mode: 'build' | 'play' }>;
+  runRef: RefObject<{ mode: 'build' | 'play'; connectionHints: boolean }>;
   linkPaths: RefObject<Map<string, Path2D>>;
   editPart: EditPart;
   dispatch: Dispatch<BuildAction>;
@@ -221,22 +221,16 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     soundEngine.playUiClick(700);
     setToast(null);
     setSelectedLine(null);
-    let hoverId: string | undefined;
     if (option.type === 'wire' || option.type === 'power') {
       const { links } = buildRef.current;
       at = connectorPoint(part, option.type, links);
-      // Touch has no hover. Preview a sole match immediately on the first tap.
-      if (option.targets.size === 1) {
-        const [id] = option.targets;
-        if (!connectionToRemove(links, { type: option.type, fromId: part.id }, id)) hoverId = id;
-      }
     }
     interact({ type: 'begin', interaction: {
       kind: 'connect',
       draft: {
         type: option.type, fromId: part.id, fromSide: option.fromSide,
         viaIds: [], fixed: level?.links ?? [],
-        cursorX: at.x, cursorY: at.y, validTargetIds: option.targets, hoverId,
+        cursorX: at.x, cursorY: at.y, validTargetIds: option.targets,
       },
     } });
     repaint();
@@ -508,10 +502,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
         } else {
           setSelectedId(part.id);
           if (level?.links.some(l => l.type === type && l.toId === part.id)) showToastMsg('This connection is fixed.');
-          else if (type === 'power') showToastMsg(isSupply(part.type)
-            ? 'No power plugs available.' : 'Connect this plug to a generator or solar panel.');
-          else showToastMsg(PART_CATALOG[part.type].wireSource
-            ? 'No signal jacks available.' : 'Connect this jack to a teal sender pin.');
+          else showToastMsg('No connection available.');
         }
         return;
       }
@@ -540,7 +531,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
         if (hit.type === 'pulley') {
           const lines = buildRef.current.links.filter(l => touches(l, hit.id) && !level?.links.some(f => f.id === l.id));
           if (lines.length === 1) setSelectedLine({ link: lines[0], at: pt });
-          else showToastMsg('Start at a rope knot first.');
+          else if (runRef.current.connectionHints) showToastMsg('Start at a rope knot first.');
         }
         return;
       }

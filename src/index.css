@@ -543,7 +543,7 @@ button:disabled {
   position: fixed;
   inset: auto;
   left: clamp(8px, var(--anchor-x), 100vw - 254px);
-  top: clamp(8px, var(--anchor-y), 100dvh - 150px);
+  top: clamp(8px, var(--anchor-y), 100dvh - 182px);
   margin: 0;
   width: 246px;
   padding: 12px;

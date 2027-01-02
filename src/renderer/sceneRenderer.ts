@@ -54,6 +54,7 @@ export interface RenderSceneOptions {
   draggingId: string | null;
   rotating: boolean;
   overlapPoint: Point | null;
+  connectionHints: boolean;
   linkDraft: LinkDraft | null;
   timeSec: number;
 }
@@ -252,7 +253,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
       }
     }
     if (linkDraft) {
-      drawLinkDraftOverlay(ctx, linkDraft, partMap, links);
+      drawLinkDraftOverlay(ctx, linkDraft, partMap, links, opts.connectionHints);
     } else if (opts.hoveredPort) {
       const { part, type } = opts.hoveredPort;
       const current = partMap.get(part.id);
@@ -678,7 +679,8 @@ function drawLinkDraftOverlay(
   ctx: CanvasRenderingContext2D,
   draft: NonNullable<RenderSceneOptions['linkDraft']>,
   partMap: Map<string, RuntimePartState>,
-  links: PartLink[]
+  links: PartLink[],
+  connectionHints: boolean
 ): void {
   const fromPart = partMap.get(draft.fromId);
   if (!fromPart) return;
@@ -709,15 +711,17 @@ function drawLinkDraftOverlay(
     const hit = draft.type === 'belt' ? hitTestPart(cursor.x, cursor.y, part, 14) : draft.hoverId === part.id;
     if (hit) hover = part;
     if (remove) removals.push(port);
-    else ring(port, false, hit);
+    else if (connectionHints) ring(port, false, hit);
   }
 
   let path: Path2D;
   if (draft.type === 'rope') {
     path = new Path2D();
     ring(start);
-    for (const p of partMap.values()) {
-      if (p.type === 'pulley' && p !== fromPart) ring(p, true);
+    if (connectionHints) {
+      for (const p of partMap.values()) {
+        if (p.type === 'pulley' && p !== fromPart) ring(p, true);
+      }
     }
     path.moveTo(start.x, start.y);
     for (const id of draft.viaIds) {

@@ -260,11 +260,34 @@ test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   await expect(page.getByRole('button', { name: /domino effect, completed/i })).toBeVisible();
 });
 
+test('connection hints start off, update an active rope and persist across puzzles', async ({ page }) => {
+  await openPuzzle(page, /light touch/i);
+  await dropPart(page, /balloon, 1 remaining/i, 280, 160);
+  await page.getByTitle('Connect rope').click();
+  const draft = page.locator('[data-kind=connection]');
+  await expect(draft).toHaveText('Tap empty space to cancel.');
+  const view = page.getByRole('button', { name: 'View options' });
+  const hints = page.getByRole('button', { name: 'Connection hints' });
+  await view.click();
+  await expect(hints).toHaveAttribute('aria-pressed', 'false');
+  await hints.click();
+  await expect(draft).toContainText('teal ring');
+
+  await openPuzzle(page, /belt drive/i);
+  await dropPart(page, /motor, 1 remaining/i, 420, 500);
+  await page.getByTitle('Connect belt').click();
+  await expect(draft).toContainText('highlighted part');
+  await view.click();
+  await expect(hints).toHaveAttribute('aria-pressed', 'true');
+  await hints.click();
+  await expect(draft).toHaveText('Tap empty space to cancel.');
+});
+
 test('restores a placed motor and its belt after leaving the puzzle and reloading', async ({ page }) => {
   await openPuzzle(page, /belt drive/i);
   await dropPart(page, /motor, 1 remaining/i, 420, 500);
   await page.getByTitle('Connect belt').click();
-  await expect(page.locator('[data-kind=connection]')).toBeVisible();
+  await expect(page.locator('[data-kind=connection]')).toHaveText('Tap empty space to cancel.');
   const conveyor = await boardPoint(page, 540, 360);
   await page.mouse.click(conveyor.x, conveyor.y);
   await expect(page.locator('[data-kind=connection]')).toHaveCount(0);
@@ -349,7 +372,7 @@ test('power and signal fittings work from either end without disturbing the moto
     .map((l: { type: string }) => l.type));
   const draft = page.locator('[data-kind=connection]');
   await tap(247, 447);
-  await expect(draft).toContainText('gold plug');
+  await expect(draft).toHaveText('Tap empty space to cancel.');
   await tap(571, 376); // Precise hit on the wrong input of the right machine.
   await expect.poll(links).toEqual(['belt']);
   await expect(draft).toHaveCount(0);
@@ -358,14 +381,14 @@ test('power and signal fittings work from either end without disturbing the moto
   const outlet = await boardPoint(page, 247, 447);
   await page.mouse.move(plug.x, plug.y);
   await page.mouse.down();
-  await expect(draft).toContainText('gold outlet');
+  await expect(draft).toHaveText('Tap empty space to cancel.');
   await page.mouse.move(outlet.x, outlet.y, { steps: 8 });
   await page.mouse.up();
   await expect.poll(links).toEqual(['belt', 'power']);
   await tap(600, 400);
   await expect(page.locator('[data-kind=power]')).toContainText('Power from the generator');
   await tap(571, 376);
-  await expect(draft).toContainText('teal sender pin');
+  await expect(draft).toHaveText('Tap empty space to cancel.');
   await tap(345, 186);
   await expect.poll(links).toEqual(['belt', 'power', 'wire']);
   await tap(345, 186);
@@ -377,7 +400,7 @@ test('power and signal fittings work from either end without disturbing the moto
   await tap(628, 416); // Connected leads end at the housing.
   await expect.poll(links).toEqual(['belt', 'wire']);
   await tap(661, 452);
-  await expect(draft).toContainText('gold outlet');
+  await expect(draft).toHaveText('Tap empty space to cancel.');
   await page.keyboard.press('Escape');
   await tap(600, 400);
   await expect(page.locator('[data-kind=power]')).toContainText('Built-in power');

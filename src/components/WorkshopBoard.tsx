@@ -74,12 +74,13 @@ const arrowSteps = new Map([
   ['ArrowDown', [0, PLACEMENT_STEP]],
 ]);
 
-function useWorkshopToggle(key: string) {
+function useWorkshopToggle(key: string, defaultEnabled = true) {
   const [enabled, setEnabled] = useState(() => {
     try {
-      return localStorage.getItem(key) !== 'false';
+      const saved = localStorage.getItem(key);
+      return saved === null ? defaultEnabled : saved === 'true';
     } catch {
-      return true;
+      return defaultEnabled;
     }
   });
   function toggle() {
@@ -128,6 +129,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const [simSpeed, setSimSpeed] = useState<SimSpeed>(1);
   const [autoReset, toggleAutoReset] = useWorkshopToggle('tim_auto_reset');
   const [placementGuides, togglePlacementGuides] = useWorkshopToggle('tim_placement_guides');
+  const [connectionHints, toggleConnectionHints] = useWorkshopToggle('tim_connection_hints', false);
   const [ballTrails, toggleBallTrails] = useWorkshopToggle('tim_ball_trails');
   const linkPaths = useRef(new Map<string, Path2D>());
   const [goalVisible, setGoalVisible] = useState(!!level);
@@ -166,7 +168,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const repaint = useCallback(() => repaintRef.current?.(), []);
   const buildRef = useRef({ parts, links, portsFor, committed: history.present });
   const runRef = useRef<WorkshopRuntime>({
-    mode, paused, speed: simSpeed, autoReset, placementGuides, ballTrails, sim: null, lastRun: null, celebration: null,
+    mode, paused, speed: simSpeed, autoReset, placementGuides, ballTrails, connectionHints, sim: null, lastRun: null, celebration: null,
   });
   const showToastMsg = useCallback((msg: string) => {
     setToast(msg);
@@ -194,8 +196,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     runRef.current.autoReset = autoReset;
     runRef.current.placementGuides = placementGuides;
     runRef.current.ballTrails = ballTrails;
+    runRef.current.connectionHints = connectionHints;
     repaint();
-  }, [parts, links, portsFor, history.present, hintPlacement, mode, paused, simSpeed, autoReset, placementGuides, ballTrails,
+  }, [parts, links, portsFor, history.present, hintPlacement, mode, paused, simSpeed, autoReset, placementGuides, ballTrails, connectionHints,
     selectedId, selectedLine, interaction, repaint]);
 
   useEffect(() => {
@@ -431,7 +434,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       ? occupies(l, endpoint, draft.fromSide) : touches(l, endpoint.id));
   }) : [];
   const singleLink = editable.length === 1 ? editable[0] : null;
-  const linkMessage = draft && endpoint ? connectionHint(draft, endpoint, editable.length, phone, isSandbox) : '';
+  const linkMessage = draft && endpoint ? connectionHint(draft, endpoint, editable.length, phone, isSandbox, connectionHints) : '';
 
   const showLength = (canResizeAll || selectedPart?.type === 'fuse') && selectedPart && !selectedPart.locked && hasAdjustableLength(selectedPart.type);
   const canToggleCandle = isSandbox && selectedPart?.type === 'candle' && !selectedPart.locked &&
@@ -467,8 +470,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     const powerLead = links.find(l => l.type === 'power' && l.toId === selectedPart.id);
     const supply = powerLead && parts.find(p => p.id === powerLead.fromId);
     powerNotice = supply ? `Power from the ${PART_CATALOG[supply.type].name.toLowerCase()}.`
-      : selectedPart.props?.requiresPower ? 'Needs power. Connect the gold plug to an outlet.'
-      : 'Built-in power. The gold plug is optional.';
+      : selectedPart.props?.requiresPower ? 'Needs power.'
+      : 'Built-in power.';
   }
 
   const puzzleNumber = level ? levelNumber(level.id) : 0;
@@ -491,7 +494,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     canUndo: !history.draft && history.past.length > 0,
     canRedo: !history.draft && history.future.length > 0,
     onHistory: stepHistory, autoReset, onToggleAutoReset: handleToggleAutoReset, onBack,
-    viewOptions: { placementGuides, togglePlacementGuides, ballTrails, toggleBallTrails },
+    viewOptions: { placementGuides, togglePlacementGuides, ballTrails, toggleBallTrails, connectionHints, toggleConnectionHints },
     goalControl: level ? { visible: goalVisible, setVisible: setGoalVisible } : undefined,
     hintControl: level ? {
       label: hintStep === hintCount ? 'Hide puzzle hint' : `Show hint ${hintStep + 1} of ${hintCount}`,
@@ -522,6 +525,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     } : undefined,
   } : null;
   const targets = phone && draft && endpoint ? linkTargets(draft, endpoint, parts, links) : [];
+  const visibleTargets = connectionHints ? targets : targets.filter(target => target.remove);
   function loadExample(example: typeof SANDBOX_EXAMPLES[number]) {
     soundEngine.playUiClick(600);
     cancelInteraction();
@@ -557,7 +561,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
               top: zoom.offset ? -200 * zoom.offset.y / BOARD_HEIGHT + '%' : undefined,
             }}
           />
-          {phone && draft && <TargetRings targets={targets} offset={zoom.offset} type={draft.type} />}
+          {phone && draft && <TargetRings targets={visibleTargets} offset={zoom.offset} type={draft.type} />}
           {!phone && isSandbox && mode === 'build' && !parts.length && (
             <section aria-label="Example machines" className="sandbox-examples frosted-pill">
               <h2>Try a machine</h2>
@@ -580,7 +584,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           <PhoneWorkshop level={level} number={puzzleNumber} height={height} caption={caption}
             transport={transport} editor={editor} line={selectedLine?.link} interaction={interaction}
             tray={{ inventory, portsFor, onChoose: choosePart, onDrag: handleStartSpawn }}
-            connections={{ targets, onConnect: completeLink }} linkMessage={linkMessage}
+            connections={{ targets: visibleTargets, onConnect: completeLink }} linkMessage={linkMessage}
             onDone={cancelInteraction} onRemove={removeLink} onExample={loadExample}
             zoomed={!!zoom.offset} onZoom={() => zoom.toggle(endpoint ?? selectedLine?.at)}
             toast={toast} failure={workshopError ?? runFailure} progress={progress}

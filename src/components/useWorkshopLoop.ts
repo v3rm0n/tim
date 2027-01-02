@@ -26,6 +26,7 @@ export type WorkshopRuntime = {
   autoReset: boolean;
   placementGuides: boolean;
   ballTrails: boolean;
+  connectionHints: boolean;
 };
 
 export type WinInfo = { partsUsed: number; elapsed: number; bests?: PersonalBests };
@@ -184,6 +185,7 @@ export function useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, 
           ropes: sim?.getRopes(),
           lasers,
           ghostTrails: lastRun?.build === buildRef.current.committed ? lastRun.trails : [],
+          connectionHints: runRef.current.connectionHints,
           showBallTrails: runRef.current.ballTrails,
           celebration: runRef.current.celebration,
           mode: runRef.current.mode,

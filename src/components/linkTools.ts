@@ -10,7 +10,11 @@ export const linkTools = {
   rope: { name: 'rope', icon: Cable },
 };
 
-export function connectionHint(draft: LinkDraft, start: PartInstance, editable: number, phone: boolean, sandbox: boolean) {
+export function connectionHint(draft: LinkDraft, start: PartInstance, editable: number, phone: boolean, sandbox: boolean, showHints: boolean) {
+  if (!showHints) {
+    if (editable) return 'Tap a minus to disconnect.';
+    return phone ? '' : 'Tap empty space to cancel.';
+  }
   const { type, validTargetIds } = draft;
   const cancel = phone ? '' : ' Tap empty space to cancel.';
   if (type === 'wire' || type === 'power') {
