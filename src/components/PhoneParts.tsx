@@ -51,7 +51,6 @@ function QuickPart({ item, selected, portsFor, onChoose, onDrag }: Pick<PhonePar
       onLostPointerCapture={() => { press.current = null; }}
       onClick={event => { if (isLinkType(type) || event.detail === 0) onChoose(type, props); }}>
       <PartThumbnail type={type} ports={isLinkType(type) ? undefined : portsFor({ type, props })} size={64} initiallyPowered={props?.initiallyPowered} />
-      {isLinkType(type) && (type === 'power' ? 'Power' : name)}
       {count !== undefined && count !== 1 && <span className="phone-count">{count}</span>}
     </button>
   );

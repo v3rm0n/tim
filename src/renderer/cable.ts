@@ -29,7 +29,7 @@ export function drawLead(ctx: Pen, type: Lead, path: Path2D, active: boolean, ic
     ctx.restore();
   }
   roundCord(ctx, path, width, active ? on : off, icon);
-  if (type !== 'power' || icon) return;
+  if (type !== 'power') return;
 
   // Offset the weave across the lit and shaded sides of the gold braid.
   ctx.save();

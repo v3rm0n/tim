@@ -22,6 +22,7 @@ it('ships the sprites requested by the atlas, including secondary poses', () => 
   for (const name of [
     'catStride', 'mouseTuck', 'occupied', 'bulbOn', 'jackSheet', 'bound',
     'fan', 'fanRotor', 'fanGuard', 'domino', 'basket', 'basketBack',
+    'rope', 'belt', 'wire', 'power',
   ] as const) {
     expect(requests.has(`/sprites/${name}.webp`)).toBe(true);
     expect(getSprite(name)).toBeTruthy();

@@ -15,7 +15,7 @@ import { drawHub, springFrame, steelBallLayers, switchFrame, trapdoorFrame } fro
 import { drawConveyor } from './conveyor';
 import { drawBelt } from './belt';
 import { shaft } from './linkGeometry';
-import { PartType, RuntimePartState } from '../types/game';
+import { isLinkType, PartType, RuntimePartState, TrayType } from '../types/game';
 import { getLinkPortPos, trapdoorPose } from '../engine/geometry';
 import { loosePlug, senderPin, type Ports } from '../engine/connectors';
 import { getPartDimensions, isSupply, PART_CATALOG, takesPower } from '../engine/partCatalog';
@@ -619,7 +619,7 @@ function connectorIcon(ctx: CanvasRenderingContext2D, type: PartType, size: numb
   drawConnectors(ctx, part, ports, false, undefined, true);
 }
 
-export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, ports: Ports, size = 52, levelIcon = false,
+export function drawPartThumbnail(canvas: HTMLCanvasElement, type: TrayType, ports: Ports, size = 52, levelIcon = false,
   load?: PartType, initiallyPowered = true, pixelSize?: number): void {
   const powered = type === 'candle' ? initiallyPowered : true;
   const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -634,7 +634,7 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, por
   ctx.save();
   ctx.scale(scale, scale);
   ctx.imageSmoothingQuality = 'high';
-  if (levelIcon) {
+  if (levelIcon && !isLinkType(type)) {
     ctx.save();
     const illustrated = drawLevelIllustration(ctx, type, size, load);
     ctx.restore();
@@ -644,39 +644,41 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, por
     }
   }
 
-  const spec = PART_CATALOG[type];
-  if (isSupply(type) || takesPower(type) || type === 'fuse' || spec.wireSource || spec.wireTarget) {
-    connectorIcon(ctx, type, size, ports, powered);
-    ctx.restore();
-    return;
-  }
+  if (!isLinkType(type)) {
+    const spec = PART_CATALOG[type];
+    if (isSupply(type) || takesPower(type) || type === 'fuse' || spec.wireSource || spec.wireTarget) {
+      connectorIcon(ctx, type, size, ports, powered);
+      ctx.restore();
+      return;
+    }
 
-  if (type === 'cat' || type === 'mouse' || type === 'jack_box' || type === 'bulb' ||
-    type === 'spring' || type === 'trampoline' || type === 'bellows' || type === 'boxing_glove' ||
-    type === 'gerbil' || type === 'seesaw' || type === 'scissors') {
-    const dims = getPartDimensions(type);
-    const maxDim = Math.max(dims.width, dims.height, 50);
-    const scale = Math.min(1, (size * 0.78) / maxDim);
-    ctx.translate(size / 2, size / 2 + (type === 'seesaw' ? 4 : 1));
-    ctx.scale(scale, scale);
-    drawPart(
-      ctx,
-      {
-        id: 'thumb',
-        type,
-        x: 0,
-        y: 0,
-        angle: 0,
-        flipped: false,
-        locked: false,
-        powered,
-        spinAngle: type === 'gerbil' ? 0.74 : 0,
-        beamAngle: -0.14,
-      },
-      { isPreviewIcon: true }
-    );
-    ctx.restore();
-    return;
+    if (type === 'cat' || type === 'mouse' || type === 'jack_box' || type === 'bulb' ||
+      type === 'spring' || type === 'trampoline' || type === 'bellows' || type === 'boxing_glove' ||
+      type === 'gerbil' || type === 'seesaw' || type === 'scissors') {
+      const dims = getPartDimensions(type);
+      const maxDim = Math.max(dims.width, dims.height, 50);
+      const fitScale = Math.min(1, (size * 0.78) / maxDim);
+      ctx.translate(size / 2, size / 2 + (type === 'seesaw' ? 4 : 1));
+      ctx.scale(fitScale, fitScale);
+      drawPart(
+        ctx,
+        {
+          id: 'thumb',
+          type,
+          x: 0,
+          y: 0,
+          angle: 0,
+          flipped: false,
+          locked: false,
+          powered,
+          spinAngle: type === 'gerbil' ? 0.74 : 0,
+          beamAngle: -0.14,
+        },
+        { isPreviewIcon: true }
+      );
+      ctx.restore();
+      return;
+    }
   }
 
   const sp = type === 'gear' ? gearSprite()
@@ -705,7 +707,7 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, por
   ctx.shadowBlur = 4 * scale;
   ctx.shadowOffsetX = 1.5 * scale;
   ctx.shadowOffsetY = 2.5 * scale;
-  const drawTrayIcon = partModule(type)?.drawTrayIcon;
+  const drawTrayIcon = isLinkType(type) ? undefined : partModule(type)?.drawTrayIcon;
   if (drawTrayIcon) {
     drawTrayIcon(ctx, sp, dw, dh, size);
     ctx.restore();

@@ -196,8 +196,6 @@
 }
 .phone-bank button { height: 60px; }
 .phone .phone-tile { touch-action: none; --thumbnail-size: clamp(39px, 14cqh, 45px); cursor: grab; }
-.phone .phone-tile[data-connection] { container-type: size; --thumbnail-size: min(42px, 100cqh - 14px); }
-.phone-tile[data-connection] .phone-count { top: 2px; bottom: auto; }
 .phone .phone-tile[aria-pressed=true] { box-shadow: inset 0 0 0 2px #3b807b; background: #e6f4ee; }
 .phone .phone-tile:disabled { cursor: default; }
 .phone :is(.phone-tile, .phone-grid, .phone-targets) canvas { filter: drop-shadow(1px 2px 1px #50351b33); }

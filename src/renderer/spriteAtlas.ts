@@ -23,6 +23,7 @@ const WEBP_SPRITES = [
   'bulb', 'bulbOn', 'solar_panel',
   'flashlight', 'magnifier', 'rocket', 'brick_wall',
   'laser', 'sensor', 'magnet', 'bell',
+  'rope', 'belt', 'wire', 'power',
 ] as const;
 const ALL_SPRITES = [...PNG_SPRITES, ...WEBP_SPRITES];
 

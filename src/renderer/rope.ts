@@ -41,7 +41,7 @@ function eyelet(ctx: Pen, p: Point, next: Point, radius: number) {
   ctx.restore();
 }
 
-export function drawTwine(ctx: Pen, points: Point[], icon = false) {
+export function drawTwine(ctx: Pen, points: Point[]) {
   const cord = new Path2D();
   const grooves = new Path2D();
   const fibers = new Path2D();
@@ -67,8 +67,8 @@ export function drawTwine(ctx: Pen, points: Point[], icon = false) {
   }
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
-  if (!icon) castCord(ctx, cord, 4.3, 11);
-  roundCord(ctx, cord, 4.3, flax, icon);
+  castCord(ctx, cord, 4.3, 11);
+  roundCord(ctx, cord, 4.3, flax);
   ctx.lineWidth = 1;
   ctx.strokeStyle = '#70482796';
   ctx.stroke(grooves);
@@ -77,19 +77,6 @@ export function drawTwine(ctx: Pen, points: Point[], icon = false) {
   ctx.stroke(fibers);
   ctx.restore();
   return cord;
-}
-
-export function drawRopeCoil(ctx: Pen) {
-  const points: Point[] = [];
-  // Wind out to the bottom of the coil, then curl the loose end up.
-  for (let i = 0; i <= 144; i++) {
-    const angle = i * Math.PI / 24;
-    const radius = 6 + i / 10;
-    points.push({ x: 25 + radius * Math.sin(angle), y: 25 + radius * Math.cos(angle) });
-  }
-  points.push({ x: 37, y: 45.4 }, { x: 43, y: 44.5 }, { x: 47, y: 42 }, { x: 51, y: 36 });
-  drawTwine(ctx, points, true);
-  looseTip(ctx, points);
 }
 
 function looseTip(ctx: Pen, path: Point[]) {

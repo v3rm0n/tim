@@ -405,16 +405,6 @@ button:disabled {
     width: 15.35cqw;
   }
   .level-tray:has(> :nth-child(9)) .tray-item { height: 6.35cqw; --thumbnail-size: 5.9cqw; }
-  .parts-tray .tray-item[data-connection] canvas { translate: 0 -.36cqw; }
-  .parts-tray .tray-item[data-connection] .tray-label {
-    display: block;
-    position: absolute;
-    bottom: .1cqw;
-    font-weight: 600;
-    font-size: .95cqw;
-    color: var(--ink-muted);
-  }
-  .level-tray .tray-item[data-connection] .tray-label { left: .45cqw; }
 }
 .tray-count {
   position: absolute;
