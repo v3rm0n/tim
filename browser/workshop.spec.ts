@@ -152,6 +152,63 @@ test('restores and clears the sandbox draft', async ({ page }) => {
   await expect(clear).toBeDisabled();
 });
 
+test('power and signal fittings work from either end without disturbing the motor belt', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /sandbox/i }).click();
+  await page.getByTitle('Drive', { exact: true }).click();
+  await dropPart(page, /^generator$/i, 220, 420);
+  await dropPart(page, /^motor$/i, 600, 400);
+  await dropPart(page, /^conveyor$/i, 960, 340);
+  await page.getByTitle('Connect belt').click();
+  const tap = async (x: number, y: number) => {
+    const p = await boardPoint(page, x, y);
+    await page.mouse.click(p.x, p.y);
+  };
+  await tap(600, 400);
+  await page.getByTitle('Forces', { exact: true }).click();
+  await dropPart(page, /^trip switch$/i, 300, 180);
+  await page.keyboard.press('Escape');
+  const links = () => page.evaluate(() => JSON.parse(localStorage.getItem('tim_build_sandbox')!).links
+    .map((l: { type: string }) => l.type));
+  const draft = page.locator('[data-kind=connection]');
+  await tap(247, 447);
+  await expect(draft).toContainText('gold plug');
+  await tap(571, 376); // Precise hit on the wrong input of the right machine.
+  await expect.poll(links).toEqual(['belt']);
+  await expect(draft).toHaveCount(0);
+
+  const plug = await boardPoint(page, 661, 452);
+  const outlet = await boardPoint(page, 247, 447);
+  await page.mouse.move(plug.x, plug.y);
+  await page.mouse.down();
+  await expect(draft).toContainText('gold outlet');
+  await page.mouse.move(outlet.x, outlet.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(links).toEqual(['belt', 'power']);
+  await tap(600, 400);
+  await expect(page.locator('[data-kind=power]')).toContainText('Power from the generator');
+  await tap(571, 376);
+  await expect(draft).toContainText('teal sender pin');
+  await tap(345, 186);
+  await expect.poll(links).toEqual(['belt', 'power', 'wire']);
+  await tap(345, 186);
+  await expect(draft).toContainText('minus');
+  await tap(571, 376);
+  await expect.poll(links).toEqual(['belt', 'power']);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await tap(247, 447);
+  await tap(628, 416); // Connected leads end at the housing.
+  await expect.poll(links).toEqual(['belt', 'wire']);
+  await tap(661, 452);
+  await expect(draft).toContainText('gold outlet');
+  await page.keyboard.press('Escape');
+  await tap(600, 400);
+  await expect(page.locator('[data-kind=power]')).toContainText('Built-in power');
+  await expect(page.getByTitle('Connect signal')).toBeVisible();
+  await expect(page.getByTitle('Connect power')).toBeVisible();
+  await expect(page.getByTitle('Connect belt')).toBeVisible();
+});
+
 test('resizes a bonus-challenge plank and undoes the length edit', async ({ page }) => {
   await openPuzzle(page, /split-second exchange/i);
   await dropPart(page, /plank, 2 remaining/i, 300, 540);

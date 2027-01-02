@@ -1,10 +1,11 @@
 import { useState, type ComponentProps } from 'react';
-import { ArrowLeft, Cable, Check, Ellipsis, FlipHorizontal2, Info, Lightbulb, Link2Off, Lock, RotateCcw,
+import { ArrowLeft, Check, Ellipsis, FlipHorizontal2, Info, Lightbulb, Link2Off, Lock, RotateCcw,
   RotateCw, Ruler, Trash2, Unlock, type LucideIcon } from 'lucide-react';
 import { PART_CATALOG } from '../engine/partCatalog';
 import { PartLength } from './PartLength';
 import { PhoneDialog } from './PhoneDialog';
 import type { SelectedPartActions } from './SelectedPartActions';
+import { linkTools } from './linkTools';
 
 export type EditorActions = ComponentProps<typeof SelectedPartActions>;
 
@@ -14,6 +15,7 @@ interface Tool {
   icon: LucideIcon;
   run: () => void;
   danger?: boolean;
+  linkType?: keyof typeof linkTools;
 }
 
 interface EditorProps {
@@ -43,9 +45,10 @@ export function PhoneEditor({ actions, height, detail, onDone }: EditorProps) {
   if (length) tools.push({ icon: Ruler, label: 'Length', title: 'Adjust length', run: () => setPanel('length') });
   for (const option of options) {
     const end = option.fromSide === -1 ? 'Left' : 'Right';
+    const { name, icon } = linkTools[option.type];
     tools.push({
-      icon: Cable, label: option.fromSide ? end + ' rope' : option.type,
-      title: option.fromSide ? 'Tie the ' + end.toLowerCase() + ' end' : 'Connect ' + option.type,
+      icon, linkType: option.type, label: option.fromSide ? end + ' rope' : name,
+      title: option.fromSide ? 'Tie the ' + end.toLowerCase() + ' end' : 'Connect ' + name,
       run: () => actions.onLink(option),
     });
   }
@@ -53,7 +56,7 @@ export function PhoneEditor({ actions, height, detail, onDone }: EditorProps) {
     icon: FlipHorizontal2, label: 'Flip', title: 'Flip Direction (F)', run: actions.onFlip,
   });
   if (singleLink) tools.push({
-    icon: Link2Off, label: 'Unlink', title: 'Disconnect ' + singleLink.type, run: () => actions.onDisconnect(singleLink),
+    icon: Link2Off, label: 'Unlink', title: 'Disconnect ' + linkTools[singleLink.type].name, run: () => actions.onDisconnect(singleLink),
   });
   if (onToggleCandle) {
     const label = part.props?.initiallyPowered === false ? 'Start lit' : 'Start unlit';
@@ -73,8 +76,9 @@ export function PhoneEditor({ actions, height, detail, onDone }: EditorProps) {
   // Give overflow tools their own sheet so short screens never shrink touch targets.
   const capacity = Math.max(2, Math.floor((height - 60) / 44));
   const split = tools.length > capacity ? capacity - 1 : tools.length;
-  const button = ({ title, label, icon: Icon, run, danger }: Tool) => (
+  const button = ({ title, label, icon: Icon, run, danger, linkType }: Tool) => (
     <button className={danger ? 'phone-danger' : ''} key={title} title={title} aria-label={title}
+      data-link-type={linkType}
       onClick={() => { setPanel(undefined); run(); }}><Icon />{label}</button>
   );
 

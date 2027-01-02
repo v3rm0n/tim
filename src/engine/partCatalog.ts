@@ -420,6 +420,10 @@ export function isSupply(type: PartType) {
   return type === 'generator' || type === 'solar_panel';
 }
 
+export function takesPower(type: PartType) {
+  return type === 'motor' || type === 'fan' || type === 'magnet' || type === 'laser';
+}
+
 export function acceptsWire(part: PartInstance): boolean {
   return !!PART_CATALOG[part.type].wireTarget && !isStrikeOnlyBell(part) && !part.props?.requiresPull;
 }

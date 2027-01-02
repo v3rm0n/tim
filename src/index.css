@@ -139,7 +139,10 @@ button:disabled {
   text-transform: capitalize;
   background: var(--teal-soft);
 }
-.part-actions .link-tool[data-link-type='power'] { color: var(--power); }
+.part-actions .link-tool[data-link-type='power'] { color: #88520e; background: #eab35040; }
+.part-actions .link-tool[data-link-type='wire'] { color: #205b5a; background: #51af9c38; }
+.part-actions .link-tool[data-link-type='belt'] { color: #4a4741; background: #574e411a; }
+.part-actions .link-tool[data-link-type='rope'] { color: #735633; background: #b98b4e29; }
 .part-actions .part-action {
   padding: 5px;
   border-radius: 7px;
@@ -150,6 +153,10 @@ button:disabled {
   --action-inset: 155px;
 }
 .part-actions:has(.link-tool + .link-tool) .link-tool svg { display: none; }
+@media (min-width: 1101px) {
+  .part-actions:not(.with-length):has(.link-tool + .link-tool) .link-tool svg { display: block; width: 14px; }
+  .part-actions:not(.with-length):has(.link-tool + .link-tool) { --action-inset: 178px; }
+}
 .part-actions .disconnect, .board-message .disconnect {
   display: inline-flex;
   align-items: center;
@@ -479,7 +486,8 @@ button:disabled {
 }
 .board-message svg { flex: none; width: 15px; height: 15px; color: var(--brass); }
 .board-message:is([data-kind='progress'], [data-kind='connection'], [data-kind='wire']) svg { color: var(--teal); }
-.board-message[data-kind='power'] svg { color: var(--power); }
+.board-message[data-kind='power'] svg, .board-message[data-link-type='power'] > svg { color: #935a11; }
+.board-message[data-link-type='wire'] > svg { color: #246560; }
 .board-message[data-kind='progress'] {
   font-variant-numeric: tabular-nums;
   font-weight: 650;

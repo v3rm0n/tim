@@ -1,33 +1,60 @@
+import { senderPin, type Lead } from '../engine/connectors';
 import { getLinkPortPos } from '../engine/geometry';
 import { Point, RuntimePartState } from '../types/game';
 import { interfaceColors } from '../interfaceColors';
 import { castCord, roundCord } from './cord';
-import { brass, oval, Pen, rect, sheen } from './finishes';
+import { brass, Pen, rect, sheen } from './finishes';
 import { cableCurve, cablePath } from './linkGeometry';
 
-type Lead = 'wire' | 'power';
 const jacket = {
   wire: {
     width: 4.4,
-    off: ['#142e2f', '#255151', '#427c79', '#88aea5'],
-    on: ['#103933', '#087464', '#26a58d', '#88e6c6'],
+    off: ['#142e2f', '#255151', '#427c79', '#9ab9b1'],
+    on: ['#266b67', '#5bb9ab', '#99efdb', '#e1fff5'],
   },
   power: {
-    width: 5.3,
+    width: 5.5,
     off: ['#613812', '#a46019', '#d99932', '#f4c778'],
     on: ['#80450f', '#ce7b18', '#f6b634', '#ffe28c'],
   },
 };
 
-export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: RuntimePartState, time: number, switchesOff = false) {
-  const start = getLinkPortPos(from, type), end = getLinkPortPos(to, type);
-  const curve = cableCurve(start, end, from, to);
-  const path = cablePath(curve);
-  const active = type === 'wire' ? from.triggered : from.powered;
+export function drawLead(ctx: Pen, type: Lead, path: Path2D, active: boolean, icon = false) {
   const { width, off, on } = jacket[type];
+  if (active) {
+    ctx.save();
+    ctx.strokeStyle = type === 'wire' ? '#83ffe04d' : '#ffc43c38';
+    ctx.lineWidth = width + 5;
+    ctx.stroke(path);
+    ctx.restore();
+  }
+  roundCord(ctx, path, width, active ? on : off, icon);
+  if (type !== 'power' || icon) return;
+
+  // Offset the weave across the lit and shaded sides of the gold braid.
+  ctx.save();
+  ctx.setLineDash([1.2, 2.2]);
+  for (const [i, color] of ['#7f421d85', '#fff1b980'].entries()) {
+    ctx.translate(-0.65, -0.75);
+    ctx.lineDashOffset = -i * 1.65;
+    ctx.lineWidth = width - 1.4 - i * 1.8;
+    ctx.strokeStyle = color;
+    ctx.stroke(path);
+  }
+  ctx.restore();
+}
+
+export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: RuntimePartState, time: number, switchesOff = false) {
+  const pin = type === 'wire' ? senderPin(from) : undefined;
+  const start = pin?.port ?? getLinkPortPos(from, type), end = getLinkPortPos(to, type);
+  const curve = cableCurve(start, end, pin?.base ?? from, to);
+  const path = cablePath(curve);
+  const active = !!(type === 'wire' ? from.triggered : from.powered);
+  const { width } = jacket[type];
+  const span = Math.hypot(end.x - start.x, end.y - start.y);
   castCord(ctx, path, width, 9);
   const draw = () => {
-    roundCord(ctx, path, width, active ? on : off);
+    drawLead(ctx, type, path, active);
     if (active) {
       // A glint travels beneath the sheen, leaving the jacket continuous.
       ctx.save();
@@ -35,7 +62,7 @@ export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: Runt
       ctx.lineWidth = width * 0.43;
       ctx.setLineDash([9, 55]);
       ctx.lineDashOffset = -time * 48;
-      ctx.strokeStyle = type === 'wire' ? '#c1ffeec9' : '#fff8c6e0';
+      ctx.strokeStyle = type === 'wire' ? '#eafff8ef' : '#fff8c6e0';
       ctx.stroke(path);
       ctx.restore();
     }
@@ -49,61 +76,36 @@ export function drawCable(ctx: Pen, type: Lead, from: RuntimePartState, to: Runt
     }
 
     // Swiveling strain reliefs sit on the housings, under the socket caps.
-    const span = Math.hypot(end.x - start.x, end.y - start.y);
     if (span < 42) return;
-    sleeve(ctx, start, curve.first, type);
-    sleeve(ctx, end, curve.last, type);
+    sleeve(ctx, start, curve.first, type, pin ? 2 : 9);
+    if (type === 'power') sleeve(ctx, end, curve.last, type, 6);
   };
-  return { path, draw };
+  // The signal wire emerges through the center of the porcelain ring.
+  // Stop before the bend, along the rigid section of the painted path.
+  const seat = pin && span >= 42 ? () => {
+    const dx = curve.last.x - end.x, dy = curve.last.y - end.y;
+    const reach = 13 / Math.max(20, Math.hypot(dx, dy));
+    const contact = new Path2D();
+    contact.moveTo(end.x, end.y);
+    contact.lineTo(end.x + dx * reach, end.y + dy * reach);
+    roundCord(ctx, contact, width, active ? jacket.wire.on : jacket.wire.off);
+  } : undefined;
+  return { path, draw, seat };
 }
 
-function sleeve(ctx: Pen, port: Point, handle: Point, type: Lead) {
-  const r = type === 'power' ? 9 : 7;
+export const petrol = ['#1a4244', '#508988', '#b6d2c8', '#588e8c', '#386966', '#183e40'];
+export const amber = ['#7b411d', '#dda44f', '#ffe8a6', '#e3ac56', '#ae661e', '#733916'];
+
+function sleeve(ctx: Pen, port: Point, handle: Point, type: Lead, offset: number) {
   const angle = Math.atan2(handle.y - port.y, handle.x - port.x);
   ctx.save();
   ctx.translate(port.x, port.y);
   ctx.rotate(angle);
   const light = Math.cos(angle) - 0.84 * Math.sin(angle) < 0 ? -4 : 4;
-  const rubber = sheen(ctx.createLinearGradient(0, -light, 0, light),
-    ['#161613', '#69665c', '#41403a', '#272521', '#100f0e']);
-  rect(ctx, r - 4, -3.4, 13, 7.4, 2, '#291b1377');
-  rect(ctx, r - 4, -3.5, 13, 7, 2, rubber);
-  for (const x of [r + 3, r + 5.4]) {
-    rect(ctx, x, -3.8, 1.65, 7.6, 0.8, rubber);
-  }
-  rect(ctx, r - 2, -4.4, 4.6, 8.8, 1, sheen(ctx.createLinearGradient(0, -light, 0, light), brass));
-  ctx.restore();
-}
-
-// Both fittings use the same rolled brass bezel. The porcelain ring and
-// green pilot distinguish a signal from the stamped bolt on a supply.
-export function drawSocket(ctx: Pen, port: Point, type: Lead, active: boolean) {
-  const power = type === 'power', r = power ? 10 : 7.4;
-  ctx.save();
-  ctx.translate(port.x, port.y);
-  function disk(radius: number, color: string | CanvasGradient) {
-    oval(ctx, 0, 0, radius, radius, color);
-  }
-  oval(ctx, 1, 1.5, r + 0.7, r + 0.7, '#321e1396');
-  disk(r + 0.3, '#4e3822');
-  disk(r, sheen(ctx.createLinearGradient(-r * 0.55, -r, r * 0.55, r), brass));
-  disk(r - 1.45, '#412c17');
-  if (active) {
-    const glow = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 1.9);
-    glow.addColorStop(0, power ? '#ffb52e8a' : '#5cffce84');
-    glow.addColorStop(1, power ? '#ffb52e00' : '#5cffce00');
-    disk(r * 1.9, glow);
-  }
-  if (!power) disk(r - 1.9, sheen(ctx.createLinearGradient(-3, -5, 3, 5), ['#aba58e', '#fffce8', '#e3d8b8']));
-  const lens = power ? r - 2 : r - 3.2;
-  const glass = ctx.createRadialGradient(-lens * 0.28, -lens * 0.32, 0, 0, 0, lens);
-  disk(lens, sheen(glass, power
-    ? active ? ['#fff8c7', '#ffcf51', '#ae590d'] : ['#686357', '#37352e', '#191812']
-    : active ? ['#e1fff4', '#61ffd0', '#0b826d'] : ['#569590', '#316462', '#133738']));
-  if (power) {
-    ctx.fillStyle = active ? '#4b2e0e' : '#ffd271';
-    ctx.fill(new Path2D('M 2 -7 L -4.6 0.8 H -0.8 L -2 7 L 4.6 -0.8 H 0.8 Z'));
-  }
-  oval(ctx, -lens * 0.39, -lens * 0.5, lens * 0.27, lens * 0.14, '#ffffec99');
+  const finish = sheen(ctx.createLinearGradient(0, -light, 0, light), type === 'power' ? amber : petrol);
+  rect(ctx, offset - 3, -3.1, 12, 7.6, 2, '#291b1377');
+  rect(ctx, offset - 3, -3.5, 12, 7, 2, finish);
+  for (const x of [offset + 3, offset + 5.6]) rect(ctx, x, -4, 1.7, 8, 0.8, finish);
+  rect(ctx, offset - 1, -4.5, 3.4, 9, 1, sheen(ctx.createLinearGradient(0, -light, 0, light), brass));
   ctx.restore();
 }

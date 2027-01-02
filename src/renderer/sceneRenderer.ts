@@ -12,6 +12,7 @@ import {
 } from '../types/game';
 import { interfaceColors } from '../interfaceColors';
 import type { LinkDraft } from '../engine/boardInteraction';
+import { connectorPoint, editFrame, type Connector, type Lead } from '../engine/connectors';
 import { drawBelt } from './belt';
 import { drawLightHighlights, drawLightShafts } from './beams';
 import { drawCable } from './cable';
@@ -20,7 +21,7 @@ import { drawRunner } from './gerbil';
 import { drawJackTop } from './jackBox';
 import { drawSockets } from './power';
 import { drawBalloonBurst, drawExit } from './sparks';
-import { getLinkPortPos, hitTestPart, selectionFrame } from '../engine/geometry';
+import { getLinkPortPos, hitTestPart } from '../engine/geometry';
 import { unconnectedPowerLoads } from '../engine/drives';
 import { wireResponse } from '../engine/wireControl';
 import { getPartDimensions, PART_CATALOG, PUNCH_REACH } from '../engine/partCatalog';
@@ -46,6 +47,7 @@ export interface RenderSceneOptions {
   celebration: Celebration | null;
   mode: 'build' | 'play';
   selectedId: string | null;
+  hoveredPort?: Connector;
   selectedLinkId?: string;
   linkPaths?: Map<string, Path2D>;
   draggingId: string | null;
@@ -144,7 +146,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   // 3. Hang the twine and cast shadows from cables and drive belts.
   const blades = mode === 'build' ? parts.filter(p => p.type === 'scissors') : [];
   opts.linkPaths?.clear();
-  const { belts, cables, fittings, signals, wired } = drawLinks(ctx, links, partMap, timeSec, opts.ropes, blades,
+  const { belts, cables, fittings, signals, powerLeads } = drawLinks(ctx, links, partMap, timeSec, opts.ropes, blades,
     mode === 'build' ? opts.linkPaths : undefined);
 
   // 4. Force field visualizations (fan airflow ribbons & magnet concentric pull arcs)
@@ -172,7 +174,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
       p.type === 'rocket'
     ) {
       fgParts.push(p);
-    } else if (wired.has(p.id)) {
+    } else if (signals.has(p.id) || powerLeads.has(p.id)) {
       // A plugged-in lead drapes over its housing and mounting pegs,
       // but still runs behind unrelated scenery and moving objects.
       drawPart(ctx, p, { pass: 'surface', grid });
@@ -181,7 +183,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     }
   }
 
-  for (const draw of cables) draw();
+  for (const cable of cables) cable.draw();
   for (const p of bgParts) drawPart(ctx, p, { pass: 'surface', grid, deferBeltForeground: true });
   // Drive belts wrap the front of the hubs. Twine and signal wires run behind.
   for (const draw of belts) draw();
@@ -220,7 +222,8 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
 
   const powerWarnings = mode === 'play' && timeSec < 2.5
     ? new Set(unconnectedPowerLoads(parts, links).map(part => part.id)) : undefined;
-  drawSockets(ctx, parts, mode === 'build', lasers, signals, powerWarnings);
+  drawSockets(ctx, parts, mode === 'build', lasers, signals, powerLeads, powerWarnings);
+  for (const cable of cables) cable.seat?.();
 
   // Build-mode selection bounding box, 15° rotate dial, and drag-link UX (Pass 2B)
   if (mode === 'build') {
@@ -229,24 +232,29 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     if (line) {
       ctx.save();
       ctx.lineCap = ctx.lineJoin = 'round';
-      ctx.strokeStyle = `${interfaceColors.tealDark}66`;
+      const power = links.find(l => l.id === opts.selectedLinkId)?.type === 'power';
+      ctx.strokeStyle = `${power ? interfaceColors.power : interfaceColors.tealDark}66`;
       ctx.lineWidth = 14;
       ctx.stroke(line);
-      ctx.strokeStyle = '#e2fff9';
+      ctx.strokeStyle = power ? '#fff1c8' : '#e2fff9';
       ctx.lineWidth = 2.5;
       ctx.setLineDash([6, 6]);
       ctx.stroke(line);
       ctx.restore();
     }
-    if (selectedId && !draggingId) {
+    if (selectedId && !draggingId && !linkDraft) {
       const sel = partMap.get(selectedId);
       if (sel) {
         if (sel.type === 'spring' || sel.type === 'trampoline') drawLaunchDirection(ctx, sel);
-        drawSelectionOverlay(ctx, sel, opts.rotating);
+        drawSelectionOverlay(ctx, sel, opts.rotating, links);
       }
     }
     if (linkDraft) {
       drawLinkDraftOverlay(ctx, linkDraft, partMap, links);
+    } else if (opts.hoveredPort) {
+      const { part, type } = opts.hoveredPort;
+      const current = partMap.get(part.id);
+      if (current) portRing(ctx, connectorPoint(current, type, links), type);
     }
   }
 }
@@ -308,8 +316,8 @@ function drawLinks(
   const belts: (() => void)[] = [];
   const fittings: (() => void)[] = [];
   const signals = new Map<string, boolean>();
-  const wired = new Set<string>();
-  const cables: (() => void)[] = [];
+  const powerLeads = new Set<string>();
+  const cables: ReturnType<typeof drawCable>[] = [];
   for (const link of links) {
     const a = partMap.get(link.fromId);
     const b = partMap.get(link.toId);
@@ -329,20 +337,21 @@ function drawLinks(
       surface = drawRope(ctx, a, b, guides, link, cord, blades);
       fittings.push(surface.draw);
     } else {
-      wired.add(a.id);
-      wired.add(b.id);
       surface = drawCable(ctx, link.type, a, b, timeSec, link.type === 'wire' && wireResponse(b, links) === 'off');
-      cables.push(surface.draw);
+      cables.push(surface);
       if (link.type === 'wire') {
         // Several sources can share an input. An idle wire must never
         // paint over an active pilot light at the same socket.
         signals.set(a.id, !!a.triggered);
         signals.set(b.id, !!a.triggered || !!signals.get(b.id));
+      } else {
+        powerLeads.add(a.id);
+        powerLeads.add(b.id);
       }
     }
     if (surface) paths?.set(link.id, surface.path);
   }
-  return { belts, cables, fittings, signals, wired };
+  return { belts, cables, fittings, signals, powerLeads };
 }
 
 function drawForceFields(
@@ -496,14 +505,14 @@ function drawLasers(ctx: CanvasRenderingContext2D, lasers: LaserSegment[]): void
   ctx.restore();
 }
 
-function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartState, rotating: boolean): void {
-  const { halfWidth, halfHeight, handle, side } = selectionFrame(part);
+function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartState, rotating: boolean, links: PartLink[]): void {
+  const { left, right, top, bottom, handle, side } = editFrame(part, links);
   ctx.save();
   ctx.translate(part.x, part.y);
   ctx.lineWidth = 2;
   ctx.setLineDash([6, 4]);
   ctx.strokeStyle = part.locked ? interfaceColors.locked : interfaceColors.tealDark;
-  ctx.strokeRect(-halfWidth, -halfHeight, halfWidth * 2, halfHeight * 2);
+  ctx.strokeRect(left, top, right - left, bottom - top);
   if (part.locked) {
     ctx.restore();
     return;
@@ -525,8 +534,8 @@ function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartSt
 
   ctx.setLineDash([]);
   ctx.fillStyle = '#fffdf6';
-  for (const x of [-halfWidth, halfWidth]) {
-    for (const y of [-halfHeight, halfHeight]) {
+  for (const x of [left, right]) {
+    for (const y of [top, bottom]) {
       ctx.fillRect(x - 4.5, y - 4.5, 9, 9);
       ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
     }
@@ -641,6 +650,27 @@ function drawOverlapWarning(
   ctx.restore();
 }
 
+function portRing(ctx: CanvasRenderingContext2D, port: Point, type: Lead, focus = false) {
+  const power = type === 'power';
+  const radius = (power ? 18 : 15) + (focus ? 2 : 0);
+  const halo = ctx.createRadialGradient(port.x, port.y, radius - 5, port.x, port.y, radius + 12);
+  halo.addColorStop(0, '#fffaee00');
+  halo.addColorStop(0.35, power ? '#ffd06dea' : '#79f8dfde');
+  halo.addColorStop(1, power ? '#ffc25e00' : '#6de9d500');
+  ctx.save();
+  ctx.fillStyle = halo;
+  ctx.fillRect(port.x - 34, port.y - 34, 68, 68);
+  ctx.beginPath();
+  ctx.arc(port.x, port.y, radius, 0, Math.PI * 2);
+  ctx.lineWidth = focus ? 5 : 4;
+  ctx.strokeStyle = power ? '#bc701f' : '#337976';
+  ctx.stroke();
+  ctx.lineWidth = focus ? 3.2 : 2;
+  ctx.strokeStyle = power ? '#fff8d9' : '#e1fff7';
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawLinkDraftOverlay(
   ctx: CanvasRenderingContext2D,
   draft: NonNullable<RenderSceneOptions['linkDraft']>,
@@ -649,13 +679,15 @@ function drawLinkDraftOverlay(
 ): void {
   const fromPart = partMap.get(draft.fromId);
   if (!fromPart) return;
-  const start = getLinkPortPos(fromPart, draft.type, draft.fromSide);
+  const start = draft.type === 'wire' || draft.type === 'power' ? connectorPoint(fromPart, draft.type, links)
+    : getLinkPortPos(fromPart, draft.type, draft.fromSide);
 
   const cursor = { x: draft.cursorX, y: draft.cursorY };
   const accent = draft.type === 'power' ? interfaceColors.power : interfaceColors.tealDark;
   ctx.save();
   const removals: Point[] = [];
   function ring(p: Point, guide = false, focus = false) {
+    if (draft.type === 'wire' || draft.type === 'power') return portRing(ctx, p, draft.type, focus);
     ctx.beginPath();
     ctx.arc(p.x, p.y, guide ? 24 : focus ? 11 : 14, 0, Math.PI * 2);
     ctx.fillStyle = `${guide ? interfaceColors.brass : accent}36`;
@@ -666,20 +698,12 @@ function drawLinkDraftOverlay(
     ctx.strokeStyle = guide ? interfaceColors.power : accent;
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    if (focus && draft.type === 'wire') {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 5.8, 0, Math.PI * 2);
-      ctx.fillStyle = accent;
-      ctx.fill();
-      ctx.strokeStyle = '#fffaf0';
-      ctx.stroke();
-    }
   }
 
   // Match the frontmost eligible hit used on pointer down.
   let hover: RuntimePartState | undefined;
   for (const { part, port, remove } of linkTargets(draft, fromPart, partMap.values(), links)) {
-    const hit = draft.type !== 'rope' && hitTestPart(cursor.x, cursor.y, part, 14);
+    const hit = draft.type === 'belt' ? hitTestPart(cursor.x, cursor.y, part, 14) : draft.hoverId === part.id;
     if (hit) hover = part;
     if (remove) removals.push(port);
     else ring(port, false, hit);
@@ -703,15 +727,16 @@ function drawLinkDraftOverlay(
     const startPart = fromPart.type === 'conveyor' && hover ? { ...fromPart, flipped: hover.flipped } : fromPart;
     path = beltLoop(shaft(startPart), end)?.path ?? new Path2D();
   } else {
-    const end = hover ? getLinkPortPos(hover, draft.type) : cursor;
+    const end = hover ? connectorPoint(hover, draft.type, links) : cursor;
     path = cablePath(cableCurve(start, end, fromPart, hover));
     ring(start, false, true);
-    // Keep the dashes outside the pilot lights and power symbols.
+    // Keep dashes outside both fittings, including the projecting prongs.
+    const gap = draft.type === 'power' ? 23 : 20;
     ctx.beginPath();
     ctx.rect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
     for (const p of hover ? [start, end] : [start]) {
-      ctx.moveTo(p.x + 13, p.y);
-      ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+      ctx.moveTo(p.x + gap, p.y);
+      ctx.arc(p.x, p.y, gap, 0, Math.PI * 2);
     }
     ctx.clip('evenodd');
   }

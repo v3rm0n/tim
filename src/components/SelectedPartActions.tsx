@@ -1,12 +1,14 @@
-import { Cable, FlipHorizontal2, Lightbulb, Link2Off, Lock, RotateCcw, RotateCw, Trash2, Unlock } from 'lucide-react';
+import { FlipHorizontal2, Lightbulb, Link2Off, Lock, RotateCcw, RotateCw, Trash2, Unlock } from 'lucide-react';
 import { BOARD_HEIGHT, BOARD_WIDTH, type PartInstance, type PartLink } from '../types/game';
-import { selectionFrame } from '../engine/geometry';
+import { editFrame } from '../engine/connectors';
 import type { LinkOption } from '../engine/linkTargets';
 import { PART_CATALOG } from '../engine/partCatalog';
 import { PartLength } from './PartLength';
+import { linkTools } from './linkTools';
 
 interface SelectedPartActionsProps {
   part: PartInstance;
+  links: PartLink[];
   isSandbox: boolean;
   options: LinkOption[];
   singleLink: PartLink | null;
@@ -20,17 +22,17 @@ interface SelectedPartActionsProps {
   onDelete: () => void;
 }
 
-function actionPosition(part: PartInstance, withLength: boolean) {
-  const { halfWidth, halfHeight, side } = selectionFrame(part);
-  const offset = halfHeight + (withLength ? 54 : 34);
+function actionPosition(part: PartInstance, links: PartLink[], withLength: boolean) {
+  const { top, bottom, left, right, side } = editFrame(part, links);
+  const margin = withLength ? 54 : 34;
   let x = part.x;
-  let y = part.y - offset;
+  let y = part.y + top - margin;
   if (y < (withLength ? 164 : 144)) {
-    if (part.y + offset < 640) y = part.y + offset;
+    if (part.y + bottom + margin < 640) y = part.y + bottom + margin;
     else {
       // A long upright plank has no room above or below the selection.
       const direction = part.x < BOARD_WIDTH / 2 ? 1 : -1;
-      x += direction * (halfWidth + 120 + (side === direction ? 46 : 0));
+      x += (direction > 0 ? right : left) + direction * (120 + (side === direction ? 46 : 0));
       y = part.y;
     }
   }
@@ -44,12 +46,12 @@ export function toolbarPosition(x: number, y: number) {
   };
 }
 
-export function SelectedPartActions({ part, isSandbox, options, singleLink, length, onRotate, onFlip,
+export function SelectedPartActions({ part, links, isSandbox, options, singleLink, length, onRotate, onFlip,
   onLink, onDisconnect, onToggleCandle, onLock, onDelete }: SelectedPartActionsProps) {
   return (
     <div
       className={`part-actions frosted-pill${length ? ' with-length' : ''}`}
-      style={actionPosition(part, !!length)}
+      style={actionPosition(part, links, !!length)}
     >
       {!part.locked && PART_CATALOG[part.type].rotatable && (
         <>
@@ -78,21 +80,22 @@ export function SelectedPartActions({ part, isSandbox, options, singleLink, leng
           <FlipHorizontal2 size={15} />
         </button>
       )}
-      {options.map(option => (
-        <button
+      {options.map(option => {
+        const { name, icon: Icon } = linkTools[option.type];
+        return <button
           key={option.fromSide ?? option.type}
           onClick={() => onLink(option)}
-          title={option.fromSide ? `Tie the ${option.fromSide < 0 ? 'left' : 'right'} end` : `Connect ${option.type}`}
+          title={option.fromSide ? `Tie the ${option.fromSide < 0 ? 'left' : 'right'} end` : `Connect ${name}`}
           className="piece-lock link-tool"
           data-link-type={option.type}
         >
-          <Cable size={14} />
-          {option.fromSide === -1 ? 'Left rope' : option.fromSide === 1 ? 'Right rope' : option.type}
-        </button>
-      ))}
+          <Icon size={14} />
+          {option.fromSide === -1 ? 'Left rope' : option.fromSide === 1 ? 'Right rope' : name}
+        </button>;
+      })}
       {singleLink && (
         <button className="disconnect" onClick={() => onDisconnect(singleLink)}
-          title={`Disconnect ${singleLink.type}`} aria-label={`Disconnect ${singleLink.type}`}>
+          title={`Disconnect ${linkTools[singleLink.type].name}`} aria-label={`Disconnect ${linkTools[singleLink.type].name}`}>
           <Link2Off size={16} />
         </button>
       )}

@@ -13,6 +13,7 @@ import { PhoneEditor, type EditorActions } from './PhoneEditor';
 import { PhoneParts } from './PhoneParts';
 import type { TopTransportBar } from './TopTransportBar';
 import { ViewOptions } from './ViewOptions';
+import { linkTools } from './linkTools';
 import './PhoneWorkshop.css';
 
 type Transport = ComponentProps<typeof TopTransportBar>;
@@ -29,6 +30,7 @@ interface PhoneProps {
   editor: EditorActions | null;
   line?: PartLink;
   connections: Pick<ComponentProps<typeof PhoneConnections>, 'targets' | 'onConnect'>;
+  linkMessage: string;
   onDone: () => void;
   onRemove: (link: PartLink) => void;
   onExample: (example: typeof SANDBOX_EXAMPLES[number]) => void;
@@ -77,7 +79,7 @@ function WorkshopMenu({ transport: t, open, close, showUndo }: {
 }
 
 export function PhoneWorkshop({ height, caption, level, number, transport: t, tray, interaction, editor, line,
-  connections, onDone, onRemove, onExample, zoomed, onZoom, toast, failure, hint, countdown, progress, satisfied, detail }: PhoneProps) {
+  connections, linkMessage, onDone, onRemove, onExample, zoomed, onZoom, toast, failure, hint, countdown, progress, satisfied, detail }: PhoneProps) {
   const [sheet, setSheet] = useState<Sheet>();
   const intro = t.goalControl?.visible;
   const dismissIntro = () => t.goalControl?.setVisible(false);
@@ -117,8 +119,8 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
     action = progress ? brief : t.onReset;
     Icon = progress ? Flag : RotateCcw;
   } else if (draft || armed || line) {
-    label = draft ? titleCase(draft.type) : armed ? PART_CATALOG[armed].name : 'Connection';
-    message = draft ? (draft.type === 'rope' ? 'Tap pulleys in order, then choose an end.' : 'Tap a highlighted part to connect.')
+    label = draft ? titleCase(linkTools[draft.type].name) : armed ? PART_CATALOG[armed].name : 'Connection';
+    message = draft ? linkMessage
       : armed ? 'Tap the board to place this part.' : 'Unlink to remove this connection.';
     action = onDone;
     Icon = X;
@@ -171,12 +173,12 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
         </> : draft ? <PhoneConnections {...connections} draft={draft} onCancel={onDone} />
           : line ? <>
             <button className="phone-key" onClick={onDone}><Check />Done</button>
-            <button className="phone-key phone-danger" aria-label={'Disconnect ' + line.type}
+            <button className="phone-key phone-danger" aria-label={'Disconnect ' + linkTools[line.type].name}
               onClick={() => onRemove(line)}><Link2Off />Unlink</button>
           </> : selected && <PhoneEditor key={selected.part.id} actions={selected} height={height} onDone={onDone} detail={detail} />}
       </div>
 
-      {caption && <button className="phone-caption" onClick={action}>
+      {caption && <button className="phone-caption" onClick={action} data-link-type={draft?.type}>
         <b>{label}</b><span>{message}</span><Icon />
       </button>}
       {failure ? <div role="alert" className="phone-notice phone-danger">{failure}</div>

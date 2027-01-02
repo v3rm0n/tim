@@ -12,7 +12,7 @@ import { restoreBuildDraft, saveBuildDraft } from '../engine/buildDraft';
 import { isPartDrag, isPointerEditing } from '../engine/boardInteraction';
 import { useWorkshopLoop, type WinInfo, type WorkshopRuntime } from './useWorkshopLoop';
 import { useWorkshopPointer, type WorkshopBuild } from './useWorkshopPointer';
-import { PART_CATALOG } from '../engine/partCatalog';
+import { PART_CATALOG, takesPower } from '../engine/partCatalog';
 import {
   clampToBoard,
   findOverlapPoint,
@@ -36,6 +36,7 @@ import { VictoryModal } from './VictoryModal';
 import { BoardMessages } from './BoardMessages';
 import { PhoneWorkshop } from './PhoneWorkshop';
 import { TargetRings } from './PhoneConnections';
+import { connectionHint, linkTools } from './linkTools';
 import { useBoardZoom, usePhoneLayout } from './usePhoneLayout';
 
 const sandboxTips = new Set<PartType>([
@@ -427,13 +428,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       ? occupies(l, endpoint, draft.fromSide) : touches(l, endpoint.id));
   }) : [];
   const singleLink = editable.length === 1 ? editable[0] : null;
-  const linkMessage = editable.length
-    ? 'Tap a ring to connect or a minus to disconnect.'
-    : draft?.type !== 'rope'
-      ? 'Tap a highlighted part to connect. Tap empty space to cancel.'
-      : isSandbox
-        ? 'Tap gold pulleys in order if needed, then a teal ring. Tap empty space to cancel.'
-        : 'Choose a path for the rope and finish at a teal ring. Tap empty space to cancel.';
+  const linkMessage = draft && endpoint ? connectionHint(draft, endpoint, editable.length, phone, isSandbox) : '';
 
   const showLength = (canResizeAll || selectedPart?.type === 'fuse') && selectedPart && !selectedPart.locked && hasAdjustableLength(selectedPart.type);
   const canToggleCandle = isSandbox && selectedPart?.type === 'candle' && !selectedPart.locked &&
@@ -465,8 +460,12 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     powerNotice = missingPower.length === 1
       ? `${PART_CATALOG[missingPower[0].type].name} needs a power supply.`
       : `${missingPower.length} devices need a power supply.`;
-  } else if (selectedPart?.props?.requiresPower && !isDragging) {
-    powerNotice = missingPower.includes(selectedPart) ? 'Needs a power supply.' : 'Power supply connected.';
+  } else if (selectedPart && takesPower(selectedPart.type) && !isDragging && !draft) {
+    const powerLead = links.find(l => l.type === 'power' && l.toId === selectedPart.id);
+    const supply = powerLead && parts.find(p => p.id === powerLead.fromId);
+    powerNotice = supply ? `Power from the ${PART_CATALOG[supply.type].name.toLowerCase()}.`
+      : selectedPart.props?.requiresPower ? 'Needs power. Connect the gold plug to an outlet.'
+      : 'Built-in power. The gold plug is optional.';
   }
 
   const puzzleNumber = level ? levelNumber(level.id) : 0;
@@ -505,7 +504,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       history.present.links.length > (level?.links.length ?? 0)),
   };
   const editor: React.ComponentProps<typeof SelectedPartActions> | null = selectedPart ? {
-    part: selectedPart, isSandbox, options, singleLink,
+    part: selectedPart, links, isSandbox, options, singleLink,
     onRotate: handleStepRotateSelected, onFlip: handleFlipSelected,
     onLink: option => startLink(selectedPart, option), onDisconnect: removeLink,
     onLock: togglePieceLock, onDelete: handleDeleteSelected,
@@ -554,7 +553,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
               top: zoom.offset ? -200 * zoom.offset.y / BOARD_HEIGHT + '%' : undefined,
             }}
           />
-          {phone && draft && <TargetRings targets={targets} offset={zoom.offset} />}
+          {phone && draft && <TargetRings targets={targets} offset={zoom.offset} type={draft.type} />}
           {!phone && isSandbox && mode === 'build' && !parts.length && (
             <section aria-label="Example machines" className="sandbox-examples frosted-pill">
               <h2>Try a machine</h2>
@@ -577,7 +576,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           <PhoneWorkshop level={level} number={puzzleNumber} height={height} caption={caption}
             transport={transport} editor={editor} line={selectedLine?.link} interaction={interaction}
             tray={{ inventory, onChoose: choosePart, onDrag: handleStartSpawn }}
-            connections={{ targets, onConnect: completeLink }}
+            connections={{ targets, onConnect: completeLink }} linkMessage={linkMessage}
             onDone={cancelInteraction} onRemove={removeLink} onExample={loadExample}
             zoomed={!!zoom.offset} onZoom={() => zoom.toggle(endpoint ?? selectedLine?.at)}
             toast={toast} failure={workshopError ?? runFailure} progress={progress}
@@ -602,7 +601,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             <div className="part-actions frosted-pill" style={toolbarPosition(selectedLine.at.x,
               selectedLine.at.y < 160 ? selectedLine.at.y + 46 : selectedLine.at.y - 46)}>
               <button className="disconnect" onClick={() => removeLink(selectedLine.link)}>
-                <Link2Off size={16} /> Disconnect {selectedLine.link.type}
+                <Link2Off size={16} /> Disconnect {linkTools[selectedLine.link.type].name}
               </button>
               <button aria-label="Cancel" onClick={cancelLink}><X size={15} /></button>
             </div>
@@ -615,9 +614,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             failure={workshopError ?? runFailure}
             power={powerNotice}
             wire={selectedResponse ? wireNotices[selectedResponse] : undefined}
-            tip={partTip}
+            tip={draft ? undefined : partTip}
             toast={toast}
-            connection={draft ? { text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
+            connection={draft ? { type: draft.type, text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
           />
           <span className="mobile-caption">{level ? `${puzzleNumber} · ${level.title}` : 'SANDBOX'}</span>
           {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (

@@ -6,6 +6,7 @@ export interface LinkDraft {
   fromId: string;
   cursorX: number;
   cursorY: number;
+  hoverId?: string;
   validTargetIds: Set<string>;
   fromSide?: Side;
   viaIds: string[];
@@ -32,7 +33,7 @@ export type BoardInteraction = { kind: 'idle' } | PartDrag |
 export type InteractionAction =
   | { type: 'begin'; interaction: Exclude<BoardInteraction, { kind: 'idle' }> }
   | { type: 'finish' }
-  | { type: 'aim'; point: Point }
+  | { type: 'aim'; point: Point; hoverId?: string }
   | { type: 'route'; pulleyId: string }
   | { type: 'drag'; pointerId: number; moved: boolean; finger?: Point; overlapPoint?: Point | null };
 
@@ -52,7 +53,7 @@ export function interactionReducer(state: BoardInteraction, action: InteractionA
     case 'finish': return idleInteraction;
     case 'aim':
       if (state.kind !== 'connect') return state;
-      return { kind: 'connect', draft: { ...state.draft, cursorX: action.point.x, cursorY: action.point.y } };
+      return { kind: 'connect', draft: { ...state.draft, cursorX: action.point.x, cursorY: action.point.y, hoverId: action.hoverId } };
     case 'route': {
       if (state.kind !== 'connect' || state.draft.type !== 'rope') return state;
       const { viaIds } = state.draft;

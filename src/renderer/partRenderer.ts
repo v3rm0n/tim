@@ -1,4 +1,5 @@
 import { drawFuse } from './power';
+import { drawConnectors } from './connectors';
 import { drawBurst } from './sparks';
 import { drawBulbGlow, drawFlashlightGlow } from './beams';
 import { drawCandleFire, drawExhaust, litRocket } from './fire';
@@ -15,8 +16,9 @@ import { drawConveyor } from './conveyor';
 import { drawBelt } from './belt';
 import { shaft } from './linkGeometry';
 import { PartType, RuntimePartState } from '../types/game';
-import { trapdoorPose } from '../engine/geometry';
-import { getPartDimensions } from '../engine/partCatalog';
+import { getLinkPortPos, trapdoorPose } from '../engine/geometry';
+import { loosePlug, senderPin } from '../engine/connectors';
+import { getPartDimensions, isSupply, PART_CATALOG, takesPower } from '../engine/partCatalog';
 import { getSprite } from './spriteAtlas';
 import { LightPass, paintSprite, Sprite } from './lighting';
 import { bracketFrame, drawMounts } from './mounts';
@@ -411,9 +413,6 @@ export function drawPart(
       if (state.flipped) ctx.scale(-1, 1);
       const sp = getSprite('magnet');
       if (sp) sprite(sp, -30, -33, 60, 64);
-      if (state.powered && details) {
-        oval(ctx, 0, 21, 2.6, 2.6, '#F7CA54');
-      }
       break;
     }
 
@@ -602,6 +601,27 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
   return true;
 }
 
+// Fit the whole assembly, including the free end of the cord or pin. The
+// collision box alone would crop the very detail that distinguishes the part.
+function connectorIcon(ctx: CanvasRenderingContext2D, type: PartType, size: number) {
+  const props = type === 'fuse' ? { width: 66 } : type === 'conveyor' ? { width: 108 } : undefined;
+  const part = { id: 'thumb', type, x: 0, y: 0, angle: 0, flipped: false, locked: false, powered: true, props };
+  const { width, height } = getPartDimensions(type, props);
+  const jack = getLinkPortPos(part, 'wire');
+  const plug = takesPower(type) ? loosePlug(part, true).port : undefined;
+  const pin = PART_CATALOG[type].wireSource ? senderPin(part).port : undefined;
+  const left = Math.min(-width / 2 - (type === 'fuse' ? 8 : 0), jack.x - 10);
+  const top = type === 'fan' || type === 'candle' ? -58 : Math.min(-height / 2, jack.y - 10);
+  const right = Math.max(width / 2, jack.x + 10, plug ? plug.x + 16 : 0, pin ? pin.x + 5 : 0);
+  const bottom = Math.max(height / 2, jack.y + 10, plug ? plug.y + 10 : 0, type === 'balloon' ? 52 : 0);
+  const scale = size * 0.85 / Math.max(right - left, bottom - top);
+  ctx.translate(size / 2, size / 2);
+  ctx.scale(scale, scale);
+  ctx.translate(-(left + right) / 2, -(top + bottom) / 2);
+  drawPart(ctx, part, { isPreviewIcon: true });
+  drawConnectors(ctx, part, false, undefined, true);
+}
+
 export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, size = 52, levelIcon = false, load?: PartType): void {
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   canvas.width = Math.round(size * dpr);
@@ -623,21 +643,25 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, siz
     }
   }
 
+  const spec = PART_CATALOG[type];
+  if (isSupply(type) || takesPower(type) || type === 'fuse' || spec.wireSource || spec.wireTarget) {
+    connectorIcon(ctx, type, size);
+    ctx.restore();
+    return;
+  }
+
   if (type === 'cat' || type === 'mouse' || type === 'jack_box' || type === 'bulb' ||
-    type === 'spring' || type === 'candle' || type === 'generator' || type === 'fuse' || type === 'trampoline' || type === 'bellows' || type === 'boxing_glove' ||
-    type === 'conveyor' || type === 'gerbil' || type === 'motor' || type === 'seesaw' || type === 'fan' || type === 'scissors') {
-    const props = type === 'fuse' ? { width: 66 } : type === 'conveyor' ? { width: 108 } : undefined;
-    const dims = getPartDimensions(type, props);
-    const maxDim = type === 'candle' ? 88 : type === 'fan' ? 92 : Math.max(dims.width, dims.height, 50);
+    type === 'spring' || type === 'trampoline' || type === 'bellows' || type === 'boxing_glove' ||
+    type === 'gerbil' || type === 'seesaw' || type === 'scissors') {
+    const dims = getPartDimensions(type);
+    const maxDim = Math.max(dims.width, dims.height, 50);
     const scale = Math.min(1, (size * 0.78) / maxDim);
     ctx.translate(size / 2, size / 2 + (type === 'seesaw' ? 4 : 1));
     ctx.scale(scale, scale);
-    if (type === 'candle' || type === 'fan') ctx.translate(0, 11);
     drawPart(
       ctx,
       {
         id: 'thumb',
-        props,
         type,
         x: 0,
         y: 0,
@@ -656,8 +680,6 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, siz
 
   const sp = type === 'gear' ? gearSprite()
     : type === 'pulley' ? pulleySprite()
-    : type === 'switch' ? switchFrame(false)
-    : type === 'trapdoor' ? trapdoorFrame()
     : getSprite(type);
   if (!sp) {
     ctx.restore();
@@ -677,7 +699,7 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, siz
 
   ctx.translate(size / 2, size / 2);
   if (type === 'rocket') ctx.rotate(0.52);
-  if (type === 'flashlight' || type === 'brick_wall') ctx.rotate(-0.3);
+  if (type === 'brick_wall') ctx.rotate(-0.3);
   ctx.shadowColor = 'rgba(54, 38, 22, 0.24)';
   ctx.shadowBlur = 4 * dpr;
   ctx.shadowOffsetX = 1.5 * dpr;

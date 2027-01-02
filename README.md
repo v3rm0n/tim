@@ -32,7 +32,11 @@ Tap the flag for the goal and hints. When connecting parts, tap a highlighted ri
 
 While placing or moving a part, dashed **Placement guides** span the pegboard and cross at the part’s center. **Ball ghost trails** show the paths of rubber and steel balls from the last run after you reset. Trails stay visible while you drag, then disappear when you finish an edit. Undo back to the last run’s layout to see them again. Toggle either in the **Workshop menu** on landscape phones or under **View options** (the eye beside the speaker) on larger screens and in portrait. Both start on, and your browser remembers each choice.
 
-Start a rope, wire, power lead or belt at either end. If a part has several connection types, choose one from its toolbar. Tap a highlighted ring to connect. A minus sign marks an existing connection you can remove.
+In Build, drag between matching fittings or tap one end and then the other. The rings and dashed preview show which parts match. You can also select the part and choose **Power**, **Signal**, **Belt** or **Rope** from its toolbar.
+
+- **Power** connects a gold two-prong plug to the two-slot outlet on a generator or solar panel. A lit bolt means the supply is live. A crossed-out bolt marks a device that needs power. Other devices use their built-in supply until you plug them in.
+- **Signal** connects a brass pin in a teal collar to a white-ringed teal jack. The wire glows when the sender is active. A motor can take power and a signal while driving a belt from its center hub.
+- **Belt** and **Rope** also work from either end. Tap the highlighted ring to connect. A minus sign marks an existing connection you can remove.
 
 To disconnect just one line, tap the line and choose **Disconnect** or press **Delete**. You can also tap the two ends again in either order. Preinstalled campaign connections stay attached.
 
@@ -67,7 +71,7 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - Aim a fan at a windmill. Select the windmill, choose **Belt** and tap a gear or conveyor. Flip reverses the output.
 - Try **Wake up** to see a Gerbil Wheel in action. Belt it to a conveyor or gear. A firm hit from a ball, domino, bucket or boxing glove starts the gerbil wheel until Reset. Flip changes the direction. The motor still works continuously or from a wire.
 - Place gear centers four grid steps apart. Touching gears mesh automatically. Connect a motor or windmill to the first gear and belt the last one to a conveyor. Each mesh reverses the direction. Opposing drives stall the train.
-- Choose **Air lift** to see a balloon tip a seesaw and roll a rubber ball toward a bell. Try tying the balloon to the other end. Pins, scissor tips and spinning gears pop balloons and release the rope. Choose **Wire** on a balloon to use its pop as a signal.
+- Choose **Air lift** to see a balloon tip a seesaw and roll a rubber ball toward a bell. Try tying the balloon to the other end. Pins, scissor tips and spinning gears pop balloons and release the rope. Choose **Signal** on a balloon to use its pop as a signal.
 - Find **Eye Hook** under Ropes. Choose **Rope** on an anchor, balloon or bucket, then tap a teal ring. Tap gold pulleys in order before the final ring to change the direction of pull. Tap a chosen pulley again to undo the route from there. Tap empty space to cancel.
 - Select **Left rope** or **Right rope** on a seesaw. On a fixed campaign seesaw, tap the corresponding end. Each end can hold a separate line.
 - Hang a bucket from an **Eye Hook** and move the bucket to one side to make a pendulum. Steel and rubber balls have no rope attachment points. To lift a ball, drop it into a bucket or put it on a seesaw.

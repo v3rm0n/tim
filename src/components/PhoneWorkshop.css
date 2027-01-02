@@ -225,10 +225,12 @@
 }
 .phone-link-kind { text-align: center; font-size: 12px; }
 .phone-link-kind::first-letter { text-transform: uppercase; }
-.phone .phone-targets button {
+.phone .phone-right .phone-targets button {
   --thumbnail-size: 38px;
   min-height: 66px;
-  padding: 4px 2px;
+  padding: 4px 0;
+  font-size: 9.5px;
+  letter-spacing: -.02em;
   overflow-wrap: anywhere;
   border: 1.5px solid currentColor;
 }
@@ -245,6 +247,12 @@
   border-radius: 50%;
 }
 .phone-ring b { right: -6px; top: -6px; }
+.phone :is(.phone-link-kind, .phone-targets, .phone-tools button, .phone-options button)[data-link-type='power'],
+.phone-caption[data-link-type='power'] b { color: #8b530d; }
+.phone :is(.phone-link-kind, .phone-targets, .phone-tools button, .phone-options button)[data-link-type='wire'] { color: #205b5a; }
+.phone-targets[data-link-type='power'] .phone-count, .phone-ring[data-link-type='power'] b { background: #8b530d; }
+.phone .phone-ring[data-link-type='power'][data-remove=false] { color: var(--power); box-shadow: 0 0 0 1.5px #fff8df, 0 0 8px #fbbd52; }
+.phone .phone-ring[data-link-type='wire'][data-remove=false] { color: #337572; box-shadow: 0 0 0 1.5px #e4fff6, 0 0 8px #77dcca; }
 
 .phone-dialog {
   width: min(490px, 100cqw - 12px);

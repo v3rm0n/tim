@@ -1,7 +1,8 @@
 import { LinkType, PartInstance, PartLink, Point } from '../types/game';
 import type { LinkDraft } from './boardInteraction';
+import { connectorPoint } from './connectors';
 import { getLinkPortPos } from './geometry';
-import { acceptsWire, isPullTarget, isSupply, isStrikeOnlyBell, PART_CATALOG } from './partCatalog';
+import { acceptsWire, isPullTarget, isSupply, isStrikeOnlyBell, PART_CATALOG, takesPower } from './partCatalog';
 
 export type Side = -1 | 1;
 type Route = Pick<PartLink, 'viaId' | 'viaIds'>;
@@ -60,7 +61,7 @@ function accepts(type: LinkType, a: PartInstance, b: PartInstance, fixed: PartLi
     return a.type !== 'eye_hook' || b.type !== 'eye_hook';
   }
   if (type === 'power') {
-    return isSupply(a.type) && ['motor', 'fan', 'magnet', 'laser'].includes(b.type) &&
+    return isSupply(a.type) && takesPower(b.type) &&
       !fixed.some(l => l.type === 'power' && l.toId === b.id);
   }
   if (fixed.some(l => l.type !== 'power' && l.toId === b.id)) return false;
@@ -147,7 +148,9 @@ export function linkTargets(draft: LinkDraft, source: PartInstance, parts: Itera
     const sides: (Side | undefined)[] = part.type === 'seesaw' ? [-1, 1] : [undefined];
     for (const side of sides) {
       if (side && draft.fixed.some(link => occupies(link, part, side))) continue;
-      targets.push({ part, side, port: getLinkPortPos(part, draft.type, side),
+      const port = draft.type === 'wire' || draft.type === 'power' ? connectorPoint(part, draft.type, links)
+        : getLinkPortPos(part, draft.type, side);
+      targets.push({ part, side, port,
         remove: !!connectionToRemove(links, draft, part.id, side) });
     }
   }

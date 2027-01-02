@@ -1,8 +1,8 @@
 import type { PartInstance, PartLink, PartType } from '../types/game';
+import { takesPower } from './partCatalog';
 
 export function wireTogglesPower(type: PartType) {
-  return type === 'motor' || type === 'fan' || type === 'magnet' || type === 'laser' ||
-    type === 'flashlight' || type === 'conveyor';
+  return takesPower(type) || type === 'flashlight' || type === 'conveyor';
 }
 
 export function poweredWithSignal(part: PartInstance, signal: boolean) {

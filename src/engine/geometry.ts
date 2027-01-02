@@ -216,18 +216,11 @@ export function fusePoint(fuse: RuntimePartState, progress: number): Point {
   return { x: fuse.x + offset * Math.cos(fuse.angle), y: fuse.y + offset * Math.sin(fuse.angle) };
 }
 
-/** Connection port position on a part (for wire / belt / rope visuals & hit-testing) */
+/** Attachment on the housing. Loose plugs and sender pins extend beyond this point. */
 export function getLinkPortPos(part: RuntimePartState, linkType: LinkType, side: -1 | 1 = 1): Point {
   const port = partModule(part.type)?.ports?.[linkType];
   if (port) return port(part);
   const dims = getPartDimensions(part.type, part.props);
-  if (linkType === 'power') {
-    const x = dims.width * 0.34 * (part.flipped && PART_CATALOG[part.type].rotatable ? -1 : 1);
-    const y = dims.height * 0.34;
-    const c = Math.cos(part.angle), s = Math.sin(part.angle);
-    return { x: part.x + c * x - s * y, y: part.y + s * x + c * y };
-  }
-  if (part.type === 'fuse') return fusePoint(part, 1);
   if (linkType === 'belt') {
     // The motor axle sits above the center of the casting, including its feet.
     if (part.type === 'motor') return { x: part.x, y: part.y - 3 };
@@ -261,25 +254,32 @@ export function getLinkPortPos(part: RuntimePartState, linkType: LinkType, side:
     const c = Math.cos(angle), s = Math.sin(angle);
     return { x: part.x + x * c - y * s, y: part.y + x * s + y * c };
   }
+  const dir = part.flipped ? -1 : 1;
+  if (linkType === 'power') {
+    // Reversing the motor changes the shaft direction, not the casting.
+    if (part.type === 'motor') return terminal(28, 16);
+    if (part.type === 'fan') return terminal(dir * 10, 30);
+    if (part.type === 'magnet') return terminal(dir * 14, 25);
+    if (part.type === 'laser') return terminal(dir * -9, 18);
+    return terminal(dims.width * 0.34, dims.height * 0.34);
+  }
+  if (part.type === 'fuse') return fusePoint(part, 1);
   // The switch clips beside the knot. Only a tethered balloon tilts.
   if (part.type === 'balloon') return terminal(10, 24, part.tethered ? part.angle : 0);
+  if (part.type === 'pin') return terminal(10, -2);
   if (part.type === 'magnet') return terminal(0, 21);
-  if (part.type === 'motor') return terminal(-16, -28);
-  if (part.type === 'fan') return terminal(0, 29);
-  if (part.type === 'laser') return terminal(part.flipped ? 31 : -31, 0);
-  if (part.type === 'flashlight') return terminal(part.flipped ? 44 : -44, 0);
+  if (part.type === 'motor') return terminal(-29, -24);
+  if (part.type === 'fan') return terminal(dir * -10, 25);
+  if (part.type === 'laser') return terminal(dir * -30, 0);
+  if (part.type === 'flashlight') return terminal(dir * -44, 1);
   if (part.type === 'conveyor') return terminal(0, 16);
   if (part.type === 'candle') return terminal(0, 23);
-  if (part.type === 'mouse_hole') return terminal(25, 16);
-  if (part.type === 'switch') {
-    return { x: part.x + dims.width / 2 - 4, y: part.y + 4 };
-  }
-  if (part.type === 'sensor') {
-    return { x: part.x + dims.width / 2, y: part.y };
-  }
+  if (part.type === 'mouse_hole') return terminal(30, 16);
+  if (part.type === 'switch') return terminal(28, 6);
+  if (part.type === 'sensor') return terminal(21, 0);
   if (part.type === 'trapdoor') {
-    const hingeX = part.flipped ? dims.width / 2 - 10 : -dims.width / 2 + 10;
-    return { x: part.x + hingeX, y: part.y };
+    const { hinge, angle } = trapdoorPose(part);
+    return { x: hinge.x + dir * 17 * Math.cos(angle), y: hinge.y + dir * 17 * Math.sin(angle) };
   }
   return { x: part.x, y: part.y };
 }

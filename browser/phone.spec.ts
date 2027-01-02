@@ -305,6 +305,32 @@ test('phone controls stay outside the pegboard and the board stays fixed through
   expect(await board.boundingBox()).toEqual(bounds);
 });
 
+test('a loose power plug, the target ring and touch drags use the same fitting', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Sandbox Mode').tap();
+  await button(page, 'Demos').tap();
+  await button(page, 'Night light').tap();
+  await tapBoard(page, 328, 576);
+  await expect(page.locator('.phone-link-kind')).toHaveText('power from');
+  await button(page, 'Disconnect Solar Panel').tap();
+  await tapBoard(page, 526, 242);
+  const ring = page.locator('.phone-ring[data-link-type=power]');
+  const bounds = (await ring.boundingBox())!;
+  const plug = await boardPoint(page, 361, 612);
+  expect(bounds.x + bounds.width / 2).toBeCloseTo(plug.x, 0);
+  expect(bounds.y + bounds.height / 2).toBeCloseTo(plug.y, 0);
+  await button(page, 'Cancel').tap();
+  const outlet = await boardPoint(page, 526, 242);
+  await swipe(page, plug, outlet.x - plug.x, outlet.y - plug.y, true);
+  await expect(ring).toHaveCount(0);
+  await tapBoard(page, 361, 612);
+  await expect(button(page, 'Connect to Solar Panel')).toBeVisible();
+  await button(page, 'Cancel').tap();
+  await swipe(page, plug, outlet.x - plug.x, outlet.y - plug.y);
+  await tapBoard(page, 526, 242);
+  await expect(button(page, 'Disconnect Motor')).toBeVisible();
+});
+
 test('all eight finale parts are reachable, and rotation preserves placement and length', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 270 });
   await puzzle(page, /the indirect masterpiece/i);

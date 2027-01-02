@@ -1,14 +1,15 @@
 import { X } from 'lucide-react';
 import type { LinkDraft } from '../engine/boardInteraction';
 import type { LinkTarget, Side } from '../engine/linkTargets';
-import { PART_CATALOG } from '../engine/partCatalog';
-import { BOARD_HEIGHT, BOARD_WIDTH, type PartInstance, type Point } from '../types/game';
+import { isSupply, PART_CATALOG } from '../engine/partCatalog';
+import { BOARD_HEIGHT, BOARD_WIDTH, type LinkType, type PartInstance, type Point } from '../types/game';
 import { PartThumbnail } from './PartThumbnail';
+import { linkTools } from './linkTools';
 
-export function TargetRings({ targets, offset }: { targets: LinkTarget[]; offset: Point | null }) {
+export function TargetRings({ targets, offset, type }: { targets: LinkTarget[]; offset: Point | null; type: LinkType }) {
   const scale = offset ? 2 : 1;
   return targets.map(({ part, port, side, remove }, i) => (
-    <span key={part.id + side} aria-hidden="true" className="phone-ring" data-remove={remove}
+    <span key={part.id + side} aria-hidden="true" className="phone-ring" data-remove={remove} data-link-type={type}
       style={{ left: (port.x - (offset?.x ?? 0)) * scale / BOARD_WIDTH * 100 + '%',
         top: (port.y - (offset?.y ?? 0)) * scale / BOARD_HEIGHT * 100 + '%' }}>
       {targets.length > 1 && <b>{i + 1}</b>}
@@ -24,10 +25,15 @@ interface ConnectionProps {
 }
 
 export function PhoneConnections({ draft, targets, onConnect, onCancel }: ConnectionProps) {
+  const first = targets[0]?.part;
+  const reverse = first && (draft.type === 'power' ? isSupply(first.type)
+    : draft.type === 'wire' && PART_CATALOG[first.type].wireSource);
   return (
     <>
-      <strong className="phone-link-kind">{draft.type} to</strong>
-      <div className="phone-targets">
+      <strong className="phone-link-kind" data-link-type={draft.type}>
+        {linkTools[draft.type].name} {reverse ? 'from' : 'to'}
+      </strong>
+      <div className="phone-targets" data-link-type={draft.type}>
         {targets.map(({ part, side, remove }, i) => {
           const label = side ? (side === -1 ? 'Left end' : 'Right end') : PART_CATALOG[part.type].name;
           const number = targets.length > 1 ? i + 1 : null;

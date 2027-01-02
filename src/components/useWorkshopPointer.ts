@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { BOARD_WIDTH, BOARD_HEIGHT, type LevelDefinition, type PartInstance, type PartLink,
   type PartProps, type PartType, type Point } from '../types/game';
-import { interactionReducer, idleInteraction, isPartDrag, isPointerEditing, type InteractionAction } from '../engine/boardInteraction';
+import { interactionReducer, idleInteraction, isPartDrag, isPointerEditing, type InteractionAction, type LinkDraft } from '../engine/boardInteraction';
 import type { BuildAction } from '../engine/buildHistory';
-import { PART_CATALOG } from '../engine/partCatalog';
-import { disconnect, linkOptions, occupies, toggleLink, touches, type LinkOption, type LinkTarget, type Side } from '../engine/linkTargets';
+import { connectorPoint, editFrame, pickConnector, pickLeadTarget, type Connector } from '../engine/connectors';
+import { isSupply, PART_CATALOG } from '../engine/partCatalog';
+import { connectionToRemove, disconnect, getValidLinkInfo, linkOptions, occupies, toggleLink, touches,
+  type LinkOption, type LinkTarget, type Side } from '../engine/linkTargets';
 import { clampToBoard, findOverlapPoint, getLinkPortPos, hitTestPart, needsClearance, partFits,
-  selectionFrame, snapAngle, snapToGrid } from '../engine/geometry';
+  snapAngle, snapToGrid } from '../engine/geometry';
 import { pickLink } from '../renderer/linkGeometry';
 import { soundEngine } from '../audio/soundEngine';
 
 export type WorkshopBuild = { parts: PartInstance[]; links: PartLink[] };
-export type WorkshopSelection = { partId: string | null; line: { link: PartLink; at: Point } | null };
+export type WorkshopSelection = { partId: string | null; line: { link: PartLink; at: Point } | null; hover?: Connector };
 type EditPart = (id: string, change: (part: PartInstance, board: PartInstance[]) => PartInstance, preview?: boolean) => void;
 
 interface PointerOptions {
@@ -49,6 +51,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
   const interactionRef = useRef(idleInteraction);
   const [interaction, setInteraction] = useState(idleInteraction);
   const selectionRef = useRef<WorkshopSelection>({ partId: null, line: null });
+  const linkPress = useRef<{ pointerId: number; x: number; y: number; moved: boolean } | null>(null);
   const [selection, setSelection] = useState(selectionRef.current);
 
   const setSelectedId = useCallback((partId: string | null) => {
@@ -66,6 +69,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     const next = interactionReducer(interactionRef.current, action);
     if (next === interactionRef.current) return;
     interactionRef.current = next;
+    if (next.kind !== 'connect') linkPress.current = null;
     // The canvas reads pointer positions directly. JSX only needs changes
     // to the gesture, the selection and the chosen pulley route.
     if (action.type !== 'aim' && action.type !== 'drag') setInteraction(next);
@@ -216,16 +220,26 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     soundEngine.playUiClick(700);
     setToast(null);
     setSelectedLine(null);
+    let hoverId: string | undefined;
+    if (option.type === 'wire' || option.type === 'power') {
+      const { links } = buildRef.current;
+      at = connectorPoint(part, option.type, links);
+      // Touch has no hover. Preview a sole match immediately on the first tap.
+      if (option.targets.size === 1) {
+        const [id] = option.targets;
+        if (!connectionToRemove(links, { type: option.type, fromId: part.id }, id)) hoverId = id;
+      }
+    }
     interact({ type: 'begin', interaction: {
       kind: 'connect',
       draft: {
         type: option.type, fromId: part.id, fromSide: option.fromSide,
         viaIds: [], fixed: level?.links ?? [],
-        cursorX: at.x, cursorY: at.y, validTargetIds: option.targets,
+        cursorX: at.x, cursorY: at.y, validTargetIds: option.targets, hoverId,
       },
     } });
     repaint();
-  }, [level, repaint, setToast, setSelectedLine, interact]);
+  }, [level, repaint, setToast, setSelectedLine, interact, buildRef]);
 
   const removeLink = useCallback((link: PartLink) => {
     soundEngine.playUiClick(420);
@@ -253,6 +267,14 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     if (phone) setSelectedId(null);
   }, [cancelLink, dispatch, phone, setSelectedId]);
 
+  const leadTarget = useCallback((draft: LinkDraft, point: Point, touch: boolean) => {
+    if (draft.type !== 'wire' && draft.type !== 'power') return;
+    const { parts, links } = buildRef.current;
+    const scale = BOARD_WIDTH / (canvasRef.current?.getBoundingClientRect().width || BOARD_WIDTH);
+    const radius = Math.max(19, phone || touch ? 22 * scale : 0);
+    return pickLeadTarget(draft.type, draft.validTargetIds, parts, links, point, radius);
+  }, [buildRef, canvasRef, phone]);
+
   // Global pointer move & up listeners so dragging from tray or rotating works smoothly
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
@@ -260,19 +282,33 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
 
       const current = interactionRef.current;
       if (current.kind === 'connect') {
-        if (phone && e.target !== canvasRef.current) return;
-        interact({ type: 'aim', point: pt });
+        if (!e.isPrimary || (phone && e.target !== canvasRef.current)) return;
+        const press = linkPress.current;
+        if (press) {
+          if (e.pointerId !== press.pointerId) return;
+          if (!press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+          press.moved = true;
+        }
+        const hoverId = leadTarget(current.draft, pt, e.pointerType === 'touch')?.id;
+        interact({ type: 'aim', point: pt, hoverId });
         repaint();
         return;
       }
 
       const drag = isPartDrag(current) ? current : null;
-      if (!drag && runRef.current.mode === 'build' && e.pointerType === 'mouse' && e.target === canvasRef.current) {
+      if (current.kind === 'idle' && runRef.current.mode === 'build' && e.pointerType === 'mouse') {
         const canvas = canvasRef.current;
-        const ctx = canvas?.getContext('2d');
-        if (canvas && ctx) {
-          const line = pickLink(ctx, linkPaths.current, buildRef.current.links, pt, 0);
-          canvas.style.cursor = line && !level?.links.some(l => l.id === line.id) ? 'pointer' : 'default';
+        const { parts, links } = buildRef.current;
+        const hover = e.target === canvas ? pickConnector(parts, links, pt) : undefined;
+        const previous = selectionRef.current.hover;
+        if (previous?.part !== hover?.part || previous?.type !== hover?.type) {
+          selectionRef.current = { ...selectionRef.current, hover };
+          repaint();
+        }
+        if (canvas && e.target === canvas) {
+          const ctx = canvas.getContext('2d');
+          const line = !hover && ctx && pickLink(ctx, linkPaths.current, links, pt, 0);
+          canvas.style.cursor = hover || (line && !level?.links.some(l => l.id === line.id)) ? 'pointer' : 'default';
         }
       }
       if (!drag || e.pointerId !== drag.pointerId) return;
@@ -310,8 +346,21 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     };
 
     const onPointerUp = (event: PointerEvent) => {
-      // Let the browser handle its own range thumb, including dragging off the track.
       const current = interactionRef.current;
+      const press = linkPress.current;
+      if (current.kind === 'connect' && press?.pointerId === event.pointerId) {
+        linkPress.current = null;
+        if (event.type === 'pointercancel') return cancelLink();
+        // A tap arms the port for a second tap (or the phone list). A drag
+        // ends on release and never moves the machine it started on.
+        if (!press.moved && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 6) return;
+        const pt = clientToBoard(event.clientX, event.clientY);
+        const target = leadTarget(current.draft, pt, event.pointerType === 'touch');
+        if (target) completeLink(target);
+        else cancelLink();
+        return;
+      }
+      // Let the browser handle its own range thumb, including dragging off the track.
       if (current.kind === 'resize' && event.pointerId === current.pointerId) {
         interact({ type: 'finish' });
         dispatch({ type: event.type === 'pointercancel' ? 'cancel' : 'commit' });
@@ -356,12 +405,12 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
       window.removeEventListener('pointercancel', onPointerUp);
     };
   }, [clientToBoard, editPart, canResizeAll, level, repaint, runRef, buildRef, canvasRef, linkPaths, dispatch,
-    interact, setSelectedId, phone, choosePart, showToastMsg]);
+    interact, setSelectedId, phone, choosePart, showToastMsg, leadTarget, completeLink, cancelLink]);
 
   // Canvas pointer down: select, drag, rotate handle, or complete link
   const handleCanvasPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLCanvasElement>, rings: LinkTarget[], beginPan?: (e: ReactPointerEvent<HTMLCanvasElement>) => void) => {
-      if (runRef.current.mode !== 'build' || !e.isPrimary || isPointerEditing(interactionRef.current)) return;
+      if (runRef.current.mode !== 'build' || !e.isPrimary || e.button !== 0 || isPointerEditing(interactionRef.current)) return;
       const current = interactionRef.current;
       if (current.kind === 'place') {
         handleStartSpawn(current.type, current.props, e);
@@ -386,6 +435,13 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
 
       const draft = current.kind === 'connect' ? current.draft : null;
       if (draft) {
+        if (draft.type === 'power' || draft.type === 'wire') {
+          const target = leadTarget(draft, pt, e.pointerType === 'touch');
+          if (target) completeLink(target);
+          else if (beginPan) beginPan(e);
+          else cancelLink();
+          return;
+        }
         const hit = draft.type === 'rope' ? pick(10) : undefined;
         if (hit?.type === 'pulley') {
           interact({ type: 'route', pulleyId: hit.id });
@@ -415,11 +471,12 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
       }
 
       setSelectedLine(null);
+      selectionRef.current = { ...selectionRef.current, hover: undefined };
       // Check rotate handle of currently selected part first
       if (selectionRef.current.partId) {
         const sel = buildRef.current.parts.find((p) => p.id === selectionRef.current.partId);
         if (sel && !sel.locked && PART_CATALOG[sel.type].rotatable) {
-          const { handle } = selectionFrame(sel);
+          const { handle } = editFrame(sel, buildRef.current.links);
           if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= Math.max(22, touchPadding)) {
             soundEngine.playUiClick(610);
             interact({ type: 'begin', interaction: {
@@ -438,6 +495,25 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
         }
       }
 
+      const { parts, links } = buildRef.current;
+      const fitting = pickConnector(parts, links, pt, touchPadding);
+      if (fitting) {
+        const { part, type } = fitting;
+        const option = getValidLinkInfo(part, parts, level?.links, undefined, type);
+        if (option) {
+          setSelectedId(null);
+          startLink(part, option);
+          linkPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+        } else {
+          setSelectedId(part.id);
+          if (level?.links.some(l => l.type === type && l.toId === part.id)) showToastMsg('This connection is fixed.');
+          else if (type === 'power') showToastMsg(isSupply(part.type)
+            ? 'No power plugs available.' : 'Connect this plug to a generator or solar panel.');
+          else showToastMsg(PART_CATALOG[part.type].wireSource
+            ? 'No signal jacks available.' : 'Connect this jack to a teal sender pin.');
+        }
+        return;
+      }
       const hit = pick(8);
       if (!hit) {
         const ctx = e.currentTarget.getContext('2d');
@@ -484,7 +560,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
       } });
     },
     [clientToBoard, isSandbox, level, cancelLink, startLink, showToastMsg, repaint, runRef, buildRef, linkPaths,
-      completeLink, handleStartSpawn, interact, setSelectedId, setSelectedLine]
+      completeLink, handleStartSpawn, interact, setSelectedId, setSelectedLine, leadTarget]
   );
 
   return { interaction, interactionRef, selection, selectionRef, setSelectedId, cancelInteraction,

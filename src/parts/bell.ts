@@ -22,7 +22,7 @@ export const bell: PartModule<'bell'> = {
   punchTarget: true,
   ports: {
     rope: part => ({ x: part.x, y: part.y - 24 }),
-    wire: part => ({ x: part.x + 25 * Math.cos(part.angle), y: part.y + 25 * Math.sin(part.angle) }),
+    wire: part => ({ x: part.x + 33 * Math.cos(part.angle), y: part.y + 33 * Math.sin(part.angle) }),
   },
   afterStep(part, { punched, contacts, markGoal }) {
     if (part.goalTriggered || part.props?.requiresPull) return;
