@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ALL_LEVELS, nextInSet } from './levels/campaignLevels';
-import { loadCampaignProgress, recordPuzzleResult } from './levels/campaignProgress';
+import { loadCampaignProgress, recordPuzzleResult, unlockByCode, unlockedLevelIds } from './levels/campaignProgress';
 import { CampaignMenu } from './components/CampaignMenu';
 import { WorkshopErrorBoundary } from './components/WorkshopErrorBoundary';
 import { soundEngine } from './audio/soundEngine';
@@ -50,15 +50,26 @@ export const App: React.FC = () => {
     return result.bests;
   }, []);
 
+  function openLevel(levelId: number, pitch = 620) {
+    if (!unlockedLevelIds(progressRef.current).has(levelId)) return;
+    soundEngine.playUiClick(pitch);
+    setScreen({ view: 'level', levelId });
+  }
+
   if (screen.view === 'menu') {
     return (
       <CampaignMenu
         completedIds={progress.completed}
+        unlockedIds={unlockedLevelIds(progress)}
         records={progress.records}
         returnToId={screen.returnToId}
-        onSelectLevel={(levelId) => {
-          soundEngine.playUiClick(620);
-          setScreen({ view: 'level', levelId });
+        onSelectLevel={openLevel}
+        onUnlock={target => {
+          const updated = unlockByCode(progressRef.current, target);
+          progressRef.current = updated;
+          setProgress(updated);
+          if (target === 'all') soundEngine.playUiClick(680);
+          else openLevel(target);
         }}
         onOpenSandbox={() => {
           soundEngine.playUiClick(660);
@@ -96,8 +107,7 @@ export const App: React.FC = () => {
       onLevelComplete={handleLevelComplete}
       onNextLevel={() => {
         if (nextLevel) {
-          soundEngine.playUiClick(680);
-          setScreen({ view: 'level', levelId: nextLevel.id });
+          openLevel(nextLevel.id, 680);
         } else {
           setScreen({ view: 'menu', returnToId: currentLevel.id });
         }

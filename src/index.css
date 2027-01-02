@@ -249,7 +249,7 @@ button:disabled {
 }
 .utility-panel { left: 3.2%; gap: .09cqw; padding-inline: .5cqw; }
 .workshop:not(.sandbox) .utility-panel { padding-block: .13cqw; }
-.workshop:not(.sandbox) .utility-panel button { height: 2.45cqw; }
+.workshop:not(.sandbox) .utility-panel button { min-width: 2.45cqw; height: 2.45cqw; }
 .utility-divider { width: 1px; height: 1.5cqw; margin-inline: .18cqw; background: var(--border-soft); }
 .board-controls button {
   display: flex;
@@ -303,9 +303,31 @@ button:disabled {
   width: 100%;
   padding: .36cqw .25cqw 0;
   color: #434a48;
-  font-size: 1.03cqw;
+  font-size: .96cqw;
+  letter-spacing: -.012em;
   font-weight: 450;
   white-space: nowrap;
+}
+.workshop-code {
+  display: inline-block;
+  margin-left: .5em;
+  padding-left: .5em;
+  border-left: 1px solid #73655538;
+  color: var(--teal-dark);
+  font-size: .92em;
+  white-space: nowrap;
+}
+.mobile-caption .workshop-code {
+  margin: 0;
+  padding: 0 .55em;
+  border: none;
+  border-radius: 6px;
+  background: var(--teal-soft);
+}
+.workshop-code b, .victory-code b {
+  letter-spacing: .06em;
+  -webkit-user-select: all;
+  user-select: all;
 }
 .workshop-backdrop { display: none; }
 @media (width > 1100px) and (height > 560px) {

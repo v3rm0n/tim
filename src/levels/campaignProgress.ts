@@ -1,9 +1,16 @@
+import { ALL_LEVELS } from './campaignLevels';
+
 const COMPLETED_KEY = 'tim_completed_levels_v1';
 const RECORDS_KEY = 'tim_puzzle_records_v1';
+const CODE_UNLOCKS_KEY = 'tim_code_unlocks_v1';
 
 export type PuzzleRecord = { parts: number; seconds: number };
 export type PersonalBests = { parts: boolean; time: boolean };
-type CampaignProgress = { completed: Set<number>; records: Map<number, PuzzleRecord> };
+type CampaignProgress = {
+  completed: Set<number>;
+  records: Map<number, PuzzleRecord>;
+  codeUnlocks: Set<number>;
+};
 
 function readStorage(key: string): unknown {
   try {
@@ -14,6 +21,11 @@ function readStorage(key: string): unknown {
   }
 }
 
+function readIds(key: string): Set<number> {
+  const ids = readStorage(key);
+  return new Set(Array.isArray(ids) ? ids.filter(Number.isSafeInteger) : []);
+}
+
 function isPuzzleRecord(value: unknown): value is PuzzleRecord {
   if (!value || typeof value !== 'object') return false;
   const { parts, seconds } = value as Partial<PuzzleRecord>;
@@ -22,8 +34,7 @@ function isPuzzleRecord(value: unknown): value is PuzzleRecord {
 }
 
 export function loadCampaignProgress(): CampaignProgress {
-  const old = readStorage(COMPLETED_KEY);
-  const completed = new Set<number>(Array.isArray(old) ? old.filter(Number.isSafeInteger) : []);
+  const completed = readIds(COMPLETED_KEY);
   const records = new Map<number, PuzzleRecord>();
   const savedRecords = readStorage(RECORDS_KEY);
   if (savedRecords && typeof savedRecords === 'object' && !Array.isArray(savedRecords)) {
@@ -34,7 +45,30 @@ export function loadCampaignProgress(): CampaignProgress {
       records.set(puzzle, record);
     }
   }
-  return { completed, records };
+  return { completed, records, codeUnlocks: readIds(CODE_UNLOCKS_KEY) };
+}
+
+export function unlockedLevelIds({ completed, codeUnlocks }: CampaignProgress): Set<number> {
+  const unlocked = new Set<number>();
+  for (const [index, level] of ALL_LEVELS.entries()) {
+    // Older saves can have gaps. Each win opens its immediate successor in display order.
+    if (index === 0 || completed.has(level.id) || completed.has(ALL_LEVELS[index - 1].id) || codeUnlocks.has(level.id)) {
+      unlocked.add(level.id);
+    }
+  }
+  return unlocked;
+}
+
+export function unlockByCode(progress: CampaignProgress, target: number | 'all'): CampaignProgress {
+  const codeUnlocks = target === 'all'
+    ? new Set(ALL_LEVELS.map(level => level.id))
+    : new Set(progress.codeUnlocks).add(target);
+  try {
+    localStorage.setItem(CODE_UNLOCKS_KEY, JSON.stringify([...codeUnlocks]));
+  } catch {
+    // Codes also work for this session when browser storage is unavailable.
+  }
+  return { ...progress, codeUnlocks };
 }
 
 export function recordPuzzleResult(progress: CampaignProgress, id: number, run: PuzzleRecord) {
@@ -56,5 +90,5 @@ export function recordPuzzleResult(progress: CampaignProgress, id: number, run: 
   } catch {
     // The records are still available for the open session.
   }
-  return { progress: { completed, records }, bests };
+  return { progress: { ...progress, completed, records }, bests };
 }

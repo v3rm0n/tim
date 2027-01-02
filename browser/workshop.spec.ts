@@ -2,7 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function openPuzzle(page: Page, name: RegExp) {
   await page.goto('/');
-  await page.locator('.level-tiles').getByRole('button', { name }).click();
+  const tile = page.locator('.level-tiles').getByRole('button', { name });
+  if (await tile.isDisabled()) await page.keyboard.type('iddqd');
+  await tile.click();
   await expect(page.locator('.playfield > canvas')).toBeVisible();
 }
 
@@ -29,7 +31,73 @@ async function playToWin(page: Page, level: string) {
   await expect(page.getByRole('dialog', { name: new RegExp(`Level ${level} complete`, 'i') })).toBeVisible({ timeout: 10000 });
 }
 
-test('puzzle tiles keep the illustration, number and best score separate', async ({ page }) => {
+test('only winning the first puzzle opens the second and reveals its reusable code', async ({ page }) => {
+  await page.goto('/');
+  const tiles = page.locator('.level-tiles');
+  const first = tiles.getByRole('button', { name: /first roll/i });
+  const second = tiles.getByRole('button', { name: /domino effect/i });
+  await expect(tiles.locator('button:disabled .level-lock')).toHaveCount(59);
+  await expect(first).toBeEnabled();
+  await expect(first).toContainText('Code RIVET');
+  await expect(second).toBeDisabled();
+  await expect(second).toHaveAccessibleName(/locked/i);
+  await expect(second).not.toContainText('BRASS');
+  await first.click();
+  await expect(page.locator('.level-caption')).toContainText('Code RIVET');
+  await page.getByTitle('Back to Workshop Menu').click();
+  await expect(second).toBeDisabled();
+  await first.click();
+  await dropPart(page, /plank, 2 remaining/i, 520, 340);
+  await page.keyboard.press('e');
+  await dropPart(page, /plank, 1 remaining/i, 700, 440);
+  await page.keyboard.press('e');
+  await playToWin(page, '01');
+  await expect(page.getByRole('dialog')).toContainText('Level 02 code BRASS');
+  await page.getByRole('button', { name: 'Next Level' }).click();
+  await expect(page.locator('.level-caption')).toContainText('Code BRASS');
+  await page.reload();
+  await expect(first).toBeEnabled();
+  await expect(second).toBeEnabled();
+  await expect(second).toHaveAttribute('aria-current', 'step');
+  await expect(tiles.locator('button:disabled')).toHaveCount(58);
+  await expect(page.locator('.campaign-progress')).toContainText('1 / 55');
+});
+
+test('a level code opens only its puzzle, and typing iddqd enables the full picker without wins', async ({ page }) => {
+  await page.goto('/');
+  const tiles = page.locator('.level-tiles');
+  await page.getByRole('button', { name: 'Enter level code' }).click();
+  const code = page.getByRole('textbox', { name: 'Level code' });
+  await expect(code).toBeFocused();
+  await code.fill('WRONG');
+  await code.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Unknown code');
+  await expect(tiles.locator('button:disabled')).toHaveCount(59);
+  await code.fill(' lathe ');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.locator('.level-caption')).toContainText('LEVEL 07 · UP & AWAY');
+  await expect(page.locator('.level-caption')).toContainText('Code LATHE');
+  await page.reload();
+  await expect(tiles.locator('button:enabled')).toHaveCount(2);
+  await expect(tiles.getByRole('button', { name: /up & away/i })).toBeEnabled();
+  await expect(tiles.getByRole('button', { name: /magnetic shift/i })).toBeDisabled();
+  await page.keyboard.type('iDdQd');
+  await expect(page.getByRole('status')).toContainText('All levels unlocked');
+  await expect(tiles.locator('button:enabled')).toHaveCount(60);
+  await page.reload();
+  await expect(tiles.locator('.level-lock, .level-complete, .level-best')).toHaveCount(0);
+  await expect(page.locator('.campaign-progress')).toContainText('0 / 55');
+  await tiles.getByRole('button', { name: /the indirect masterpiece/i }).click();
+  await expect(page.locator('.level-caption')).toContainText('Code CHAIN');
+  for (const [width, height] of [[1440, 900], [1101, 561]]) {
+    await page.setViewportSize({ width, height });
+    const tools = (await page.locator('.utility-panel').boundingBox())!;
+    const transport = (await page.locator('.transport-panel').boundingBox())!;
+    expect(tools.x + tools.width).toBeLessThan(transport.x);
+  }
+});
+
+test('puzzle tiles fit the illustration, number, best score and current code', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('tim_puzzle_records_v1', '{"1":{"parts":2,"seconds":13.5}}');
   });
@@ -48,6 +116,12 @@ test('puzzle tiles keep the illustration, number and best score separate', async
     expect(score.x).toBeGreaterThan(box.x);
     expect(score.x + score.width).toBeLessThan(box.x + box.width);
     expect(score.y + score.height).toBeLessThan(box.y + box.height);
+    const current = page.locator('.level-tiles button[aria-current="step"]');
+    const bounds = (await current.boundingBox())!;
+    const code = (await current.locator('.level-code').boundingBox())!;
+    expect(code.x).toBeGreaterThan(bounds.x);
+    expect(code.x + code.width).toBeLessThan(bounds.x + bounds.width);
+    expect(code.y + code.height).toBeLessThan(bounds.y + bounds.height);
   }
 });
 

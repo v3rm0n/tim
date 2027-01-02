@@ -31,6 +31,7 @@ import { useSandboxFiles } from './useSandboxFiles';
 import { PartsTray } from './PartsTray';
 import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
 import { levelNumber } from '../levels/campaignLevels';
+import { LEVEL_CODES } from '../levels/levelCodes';
 import type { PersonalBests } from '../levels/campaignProgress';
 import { PartThumbnail } from './PartThumbnail';
 import { VictoryModal } from './VictoryModal';
@@ -471,8 +472,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   }
 
   const puzzleNumber = level ? levelNumber(level.id) : 0;
+  const code = level && <span className="workshop-code">Code <b>{LEVEL_CODES[level.id]}</b></span>;
   const levelCaption = level
-    ? `LEVEL ${String(puzzleNumber).padStart(2, '0')} · ${level.title}`
+    ? <>LEVEL {String(puzzleNumber).padStart(2, '0')} · {level.title}{code}</>
     : 'SANDBOX';
 
   const messageOnRight = !phone && level?.parts.some(p => {
@@ -621,7 +623,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             toast={toast}
             connection={draft ? { type: draft.type, text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
           />
-          <span className="mobile-caption">{level ? `${puzzleNumber} · ${level.title}` : 'SANDBOX'}</span>
+          <span className="mobile-caption">{level ? <>{puzzleNumber} · {level.title} {code}</> : 'SANDBOX'}</span>
           {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (
             <span className="touch-tip">Tap to add a part or drag it into place.</span>
           )}

@@ -25,7 +25,7 @@ interface TopTransportBarProps {
   mode: 'build' | 'play';
   paused: boolean;
   simSpeed: SimSpeed;
-  caption: string;
+  caption: React.ReactNode;
   isSandbox: boolean;
   onPlay: () => void;
   onTogglePause: () => void;

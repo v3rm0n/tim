@@ -120,7 +120,7 @@ Preinstalled belts reserve their driver hubs. This keeps the gear gaps meaningfu
 
 ## Optional challenges
 
-The [five challenges](../src/levels/challengeLevels.ts) have their own progress count and are always available. Their trays allow plank, conveyor and fuse length adjustment. The final reference build uses eight pieces and five player connections.
+The [five challenges](../src/levels/challengeLevels.ts) have their own progress count. Solving Midnight Special unlocks the first challenge, and each win opens the next. Their trays allow plank, conveyor and fuse length adjustment. The final reference build uses eight pieces and five player connections.
 
 | Level | Decision for the player |
 | --- | --- |

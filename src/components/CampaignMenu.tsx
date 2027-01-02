@@ -1,21 +1,25 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Bell, Play, Wrench } from 'lucide-react';
+import { Bell, LockKeyhole, Play, Wrench } from 'lucide-react';
 import { LevelDefinition } from '../types/game';
 import { ALL_LEVELS, CAMPAIGN_LEVELS, levelNumber } from '../levels/campaignLevels';
+import { LEVEL_CODES } from '../levels/levelCodes';
 import type { PuzzleRecord } from '../levels/campaignProgress';
 import { paintCampaignBackdrop } from '../renderer/campaignBackdrop';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import workshopMark from '../../assets/icon.svg';
 import { AudioControls } from './AudioControls';
+import { LevelCodeEntry } from './LevelCodeEntry';
 import { PartThumbnail } from './PartThumbnail';
 import { workshopPorts } from '../engine/connectors';
 import './CampaignMenu.css';
 
 interface CampaignMenuProps {
   completedIds: Set<number>;
+  unlockedIds: Set<number>;
   records: Map<number, PuzzleRecord>;
   returnToId?: number;
   onSelectLevel: (levelId: number) => void;
+  onUnlock: (target: number | 'all') => void;
   onOpenSandbox: () => void;
 }
 
@@ -53,9 +57,9 @@ function MenuBackdrop() {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
-export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel, onOpenSandbox }: CampaignMenuProps) {
+export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, onSelectLevel, onUnlock, onOpenSandbox }: CampaignMenuProps) {
   const solved = (group: LevelDefinition[]) => group.filter(l => completedIds.has(l.id)).length;
-  const nextLevel = ALL_LEVELS.find(l => !completedIds.has(l.id));
+  const nextLevel = ALL_LEVELS.find(l => unlockedIds.has(l.id) && !completedIds.has(l.id));
   const start = ALL_LEVELS.find(l => l.id === returnToId) ?? nextLevel ?? ALL_LEVELS[0];
   const initialPage = PAGES.findIndex(page => page.some(group => group.act === start.act));
   const [page, setPage] = useState(initialPage);
@@ -116,9 +120,10 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
                   <span>{padded(levelNumber(nextLevel.id))} · {nextLevel.title}</span>
                 </button>
               )}
+              <LevelCodeEntry onUnlock={onUnlock} />
               <button onClick={onOpenSandbox} className="frosted-pill sandbox-open" aria-label="Sandbox Mode">
                 <Wrench aria-hidden="true" />
-                <span>Sandbox<span className="sandbox-suffix"> Mode</span></span>
+                <span>Sandbox</span>
               </button>
               <AudioControls menu />
             </div>
@@ -156,9 +161,12 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
                       <div className="level-tiles">
                         {actLevels.map(lvl => {
                           const done = completedIds.has(lvl.id);
+                          const locked = !unlockedIds.has(lvl.id);
                           const isCurrent = lvl === nextLevel;
-                          const num = padded(levelNumber(lvl.id));
+                          const number = levelNumber(lvl.id);
+                          const num = padded(number);
                           const label = `${num} · ${lvl.title}`;
+                          const status = locked ? ', locked' : done ? ', completed' : isCurrent ? `, code ${LEVEL_CODES[lvl.id]}` : '';
                           const record = records.get(lvl.id);
                           const parts = record && `${record.parts} ${record.parts === 1 ? 'part' : 'parts'}`;
                           const time = record && `${record.seconds.toFixed(1)}s`;
@@ -167,11 +175,14 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
                           return (
                             <button
                               key={lvl.slug}
+                              disabled={locked}
                               onClick={() => onSelectLevel(lvl.id)}
-                              aria-label={`${label}${done ? ', completed' : ''}${score ? `, best ${score}` : ''}`}
-                              title={`${label} — ${lvl.goalDescription}${score ? ` Best ${score}` : ''}`}
+                              aria-label={`${label}${status}${score ? `, best ${score}` : ''}`}
+                              title={locked ? `${label} — Finish level ${padded(number - 1)} or enter a code.`
+                                : `${label} — ${lvl.goalDescription}${score ? ` Best ${score}` : ''}`}
                               aria-current={isCurrent ? 'step' : undefined}
                             >
+                              {locked && <LockKeyhole className="level-lock" aria-hidden="true" />}
                               {done && (
                                 <span className="level-complete" title="Completed">
                                   <Bell aria-hidden="true" size="62%" fill="currentColor" />
@@ -183,6 +194,7 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
                                   load={lvl.iconLoad} size={100} levelIcon />
                               </span>
                               <span className="level-number">{num}<span> · {lvl.title}</span></span>
+                              {isCurrent && <span className="level-code"><span>Code </span><b>{LEVEL_CODES[lvl.id]}</b></span>}
                               {score && <span className="level-best">{parts}<span> · </span>{time}</span>}
                             </button>
                           );

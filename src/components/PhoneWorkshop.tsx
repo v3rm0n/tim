@@ -3,6 +3,7 @@ import { Check, Download, Flag, Info, LayoutGrid, Lightbulb, Link2Off, Menu,
   Pause, Play, Redo2, RotateCcw, Scan, TimerReset, Trash2, Undo2, Upload, Volume2, Wrench, X, ZoomIn } from 'lucide-react';
 import type { BoardInteraction } from '../engine/boardInteraction';
 import { PART_CATALOG, partDescription } from '../engine/partCatalog';
+import { LEVEL_CODES } from '../levels/levelCodes';
 import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
 import type { LevelDefinition, PartLink } from '../types/game';
 import { AudioControls } from './AudioControls';
@@ -190,7 +191,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
       {sheet === 'sound' && <PhoneDialog title="Sound" onClose={close}>
         <AudioControls inline />
       </PhoneDialog>}
-      {sheet === 'goal' && level && <PhoneDialog title={title} caption={'Level ' + num} onClose={close}>
+      {sheet === 'goal' && level && <PhoneDialog title={title} caption={`Level ${num} · Code ${LEVEL_CODES[level.id]}`} onClose={close}>
         <p>{level.goalDescription}</p>
         {progress && <p>{progress}</p>}
         {detail && <p>{detail}</p>}

@@ -101,7 +101,9 @@ Each puzzle has fixed scenery and a limited tray of parts. Any contraption that 
 - **Optional Challenges (Levels 56–60)** combine familiar parts in five independent puzzles.
 - **Sandbox Mode:** Blank pegboard, full palette, JSON export/import for saving and sharing contraptions.
 
-All levels are available from the start. Next Level advances across acts. Completing 55 or 60 returns to the level picker. The campaign and optional challenges have separate progress counts.
+Level 1 and Sandbox are open from the start. Each win opens the next puzzle in display order. Next Level advances across acts. Completing 55 or 60 returns to the level picker, with 56 unlocked after 55. The campaign and optional challenges have separate progress counts.
+
+Locked tiles show a padlock. The current puzzle shows its five-letter code, and the victory panel gives the next puzzle’s code. The key button accepts a code to open one puzzle. The `iddqd` cheat opens all puzzles. Only a win earns a bell or a personal best.
 
 ---
 

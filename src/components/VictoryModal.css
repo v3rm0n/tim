@@ -44,7 +44,17 @@
   font-variant-numeric: tabular-nums;
   color: #525452;
 }
-#victory-stats span { text-transform: uppercase; }
+#victory-stats span:first-child { text-transform: uppercase; }
+.victory-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 9px;
+  color: #735733;
+  font-size: 14px;
+  font-weight: 550;
+}
 .victory-best {
   display: block;
   margin-top: .4em;

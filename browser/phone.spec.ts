@@ -8,7 +8,9 @@ const button = (page: Page | Locator, name: string | RegExp) =>
 
 async function puzzle(page: Page, name: RegExp) {
   await page.goto('/');
-  await button(page.locator('.level-tiles'), name).tap();
+  const tile = button(page.locator('.level-tiles'), name);
+  if (await tile.isDisabled()) await page.keyboard.type('iddqd');
+  await tile.tap();
   await expect(button(page, 'Play')).toBeEnabled();
 }
 
@@ -40,6 +42,39 @@ async function swipe(page: Page, start: { x: number; y: number }, dx: number, dy
     await session.detach();
   }
 }
+
+test('the code button unlocks all puzzles on touch and the flag shows the current code', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await button(page, 'Enter level code').tap();
+  const code = page.getByRole('textbox', { name: 'Level code' });
+  await code.fill('iddqd');
+  await button(page, 'Unlock').tap();
+  await expect(page.getByRole('status')).toContainText('All levels unlocked');
+  await page.setViewportSize({ width: 568, height: 320 });
+  await button(page, '46–60').tap();
+  await button(page.locator('.level-tiles'), /the indirect masterpiece/i).tap();
+  await button(page, 'Goal and hint').tap();
+  await expect(page.getByRole('dialog')).toContainText('Level 60 · Code CHAIN');
+});
+
+test('level ranges and the code, sandbox and sound buttons fit narrow pickers', async ({ page }) => {
+  // Leave the longest title (level 60, save ID 20) on the play button.
+  await page.addInitScript(() => localStorage.setItem('tim_completed_levels_v1',
+    JSON.stringify(Array.from({ length: 60 }, (_, i) => i + 1).filter(id => id !== 20))));
+  await page.goto('/');
+  await page.locator('.menu-tools').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320, 568], [568, 320], [600, 320], [667, 375], [760, 390], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const buttons = page.locator('.menu-header button:visible');
+    expect(await buttons.evaluateAll(nodes => nodes.every(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.left >= 0 && rect.right <= innerWidth && node.scrollWidth <= node.clientWidth;
+    })), `${width} × ${height}`).toBe(true);
+    await expect(button(page, 'Enter level code')).toBeInViewport({ ratio: 1 });
+  }
+});
 
 test('touch placement guides follow the snapped center and respect the saved switch', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });

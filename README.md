@@ -4,7 +4,7 @@
 
 [Play the game](https://tim.maido.io/) · [Design plan and original concept art](docs/design-plan.md)
 
-Build a chain reaction on a birch pegboard. All 60 puzzles are open from the start. Play the 55-level campaign across eleven acts or try five optional challenges. Your progress and the last build for each puzzle and the sandbox are saved in this browser. Use **Clear board** to start over or JSON export and import to keep a separate copy of a sandbox build.
+Build a chain reaction on a birch pegboard. Start with **First Roll** or open the sandbox. Solving each puzzle unlocks the next one through 55 campaign levels and five optional challenges. Your progress and the last build for each puzzle and the sandbox are saved in this browser. Use **Clear board** to start over or JSON export and import to keep a separate copy of a sandbox build.
 
 The first puzzles use two parts. Start by joining ramps, then try a bank shot and a two-fan return trip. Every tray has a working solution that uses every piece. Another build counts if it meets the goals on the flag. During Play, watch the counters to see how far a ball traveled along its route or whether a motor started its conveyor.
 
@@ -22,7 +22,9 @@ Act 10, **Animal Antics**, starts at puzzle 46. Startle a mouse across a gap, lu
 
 Act 11, **Clockwork Chaos**, starts at puzzle 51. Wind a jack-in-the-box, pull a light bulb on and catch its beam with a solar panel. In **Midnight Special**, use that power to send a mouse home.
 
-Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds five optional challenges, **56–60**. Combine six to eight parts and adjust plank, conveyor and fuse lengths to fit the machine. A brass bell marks each puzzle you’ve solved. The teal play arrow points to the first unsolved puzzle.
+Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups of acts. The last row holds five optional challenges, **56–60**. Combine six to eight parts and adjust plank, conveyor and fuse lengths to fit the machine. A brass bell marks each puzzle you’ve solved. A padlock marks a locked puzzle. The teal play arrow points to the first unsolved puzzle.
+
+To pick up on another device, choose **Code** (the key icon) on the level picker and enter the puzzle’s five-letter code. Find it beside the level title or under the flag on landscape phones. The victory screen shows the next puzzle’s code. Type `iddqd` on the picker or enter it under **Code** to unlock all 60 puzzles. This browser remembers code unlocks separately from wins and best scores.
 
 Drag parts from the tray and tap a piece to edit it. Use the arrow keys to move the selected part one step. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. A red border means the piece overlaps another part and the drop will be canceled.
 
