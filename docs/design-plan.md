@@ -121,6 +121,9 @@ All concept art sheets are preserved in `docs/concept-art/` as the permanent vis
 - `docs/concept-art/pass3-a-title-campaign.jpg` — Title & 3-Act Campaign Level Select layout
 - `docs/concept-art/pass3-b-sandbox-mode.jpg` — Sandbox categorized 2-column toolbox & Lock Piece toggle
 - `docs/concept-art/pass3-c-material-vfx-study.jpg` — Close-up motor/belt, laser/mirror/sensor, fan airflow, and overlap warning cues
+- `docs/concept-art/pass4-a-connectors-kit.jpg` — Updated connector kit sheet organizing all 17 power- and signal-capable parts into four hardware families: **Gives Power** (recessed amber-gold & brass 2-hole outlets on Generator and Solar Panel), **Takes Power + Signal** (dangling braided amber-gold 2-prong brass plugs + recessed petrol-teal/porcelain input jacks on Motor, Fan, Magnet, and Laser), **Gives Signal** (protruding petrol-teal collars with single brass mono sender pins on Trip Switch, Light Sensor, Mouse Hole, Fuse, Pin, and Balloon), and **Takes Signal** (recessed petrol-teal & white porcelain circular input jacks on Flashlight, Trapdoor, Conveyor, Candle, and Bell)
+- `docs/concept-art/pass4-b-connector-closeup-study.jpg` — 4-panel macro close-up study showing mating amber-gold outlets & 2-prong plugs, petrol-teal sender pins & porcelain input jacks, all three systems (belt + power + signal) coexisting cleanly on the Electric Motor, and Build-mode port-matching highlights
+- `docs/concept-art/pass4-c-hero-board-power-signals.jpg` — Updated full workshop hero board (`LEVEL 38 · POWER & SIGNALS`) demonstrating power outlets/plugs, signal sender pins/jacks, rotary belt hubs, and braided flax ropes at gameplay and tray-icon scale
 - `docs/concept-art/sprites-sheet-1.jpg` & `docs/concept-art/sprites-sheet-2.jpg` — Isolated white-background sprite source sheets
 
 
