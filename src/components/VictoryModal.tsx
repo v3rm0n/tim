@@ -12,6 +12,7 @@ interface VictoryModalProps {
   elapsedSeconds: number;
   bests?: PersonalBests;
   hasNextLevel: boolean;
+  playtest?: boolean;
   onNextLevel: () => void;
   onReplay: () => void;
 }
@@ -23,12 +24,14 @@ export function VictoryModal({
   elapsedSeconds,
   bests,
   hasNextLevel,
+  playtest,
   onNextLevel,
   onReplay,
 }: VictoryModalProps) {
   const padded = String(levelNumber).padStart(2, '0');
   // The final campaign win also opens the first optional challenge in the picker.
-  const unlocked = ALL_LEVELS[levelNumber];
+  const unlocked = levelNumber ? ALL_LEVELS[levelNumber] : undefined;
+  const title = levelNumber ? `Level ${padded} complete` : playtest ? 'Playtest complete' : 'Puzzle complete';
   const records = [bests?.parts && 'Fewest parts', bests?.time && 'Fastest time'].filter(Boolean);
 
   return (
@@ -36,11 +39,11 @@ export function VictoryModal({
       <section
         className="victory-panel frosted-pill"
         role="dialog"
-        aria-label={`Level ${padded} complete, ${levelTitle}`}
+        aria-label={`${title}, ${levelTitle}`}
         aria-describedby="victory-stats"
       >
         <VictoryBell />
-        <h2>LEVEL {padded} COMPLETE</h2>
+        <h2>{title.toUpperCase()}</h2>
         <p id="victory-stats">
           <span>{partsUsed} {partsUsed === 1 ? 'part' : 'parts'} used</span> · {elapsedSeconds.toFixed(1)}s
           {records.length > 0 && <strong className="victory-best">New best · {records.join(' · ')}</strong>}
@@ -53,7 +56,7 @@ export function VictoryModal({
         </p>
         <div className="victory-actions">
           <button type="button" className="victory-next" onClick={onNextLevel} autoFocus>
-            {hasNextLevel ? (
+            {playtest ? 'Back to creator' : hasNextLevel ? (
               <>Next Level <ArrowRight aria-hidden="true" /></>
             ) : (
               <><LayoutGrid aria-hidden="true" /> All Levels</>

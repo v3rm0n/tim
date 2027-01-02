@@ -1,6 +1,6 @@
 import { useState, type ComponentProps } from 'react';
 import { Check, Download, Flag, Info, LayoutGrid, Lightbulb, Link2Off, Menu,
-  Pause, Play, Redo2, RotateCcw, Scan, TimerReset, Trash2, Undo2, Upload, Volume2, Wrench, X, ZoomIn } from 'lucide-react';
+  Pause, Play, Puzzle, Redo2, RotateCcw, Scan, TimerReset, Trash2, Undo2, Upload, Volume2, Wrench, X, ZoomIn } from 'lucide-react';
 import type { BoardInteraction } from '../engine/boardInteraction';
 import { PART_CATALOG, partDescription } from '../engine/partCatalog';
 import { LEVEL_CODES } from '../levels/levelCodes';
@@ -64,10 +64,15 @@ function WorkshopMenu({ transport: t, open, close, showUndo }: {
   return (
     <PhoneDialog title={t.isSandbox ? 'Sandbox' : 'Workshop'} onClose={close}>
       <div className="phone-options">
-        <button title="Back to Workshop Menu" onClick={t.onBack}><LayoutGrid />Levels</button>
+        <button title={t.playtest ? 'Back to creator' : 'Back to Workshop Menu'} onClick={t.onBack}>
+          <LayoutGrid />{t.playtest ? 'Creator' : 'Levels'}
+        </button>
         <button onClick={() => open('sound')}><Volume2 />Sound</button>
         <ViewOptions {...t.viewOptions} />
         {t.isSandbox ? <>
+          {t.onCreatePuzzle && <button onClick={action(t.onCreatePuzzle)} disabled={t.mode !== 'build'}>
+            <Puzzle />Create puzzle
+          </button>}
           <button title="Export contraption JSON" onClick={action(t.onSaveSandbox)}><Download />Export</button>
           <button title="Import contraption JSON" onClick={action(t.onLoadSandbox)}><Upload />Import</button>
         </> : <AutoReset transport={t} />}
@@ -91,8 +96,9 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
   const fromTray = interaction.kind === 'move' && interaction.fromInventory;
   const selected = fromTray ? null : editor;
   const showParts = build && !draft && !selected && !line;
-  const num = String(number).padStart(2, '0');
-  const title = level ? titleCase(level.title) : 'Sandbox';
+  const custom = level?.act === 'custom';
+  const num = custom ? (t.playtest ? 'Test' : 'Goal') : String(number).padStart(2, '0');
+  const title = level ? (custom ? level.title : titleCase(level.title)) : 'Sandbox';
   const short = height < 296;
   const tiny = height < 248;
   const total = level?.objectives?.length;
@@ -163,7 +169,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
       </div>
 
       <div className="phone-right" onPointerDown={dismissIntro}>
-        <PhoneParts {...tray} active={showParts} sandbox={t.isSandbox} height={height} selected={armed}
+        <PhoneParts {...tray} active={showParts} sandbox={t.isSandbox} height={height} selected={interaction.kind === 'place' ? interaction : undefined}
           caption={level ? num + ' · ' + title : undefined} />
         {!build ? <>
           <div className="phone-cluster">
@@ -191,7 +197,8 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
       {sheet === 'sound' && <PhoneDialog title="Sound" onClose={close}>
         <AudioControls inline />
       </PhoneDialog>}
-      {sheet === 'goal' && level && <PhoneDialog title={title} caption={`Level ${num} · Code ${LEVEL_CODES[level.id]}`} onClose={close}>
+      {sheet === 'goal' && level && <PhoneDialog title={title} caption={custom
+        ? (t.playtest ? 'Playtest' : 'Shared puzzle') : `Level ${num} · Code ${LEVEL_CODES[level.id]}`} onClose={close}>
         <p>{level.goalDescription}</p>
         {progress && <p>{progress}</p>}
         {detail && <p>{detail}</p>}

@@ -40,6 +40,7 @@ import { PhoneWorkshop } from './PhoneWorkshop';
 import { TargetRings } from './PhoneConnections';
 import { connectionHint, linkTools } from './linkTools';
 import { useBoardZoom, usePhoneLayout } from './usePhoneLayout';
+import { PuzzleCreator } from './PuzzleCreator';
 
 const sandboxTips = new Set<PartType>([
   'mouse', 'cat', 'fishbowl', 'mouse_hole', 'jack_box', 'bulb', 'solar_panel',
@@ -61,6 +62,8 @@ const wireNotices = {
 interface WorkshopBoardProps {
   level?: LevelDefinition;
   isSandbox: boolean;
+  playtest?: boolean;
+  onTestPuzzle?: (level: LevelDefinition) => void;
   hasNextLevel?: boolean;
   onBack: () => void;
   onLevelComplete?: (levelId: number, partsUsed: number, elapsedSeconds: number) => PersonalBests;
@@ -97,23 +100,27 @@ function useWorkshopToggle(key: string, defaultEnabled = true) {
 export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   level,
   isSandbox,
+  playtest,
+  onTestPuzzle,
   hasNextLevel = false,
   onBack,
   onLevelComplete,
   onNextLevel,
 }) => {
   const [Simulation, setSimulation] = useState<typeof PhysicsSimulation>();
-  const canResizeAll = isSandbox || level?.act === 'bonus';
+  const [creating, setCreating] = useState(false);
+  const custom = level?.act === 'custom';
+  const canResizeAll = isSandbox || level?.act === 'bonus' || custom;
   // App keys each workshop by level, so history belongs to this board only.
-  const [history, dispatch] = useReducer(buildReducer, level, restoreBuildDraft);
+  const [history, dispatch] = useReducer(buildReducer, level, playtest ? initialBuild : restoreBuildDraft);
   const { parts, links, inventory } = history.draft ?? history.present;
   const portsFor = useMemo(() => workshopPorts(level, links), [level, links]);
   const savedBuild = useRef(history.present);
   useLayoutEffect(() => {
-    if (savedBuild.current === history.present) return;
+    if (playtest || savedBuild.current === history.present) return;
     saveBuildDraft(level, history.present);
     savedBuild.current = history.present;
-  }, [level, history.present]);
+  }, [level, history.present, playtest]);
   const editPart = useCallback((id: string, change: (part: PartInstance, board: PartInstance[]) => PartInstance, preview = false) => {
     dispatch({
       type: preview ? 'preview' : 'edit',
@@ -141,8 +148,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
 
   const [hintStep, setHintStep] = useState(0);
   const referencePart = level?.solutionParts?.[0];
-  const hintCount = referencePart ? 3 : 2;
-  const hintPlacement = hintStep === 3 ? referencePart : undefined;
+  const hintCount = (level?.hints.length ?? 0) + (referencePart ? 1 : 0);
+  const hintPlacement = hintStep === hintCount ? referencePart : undefined;
   const hintText = hintPlacement
     ? `The outline shows one place to put the ${PART_CATALOG[hintPlacement.type].name.toLowerCase()}.`
     : level?.hints[hintStep - 1];
@@ -474,9 +481,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       : 'Built-in power.';
   }
 
-  const puzzleNumber = level ? levelNumber(level.id) : 0;
-  const code = level && <span className="workshop-code">Code <b>{LEVEL_CODES[level.id]}</b></span>;
-  const levelCaption = level
+  const puzzleNumber = level && !custom ? levelNumber(level.id) : 0;
+  const code = level && !custom && <span className="workshop-code">Code <b>{LEVEL_CODES[level.id]}</b></span>;
+  const levelCaption = custom ? (playtest ? 'TEST · ' : '') + level.title : level
     ? <>LEVEL {String(puzzleNumber).padStart(2, '0')} · {level.title}{code}</>
     : 'SANDBOX';
 
@@ -489,14 +496,21 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const countdown = autoReset && resetRemaining !== null ? resetRemaining : null;
   const runStatus = [progress, countdown !== null && `Auto reset in ${countdown}s`].filter(Boolean).join(' · ');
   const transport: React.ComponentProps<typeof TopTransportBar> = {
-    physicsReady: !!Simulation, mode, paused, simSpeed, caption: levelCaption, isSandbox,
+    physicsReady: !!Simulation, mode, paused, simSpeed, caption: levelCaption, isSandbox, playtest,
+    onCreatePuzzle: () => {
+      if (isPointerEditing(interactionRef.current)) return;
+      cancelSandboxImport();
+      cancelInteraction();
+      setToast(null);
+      setCreating(true);
+    },
     onPlay: handlePlay, onTogglePause: handleTogglePause, onCycleSpeed: handleCycleSpeed, onReset: handleReset,
     canUndo: !history.draft && history.past.length > 0,
     canRedo: !history.draft && history.future.length > 0,
     onHistory: stepHistory, autoReset, onToggleAutoReset: handleToggleAutoReset, onBack,
     viewOptions: { placementGuides, togglePlacementGuides, ballTrails, toggleBallTrails, connectionHints, toggleConnectionHints },
     goalControl: level ? { visible: goalVisible, setVisible: setGoalVisible } : undefined,
-    hintControl: level ? {
+    hintControl: hintCount ? {
       label: hintStep === hintCount ? 'Hide puzzle hint' : `Show hint ${hintStep + 1} of ${hintCount}`,
       advance: () => {
         if (!phone) {
@@ -540,6 +554,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       <div ref={frame} className={`game-frame workshop${isSandbox ? ' sandbox' : ''}${phone ? ' phone' : ''}`}
         onPointerDownCapture={phone && mode === 'build' && runFailure ? () => setRunFailure(null) : undefined}
         style={{ '--extension': trayColumns * PEG_SPACING / BOARD_WIDTH } as React.CSSProperties}
+        data-custom={custom}
         data-caption={phone && caption}
         data-adjustable={canResizeAll || inventory.some(item => item.type === 'fuse')}>
         <canvas ref={backdropRef} className="workshop-backdrop" aria-hidden="true" />
@@ -627,7 +642,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             toast={toast}
             connection={draft ? { type: draft.type, text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
           />
-          <span className="mobile-caption">{level ? <>{puzzleNumber} · {level.title} {code}</> : 'SANDBOX'}</span>
+          <span className="mobile-caption">{level && !custom ? <>{puzzleNumber} · {level.title} {code}</> : levelCaption}</span>
           {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (
             <span className="touch-tip">Tap to add a part or drag it into place.</span>
           )}
@@ -640,6 +655,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         {wonInfo && level && (
           <VictoryModal
             levelNumber={puzzleNumber}
+            playtest={playtest}
             levelTitle={level.title}
             partsUsed={wonInfo.partsUsed}
             elapsedSeconds={wonInfo.elapsed}
@@ -650,6 +666,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           />
         )}
       </div>
+      {creating && onTestPuzzle && <PuzzleCreator board={history.present} simulation={Simulation}
+        onTest={onTestPuzzle} onClose={() => setCreating(false)} />}
     </div>
   );
 };

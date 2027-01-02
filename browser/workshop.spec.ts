@@ -130,6 +130,8 @@ test('confirming a debug reset returns to level 1 and clears both saved and in-m
     localStorage.setItem('tim_puzzle_records_v1', '{"1":{"parts":2,"seconds":4}}');
     localStorage.setItem('tim_build_1', 'draft');
     localStorage.setItem('tim_build_sandbox', 'draft');
+    localStorage.setItem('tim_puzzle_creator', 'draft');
+    localStorage.setItem('tim_build_shared_example', 'draft');
     localStorage.setItem('tim_volume_music', '0');
     localStorage.setItem('unrelated', 'keep');
   });

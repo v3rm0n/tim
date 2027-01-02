@@ -603,9 +603,9 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
 
 // Fit the whole assembly, including the free end of the cord or pin. The
 // collision box alone would crop the very detail that distinguishes the part.
-function connectorIcon(ctx: CanvasRenderingContext2D, type: PartType, size: number, ports: Ports) {
+function connectorIcon(ctx: CanvasRenderingContext2D, type: PartType, size: number, ports: Ports, powered: boolean) {
   const props = type === 'fuse' ? { width: 66 } : type === 'conveyor' ? { width: 108 } : undefined;
-  const part = { id: 'thumb', type, x: 0, y: 0, angle: 0, flipped: false, locked: false, powered: true, props };
+  const part = { id: 'thumb', type, x: 0, y: 0, angle: 0, flipped: false, locked: false, powered, props };
   const { width, height } = getPartDimensions(type, props);
   const jack = ports.wire ? getLinkPortPos(part, 'wire') : undefined;
   const plug = ports.power && takesPower(type) ? loosePlug(part, true).port : undefined;
@@ -623,7 +623,8 @@ function connectorIcon(ctx: CanvasRenderingContext2D, type: PartType, size: numb
 }
 
 export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, ports: Ports, size = 52, levelIcon = false,
-  load?: PartType): void {
+  load?: PartType, initiallyPowered = true): void {
+  const powered = type === 'candle' ? initiallyPowered : true;
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   canvas.width = Math.round(size * dpr);
   canvas.height = Math.round(size * dpr);
@@ -646,7 +647,7 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, por
 
   const spec = PART_CATALOG[type];
   if (isSupply(type) || takesPower(type) || type === 'fuse' || spec.wireSource || spec.wireTarget) {
-    connectorIcon(ctx, type, size, ports);
+    connectorIcon(ctx, type, size, ports, powered);
     ctx.restore();
     return;
   }
@@ -669,7 +670,7 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, por
         angle: 0,
         flipped: false,
         locked: false,
-        powered: true,
+        powered,
         spinAngle: type === 'gerbil' ? 0.74 : 0,
         beamAngle: -0.14,
       },

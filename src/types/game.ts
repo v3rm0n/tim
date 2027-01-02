@@ -121,11 +121,11 @@ export interface LevelDefinition {
   /** Persistent completion key. Display order may change. */
   id: number;
   slug: string;
-  act: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 'bonus';
+  act: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 'bonus' | 'custom';
   title: string;
   /** Simulation seconds before auto reset, based on the reference run. */
   autoResetAfter: number;
-  hints: [idea: string, strategy: string];
+  hints: string[];
   /** Describe the win conditions here. */
   goalDescription: string;
   /** Replaces automatic bell, basket, sensor and pin wins when specified. */

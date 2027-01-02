@@ -3,9 +3,12 @@ import type { LevelDefinition, PartProps } from '../types/game';
 import { initialBuild, type Build } from './buildHistory';
 import { hasAdjustableLength, minPartLength } from './geometry';
 import { toggleLink } from './linkTargets';
+import { trayKey } from './inventory';
 import { buildFileData, readBuildData } from './sandboxFile';
 
 function layoutKey(level?: LevelDefinition) {
+  // Shared puzzles already have the complete compressed layout in their key.
+  if (level?.act === 'custom') return null;
   return level ? JSON.stringify([level.slug, level.act, level.parts, level.links, level.inventory]) : null;
 }
 
@@ -26,9 +29,9 @@ export function restoreBuildDraft(level?: LevelDefinition) {
 
     const inventory = level.inventory.map(item => ({ ...item }));
     for (const part of parts) {
-      const item = inventory.find(entry => entry.type === part.type);
+      const item = inventory.find(entry => trayKey(entry) === trayKey(part));
       if (!item || item.count === 0 || part.locked) return history;
-      const adjustable = (part.type === 'fuse' || level.act === 'bonus') && hasAdjustableLength(part.type);
+      const adjustable = (part.type === 'fuse' || level.act === 'bonus' || level.act === 'custom') && hasAdjustableLength(part.type);
       const width = part.props?.width;
       if (adjustable && width !== undefined && width < minPartLength(part.type)) return history;
       const allowed = adjustable ? { ...item.props, width } : item.props;

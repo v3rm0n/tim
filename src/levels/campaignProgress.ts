@@ -1,4 +1,4 @@
-import { CODE_UNLOCKS_KEY, COMPLETED_KEY, draftKey, RECORDS_KEY } from '../gameStorage';
+import { CODE_UNLOCKS_KEY, COMPLETED_KEY, CREATOR_KEY, draftKey, RECORDS_KEY, SHARED_BUILD_PREFIX } from '../gameStorage';
 import { ALL_LEVELS } from './campaignLevels';
 
 export type PuzzleRecord = { parts: number; seconds: number };
@@ -48,8 +48,9 @@ export function loadCampaignProgress(): CampaignProgress {
 export function resetGameState() {
   const progress: CampaignProgress = { completed: new Set(), records: new Map(), codeUnlocks: new Set() };
   // Only game saves belong to this reset. Keep audio and workshop preferences.
-  const keys = [COMPLETED_KEY, RECORDS_KEY, CODE_UNLOCKS_KEY, draftKey(), ...ALL_LEVELS.map(draftKey)];
+  const keys = [COMPLETED_KEY, RECORDS_KEY, CODE_UNLOCKS_KEY, CREATOR_KEY, draftKey(), ...ALL_LEVELS.map(draftKey)];
   try {
+    keys.push(...Object.keys(localStorage).filter(key => key.startsWith(SHARED_BUILD_PREFIX)));
     for (const key of keys) localStorage.removeItem(key);
     return { progress, persisted: true };
   } catch {

@@ -54,6 +54,18 @@ The speed control cycles through 0.25×, 2× and normal speed. Click or tap anyw
 
 The original soundtrack, *Loose Screws*, starts when you enter a puzzle, open the sandbox or tap the speaker. Use the speaker to adjust or mute music and effects separately. This browser remembers both settings. Audio pauses when you switch tabs.
 
+## Create and share a puzzle
+
+1. Build a working machine in Sandbox, or load **Wind power** to try it. Stop the run and choose **Create puzzle** (the puzzle piece in the toolbar, or **Workshop menu** on a landscape phone).
+2. Give the puzzle a title and an optional hint. Tap pieces in the preview to put them in the player's tray. You can also use the menu beside each part. In **Wind power**, try putting the fan in the tray and leaving the basket as the goal.
+3. Use the same menus to assign goals. Numbered targets stay on the board. All goals must be met together. For example, light a sensor while keeping a balloon intact. Everything outside the tray stays fixed during editing and still moves during Play.
+4. Choose **Check puzzle**. The game runs your solution and the starting board with the usual automatic reset rules and a 30-second limit. If the starting board wins on its own, move an essential part into the tray.
+5. **Playtest** opens the puzzle as a player would see it. **Back to creator** returns to the original build. **Copy link** gives you a playable link. Changing the draft leaves previous links unchanged.
+
+The player reconnects missing belts, wires, power leads and ropes, including ropes routed over a missing pulley. If a missing wire shares an input with other wires, the player reconnects that whole group. Planks, conveyors and fuses can be resized.
+
+The browser remembers the current creator draft and each shared puzzle's last build separately from campaign progress. The link stores the fixed board, tray, goals, title and hint in the URL fragment. It leaves out the solution placements and missing connections. No account or upload is needed. Keep the link to reopen a puzzle. Save the original sandbox JSON separately if you want to keep its complete machine after clearing the board.
+
 ## Sandbox machines
 
 On an empty board, choose a machine, press Play and then Reset to experiment. Clear returns to the eleven examples. Export your layout first if you want to keep it.

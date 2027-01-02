@@ -10,21 +10,22 @@ interface PartThumbnailProps {
   size?: number;
   levelIcon?: boolean;
   load?: PartType;
+  initiallyPowered?: boolean;
 }
 
-export const PartThumbnail: React.FC<PartThumbnailProps> = ({ type, ports, size = 50, levelIcon, load }) => {
+export const PartThumbnail: React.FC<PartThumbnailProps> = ({ type, ports, size = 50, levelIcon, load, initiallyPowered }) => {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const { power, wire } = ports ?? availablePorts({ type });
 
   useEffect(() => {
     const paint = () => {
       if (ref.current) {
-        drawPartThumbnail(ref.current, type, { power, wire }, size, levelIcon, load);
+        drawPartThumbnail(ref.current, type, { power, wire }, size, levelIcon, load, initiallyPowered);
       }
     };
     paint();
     return subscribeSpriteLoad(paint);
-  }, [type, power, wire, size, levelIcon, load]);
+  }, [type, power, wire, size, levelIcon, load, initiallyPowered]);
 
   return (
     <canvas

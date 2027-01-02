@@ -1,7 +1,8 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { ChevronDown, LayoutGrid } from 'lucide-react';
-import { PART_CATALOG, PART_CATEGORIES } from '../engine/partCatalog';
 import type { PortsFor } from '../engine/connectors';
+import { trayKey, trayName } from '../engine/inventory';
+import { PART_CATEGORIES } from '../engine/partCatalog';
 import type { InventoryItem, PartCategory, PartProps, PartType } from '../types/game';
 import { PartThumbnail } from './PartThumbnail';
 import { PhoneDialog } from './PhoneDialog';
@@ -14,7 +15,7 @@ interface PhonePartsProps {
   portsFor: PortsFor;
   sandbox: boolean;
   height: number;
-  selected?: PartType;
+  selected?: Item;
   caption?: string;
   onChoose: (type: PartType, props?: PartProps) => void;
   onDrag: (type: PartType, props: PartProps | undefined, event: PointerEvent<HTMLButtonElement>) => void;
@@ -26,9 +27,9 @@ function QuickPart({ item, selected, portsFor, onChoose, onDrag }: Pick<PhonePar
   'selected' | 'portsFor' | 'onChoose' | 'onDrag'> & { item: Item }) {
   const press = useRef<{ id: number; x: number; y: number } | null>(null);
   const { type, count, props } = item;
-  const name = PART_CATALOG[type].name;
+  const name = trayName(item);
   return (
-    <button className="phone-tile" disabled={count === 0} title={name} aria-pressed={selected === type}
+    <button className="phone-tile" disabled={count === 0} title={name} aria-pressed={!!selected && trayKey(selected) === trayKey(item)}
       aria-label={count === undefined ? name : `${name}, ${count} remaining`}
       onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0) return;
@@ -49,7 +50,7 @@ function QuickPart({ item, selected, portsFor, onChoose, onDrag }: Pick<PhonePar
       }}
       onLostPointerCapture={() => { press.current = null; }}
       onClick={event => { if (event.detail === 0) onChoose(type, props); }}>
-      <PartThumbnail type={type} ports={portsFor(item)} size={64} />
+      <PartThumbnail type={type} ports={portsFor(item)} size={64} initiallyPowered={props?.initiallyPowered} />
       {count !== undefined && count !== 1 && <span className="phone-count">{count}</span>}
     </button>
   );
@@ -68,7 +69,7 @@ export function PhoneParts({ active, inventory, portsFor, sandbox, height, selec
   const quick: Item[] = sandbox ? recent.map(type => ({ type })) : inventory;
   const shown = quick.slice(0, visible);
   // A choice from further down the catalog must remain visible and cancelable.
-  const armed = quick.find(item => item.type === selected);
+  const armed = selected && quick.find(item => trayKey(item) === trayKey(selected));
   if (armed && !shown.includes(armed)) shown[shown.length - 1] = armed;
 
   function choose(type: PartType, props?: PartProps) {
@@ -80,7 +81,7 @@ export function PhoneParts({ active, inventory, portsFor, sandbox, height, selec
   return (
     <>
       <div className="phone-bank" role="group" aria-label={sandbox ? 'Recent parts' : 'Parts'}>
-        {shown.map(item => <QuickPart key={item.type} item={item} selected={selected} portsFor={portsFor}
+        {shown.map(item => <QuickPart key={trayKey(item)} item={item} selected={selected} portsFor={portsFor}
           onChoose={choose} onDrag={onDrag} />)}
         {hasPicker && <button className="phone-all" aria-label="All parts" onClick={() => setOpen(true)}>
           <LayoutGrid />{sandbox ? 'All parts' : `All ${inventory.length}`}
@@ -95,9 +96,9 @@ export function PhoneParts({ active, inventory, portsFor, sandbox, height, selec
         </label>}>
         <div className="phone-grid">
           {items.map(({ type, props, count }) => (
-            <button key={type} disabled={count === 0} onClick={() => choose(type, props)}>
-              <PartThumbnail type={type} ports={portsFor({ type, props })} size={64} />
-              <span>{PART_CATALOG[type].name}</span>
+            <button key={trayKey({ type, props })} disabled={count === 0} onClick={() => choose(type, props)}>
+              <PartThumbnail type={type} ports={portsFor({ type, props })} size={64} initiallyPowered={props?.initiallyPowered} />
+              <span>{trayName({ type, props })}</span>
               {count !== undefined && count !== 1 && <span className="phone-count">{count}</span>}
             </button>
           ))}

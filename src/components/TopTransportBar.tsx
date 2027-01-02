@@ -13,6 +13,7 @@ import {
   Upload,
   Trash2,
   Eye,
+  Puzzle,
 } from 'lucide-react';
 import { AudioControls } from './AudioControls';
 import { ToolbarPopover } from './ToolbarPopover';
@@ -27,6 +28,8 @@ interface TopTransportBarProps {
   simSpeed: SimSpeed;
   caption: React.ReactNode;
   isSandbox: boolean;
+  playtest?: boolean;
+  onCreatePuzzle?: () => void;
   onPlay: () => void;
   onTogglePause: () => void;
   onCycleSpeed: () => void;
@@ -53,6 +56,8 @@ export function TopTransportBar({
   simSpeed,
   caption,
   isSandbox,
+  playtest,
+  onCreatePuzzle,
   onPlay,
   onTogglePause,
   onCycleSpeed,
@@ -76,13 +81,18 @@ export function TopTransportBar({
   return (
     <div className="board-controls">
       <div className="frosted-pill utility-panel">
-        <button className="workshop-back" onClick={onBack} title="Back to Workshop Menu">
+        <button className="workshop-back" onClick={onBack} title={playtest ? 'Back to creator' : 'Back to Workshop Menu'}>
           <ArrowLeft />
-          <span>{isSandbox ? 'Sandbox' : 'Levels'}</span>
+          <span>{playtest ? 'Creator' : isSandbox ? 'Sandbox' : 'Levels'}</span>
         </button>
         <div className="utility-divider" />
         {isSandbox ? (
           <>
+            <button className="create-puzzle" onClick={onCreatePuzzle} disabled={mode !== 'build'}
+              title="Create puzzle" aria-label="Create puzzle"
+              onKeyDown={event => { if (event.code === 'Space') event.stopPropagation(); }}>
+              <Puzzle /><span>Create puzzle</span>
+            </button>
             <button onClick={onSaveSandbox} title="Export contraption JSON"><Download /></button>
             <button onClick={onLoadSandbox} title="Import contraption JSON"><Upload /></button>
           </>
@@ -160,7 +170,7 @@ export function TopTransportBar({
             <span className="transport-label">Reset</span>
           </button>
         </div>
-        {!isSandbox && <div className="level-caption">{caption}</div>}
+        {!isSandbox && <div className="level-caption" title={typeof caption === 'string' ? caption : undefined}>{caption}</div>}
       </div>
     </div>
   );

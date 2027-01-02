@@ -18,7 +18,8 @@ export function availablePorts(part: PortPart): Ports {
 // Use the whole puzzle, including pieces still in the tray. A device starting
 // or stopping during a run must never change which connectors it has.
 export function workshopPorts(level?: LevelDefinition, links = level?.links ?? []): PortsFor {
-  if (!level) return availablePorts;
+  // Shared puzzles omit missing leads. Keep those sockets available to rebuild.
+  if (!level || level.act === 'custom') return availablePorts;
   const needsSupply = [...level.parts, ...level.inventory].some(p => p.props?.requiresPower);
   const fixed = new Set(level.parts.map(p => p.id));
   const signalIds = new Set(level.signalPorts?.fixed);

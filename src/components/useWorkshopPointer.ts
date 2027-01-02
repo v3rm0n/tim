@@ -4,6 +4,7 @@ import { BOARD_WIDTH, BOARD_HEIGHT, type LevelDefinition, type PartInstance, typ
 import { interactionReducer, idleInteraction, isPartDrag, isPointerEditing, type InteractionAction, type LinkDraft } from '../engine/boardInteraction';
 import type { BuildAction } from '../engine/buildHistory';
 import { connectorPoint, editFrame, pickConnector, pickLeadTarget, type Connector, type PortsFor } from '../engine/connectors';
+import { trayKey } from '../engine/inventory';
 import { PART_CATALOG } from '../engine/partCatalog';
 import { disconnect, getValidLinkInfo, linkOptions, occupies, toggleLink, touches,
   type LinkOption, type LinkTarget, type Side } from '../engine/linkTargets';
@@ -112,7 +113,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     const current = interactionRef.current;
     cancelInteraction();
     setToast(null);
-    if (current.kind !== 'place' || current.type !== type) {
+    if (current.kind !== 'place' || trayKey(current) !== trayKey({ type, props })) {
       interact({ type: 'begin', interaction: { kind: 'place', type, props } });
     }
   }, [runRef, cancelInteraction, interact, setToast]);
@@ -152,7 +153,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
       dispatch({
         type: pointer ? 'preview' : 'edit',
         change: ({ parts, inventory }) => {
-          const item = inventory.find(entry => entry.type === type && entry.count > 0);
+          const item = inventory.find(entry => trayKey(entry) === trayKey(newPart) && entry.count > 0);
           if (!isSandbox && !item) return {};
           return {
             parts: [...parts, pointer ? newPart : placeFromTray(newPart, parts)],
@@ -190,7 +191,7 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
     dispatch({ type: 'edit', change: ({ parts, links, inventory }) => ({
       parts: parts.filter(p => p.id !== id),
       links: links.filter(l => !touches(l, id)),
-      inventory: inventory.map(i => i.type === part.type ? { ...i, count: i.count + 1 } : i),
+      inventory: inventory.map(i => trayKey(i) === trayKey(part) ? { ...i, count: i.count + 1 } : i),
     }) });
     setSelectedId(null);
   }, [cancelLink, runRef, buildRef, dispatch, setSelectedId]);

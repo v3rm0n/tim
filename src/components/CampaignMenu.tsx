@@ -24,7 +24,7 @@ interface CampaignMenuProps {
   onOpenSandbox: () => void;
 }
 
-const ACTS: { act: LevelDefinition['act']; heading: string }[] = [
+const ACTS: { act: Exclude<LevelDefinition['act'], 'custom'>; heading: string }[] = [
   { act: 1, heading: 'Gravity & Motion' },
   { act: 2, heading: 'Power & Forces' },
   { act: 3, heading: 'Triggers & Precision' },

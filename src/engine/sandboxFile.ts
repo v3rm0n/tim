@@ -13,7 +13,7 @@ export function buildFileData(parts: PartInstance[], links: PartLink[]) {
   return { version: VERSION, parts, links };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -25,11 +25,11 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function isPartType(value: unknown): value is PartType {
+export function isPartType(value: unknown): value is PartType {
   return typeof value === 'string' && Object.hasOwn(PART_CATALOG, value);
 }
 
-function isPartProps(value: unknown): value is PartProps {
+export function isPartProps(value: unknown): value is PartProps {
   if (!isRecord(value)) return false;
   const { width, power, ropeDrop, acceptBall } = value;
   const flags = [value.powered, value.requiresPower, value.selfPowered, value.initiallyPowered,

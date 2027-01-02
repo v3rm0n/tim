@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bell, CircleDot, Link, LockKeyhole, Settings, Sun, Wind, Wrench } from 'lucide-react';
 import { InventoryItem, PartCategory, PartInstance, PartProps, PartType } from '../types/game';
 import { PART_CATALOG, PART_CATEGORIES, partDescription } from '../engine/partCatalog';
+import { trayKey, trayName } from '../engine/inventory';
 import type { PortsFor } from '../engine/connectors';
 import { PartThumbnail } from './PartThumbnail';
 
@@ -31,15 +32,16 @@ export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, 
   function item(type: PartType, count?: number, props?: PartProps) {
     const spec = PART_CATALOG[type];
     const ports = portsFor({ type, props });
+    const name = trayName({ type, props });
     const empty = count !== undefined && count <= 0;
     return (
       <button
-        key={type}
+        key={trayKey({ type, props })}
         className="tray-item"
-        data-selected={selected?.type === type}
-        aria-label={count === undefined ? spec.name : `${spec.name}, ${count} remaining`}
+        data-selected={selected && trayKey(selected) === trayKey({ type, props })}
+        aria-label={count === undefined ? name : `${name}, ${count} remaining`}
         aria-disabled={disabled || empty}
-        title={`${spec.name}: ${partDescription(spec, ports.wire)}`}
+        title={`${name}: ${partDescription(spec, ports.wire)}`}
         onPointerDown={event => {
           if (disabled || empty || !event.isPrimary || event.button !== 0) return;
           event.preventDefault();
@@ -51,8 +53,8 @@ export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, 
           if (!disabled && !empty && event.detail === 0) onStartSpawn(type, props);
         }}
       >
-        <PartThumbnail type={type} ports={ports} size={80} />
-        <span className="tray-label">{spec.name}</span>
+        <PartThumbnail type={type} ports={ports} size={80} initiallyPowered={props?.initiallyPowered} />
+        <span className="tray-label">{name}</span>
         {count !== undefined && <span className="tray-count">×{count}</span>}
       </button>
     );

@@ -7,6 +7,7 @@ import type { PhysicsSimulation } from '../engine/simulation';
 import { initialPartPower, wireResponse } from '../engine/wireControl';
 import { createCelebration, type Celebration } from '../renderer/celebration';
 import { paintWorkshopBackdrop, type WorkshopBackdrop } from '../renderer/boardBackdrop';
+import { drawPuzzleMarker } from '../renderer/puzzleMarkers';
 import { renderScene } from '../renderer/sceneRenderer';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import { positionGuides } from '../renderer/trails';
@@ -52,7 +53,7 @@ interface LoopOptions {
   setWonInfo: (info: WinInfo) => void;
 }
 
-function previewParts(parts: WorkshopBuild['parts'], links: WorkshopBuild['links']): RuntimePartState[] {
+export function previewParts(parts: WorkshopBuild['parts'], links: WorkshopBuild['links']): RuntimePartState[] {
   const states = parts.map(part => {
     const wired = links.some(link => link.type === 'wire' && link.toId === part.id);
     const beltDriven = links.some(link => link.type === 'belt' && link.toId === part.id);
@@ -199,6 +200,13 @@ export function useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, 
           linkDraft: current.kind === 'connect' ? current.draft : null,
           timeSec: sim?.getElapsedSeconds() ?? 0,
         });
+
+        if (level?.act === 'custom' && !sim && !drag && current.kind === 'idle' && !selectionRef.current.partId) {
+          level.objectives?.forEach((goal, i) => {
+            const target = level.parts.find(p => p.id === goal.targets[0]);
+            if (target) drawPuzzleMarker(ctx, target, String(i + 1));
+          });
+        }
 
         const center = drag?.kind === 'move' && runRef.current.mode === 'build' && runRef.current.placementGuides
           ? renderParts.find(part => part.id === drag.partId) : undefined;
