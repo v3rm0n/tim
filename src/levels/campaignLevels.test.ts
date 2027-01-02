@@ -280,6 +280,37 @@ describe('Campaign balance', () => {
     expect(wins(level, direct, [])).toBe(false);
   });
 
+  for (const slug of ['curved-descent', 'magnetic-shift', 'catch-the-wind']) {
+    it(`rolls through the bend and leaves the chute horizontally in ${slug}`, () => {
+      const level = bySlug(slug);
+      const sim = new PhysicsSimulation(level.parts.concat(level.solutionParts!),
+        level.links.concat(level.solutionLinks ?? []), level.objectives);
+      try {
+        const chute = sim.getStates().find(p => p.type === 'chute')!;
+        const ball = sim.getStates().find(p => p.type === 'steel_ball')!;
+        // Check the whole quarter circle. A hit on the lip alone also counts as a route visit.
+        const centerX = chute.x + 56, centerY = chute.y - 56;
+        let samples = 0;
+        for (let frame = 0; frame < 360 && ball.x < chute.x + 76; frame++) {
+          sim.step();
+          if (ball.y < centerY || ball.x > centerX) continue;
+          expect(Math.abs(Math.hypot(ball.x - centerX, ball.y - centerY) - 96)).toBeLessThan(3);
+          samples++;
+        }
+        expect(samples).toBeGreaterThan(12);
+        expect(ball.x).toBeGreaterThanOrEqual(chute.x + 76);
+        const { x, y, angle } = ball;
+        sim.step();
+        expect(ball.x - x).toBeGreaterThan(4);
+        expect(Math.abs(ball.y - y)).toBeLessThan(1);
+        const spin = Math.atan2(Math.sin(ball.angle - angle), Math.cos(ball.angle - angle));
+        expect(Math.abs(spin * PART_CATALOG.steel_ball.radius! - (ball.x - x))).toBeLessThan(0.5);
+      } finally {
+        sim.destroy();
+      }
+    });
+  }
+
   it('blocks the one-plank chute bypass in Curved Descent', () => {
     const level = bySlug('curved-descent');
     const plank = level.solutionParts!.find(p => p.type === 'plank')!;

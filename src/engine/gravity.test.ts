@@ -25,6 +25,32 @@ function advance(sim: PhysicsSimulation, frames: number) {
   for (let i = 0; i < frames; i++) sim.step();
 }
 
+describe('Chutes', () => {
+  it('carries a higher drop faster across the lip and farther up an opposing chute', () => {
+    function roll(startY: number) {
+      const parts = [part('steel_ball', 460, startY), part('chute', 500, 400),
+        { ...part('chute', 660, 400, 'return'), flipped: true }];
+      let speed = 0, peakY = Infinity;
+      run(parts, [], sim => {
+        const [ball] = sim.getStates();
+        for (let frame = 0; frame < 150; frame++) {
+          const x = ball.x;
+          sim.step();
+          if (x < 580 && ball.x >= 580) speed = (ball.x - x) * 60;
+          if (ball.x > 660) peakY = Math.min(peakY, ball.y);
+        }
+      });
+      return { speed, peakY };
+    }
+
+    const low = roll(260), high = roll(100);
+    expect(low.speed).toBeGreaterThan(0);
+    expect(low.peakY).toBeLessThan(400);
+    expect(high.speed).toBeGreaterThan(low.speed * 1.2);
+    expect(high.peakY).toBeLessThan(low.peakY - 30);
+  });
+});
+
 describe('Freestanding parts', () => {
   for (const [type, base] of [['fishbowl', 32], ['rocket', 44], ['candle', 30], ['flashlight', 22]] as const) {
     it(`lets a ${type} fall onto a shelf or the frame even when locked for editing`, () => {

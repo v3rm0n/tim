@@ -30,9 +30,9 @@ Every reference solution uses the entire tray. Players can still discover a shor
 
 ## Acts 1–3
 
-**First Roll** teaches two connected slopes. **Domino Effect** uses one plank at each end of the chain. **Spring Fling** routes the ball under one barrier and over the next. **Seesaw Launch** puts the bell behind the arc of a direct shot. **Curved Descent** tracks the steel ball through the chute and over two distinct planks.
+**First Roll** teaches two connected slopes. **Domino Effect** uses one plank at each end of the chain. **Spring Fling** routes the ball under one barrier and over the next. **Seesaw Launch** puts the bell behind the arc of a direct shot. **Curved Descent** turns a vertical drop into a horizontal roll. The steel ball leaves the chute fast enough to cross two staggered planks.
 
-**Belt Drive** combines a powered ride and a landing. **Up & Away** sends the balloon around a shelf and back with a second fan. **Magnetic Shift** needs a bridge across the gap. In **Trapdoor Release** and **Counterweight**, one ramp starts the release and the second catches the other ball. The player chooses a wire in the first puzzle and a routed rope in the second.
+**Belt Drive** combines a powered ride and a landing. **Up & Away** sends the balloon around a shelf and back with a second fan. In **Magnetic Shift**, the magnet helps the steel ball clear a low wall after it leaves the chute. A plank catches it on the far side. In **Trapdoor Release** and **Counterweight**, one ramp starts the release and the second catches the other ball. The player chooses a wire in the first puzzle and a routed rope in the second.
 
 **Laser Gate** introduces a single reflection. **Light Bounce** adds staggered walls and a one-second hold. **Chain Reaction** uses a domino switch to reverse a conveyor. **Magnetic Sort** separates two balls and tracks the rubber ball’s landing. **The Grand Machine** links the high switch to a laser. The sensor opens a trapdoor so a falling ball can load the bucket and pull the bell.
 
@@ -42,7 +42,7 @@ The [five machine puzzles](../src/levels/machineLevels.ts) count toward campaign
 
 | Level | What to try |
 |---|---|
-| 16 Catch the Wind | Capture airflow, belt a windmill to the conveyor and link a curved chute to a ramp. |
+| 16 Catch the Wind | Belt a windmill to the conveyor. Catch the drop below the wall in a chute and carry the ball across the gap to a plank. |
 | 17 Missing Teeth | Reverse the conveyor and place a seesaw so the steel ball launches the lighter one. |
 | 18 Snip & Spring | Drop steel on the red handles to free the seesaw, then bounce the rolling ball over a wall. |
 | 19 Perfect Timing | Place the blades across the hoist, time a balloon’s ascent so the falling bucket hits the seesaw, and build a backstop to catch the launched ball. |

@@ -230,10 +230,7 @@ export function drawPart(
       ctx.rotate(state.angle);
       if (state.flipped) ctx.scale(-1, 1);
       const sp = getSprite('chute');
-      if (sp) {
-        const s = 108;
-        sprite(sp, -52, -52, s, s);
-      }
+      if (sp) sprite(sp, -dims.width / 2, -dims.height / 2, dims.width, dims.height);
       break;
     }
 

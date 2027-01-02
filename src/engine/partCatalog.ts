@@ -131,13 +131,13 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   chute: {
     type: 'chute',
     name: 'Chute',
-    width: 112,
-    height: 112,
+    width: 160,
+    height: 160,
     shape: 'box',
     rotatable: true,
     flippable: true,
     snapDegrees: 90,
-    description: 'Smooth 90° curved wood-and-brass channel to redirect balls.',
+    description: 'Turns a falling ball through 90°. A higher drop sends it farther from the lip.',
   },
   seesaw: {
     type: 'seesaw',

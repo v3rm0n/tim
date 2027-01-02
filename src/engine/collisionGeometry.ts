@@ -44,15 +44,28 @@ export function partColliders(part: RuntimePartState, carriesRope = false): Coll
     case 'balloon': return [circle(radius ?? 24)];
     case 'chute': {
       const sign = part.flipped ? -1 : 1;
-      const point = (index: number) => {
-        const t = Math.PI - (index / 12) * (Math.PI / 2);
-        return { x: (40 + Math.cos(t) * 86) * sign, y: -40 + Math.sin(t) * 86 };
+      // The running surface sits 12 units inside the brass rim. A steel
+      // ball enters and leaves two grid steps from the center of the part.
+      const end = height / 2 - 4;
+      const bend = end - 20;
+      const halfThickness = 5;
+      const r = bend + height / 2 - 12 + halfThickness;
+      const segments = 8;
+      const point = (i: number) => {
+        const t = i * Math.PI / (2 * segments);
+        return { x: (bend - Math.cos(t) * r) * sign, y: -bend + Math.sin(t) * r };
       };
-      return Array.from({ length: 12 }, (_, i) => {
+      const arc = Array.from({ length: segments }, (_, i) => {
         const a = point(i), b = point(i + 1);
-        return box(Math.hypot(b.x - a.x, b.y - a.y) / 2 + 1.8, 4,
+        return box(Math.hypot(b.x - a.x, b.y - a.y) / 2, halfThickness,
           (a.x + b.x) / 2, (a.y + b.y) / 2, Math.atan2(b.y - a.y, b.x - a.x));
       });
+      const run = (end - bend) / 2;
+      return [
+        box(halfThickness, run, point(0).x, -bend - run),
+        ...arc,
+        box(run, halfThickness, (bend + run) * sign, point(segments).y),
+      ];
     }
     case 'seesaw': return [box(24, 14, 0, 12), box(width / 2, 8, 0, -16, part.beamAngle ?? 0)];
     case 'trampoline': return [box(60, 5, 0, -7), box(5, 17, -65, 2), box(5, 17, 65, 2)];

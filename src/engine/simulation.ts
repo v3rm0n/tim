@@ -341,12 +341,15 @@ export class PhysicsSimulation {
       }
 
       case 'chute': {
-        // Smooth concave 90-degree curved trough (open on inner side)
         const body = this.world.createRigidBody(
           RAPIER.RigidBodyDesc.fixed().setTranslation(x, y).setRotation(state.angle)
         );
         for (const segment of shapes) {
-          this.world.createCollider(rapierCollider(segment).setRestitution(0.15).setFriction(0.06), body);
+          // Absorb the normal impact even for bouncy balls. Friction
+          // transfers speed into spin as the surface turns under the ball.
+          this.world.createCollider(rapierCollider(segment)
+            .setRestitution(0).setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min)
+            .setFriction(0.32), body);
         }
         this.watchGuide('chute', state, body);
         break;

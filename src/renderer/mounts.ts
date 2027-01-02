@@ -165,8 +165,8 @@ export function drawMounts(ctx: Pen, state: RuntimePartState, elevated: boolean,
       break;
     case 'chute': {
       const dir = state.flipped ? -1 : 1;
-      peg(-36 * dir, -28);
-      peg(24 * dir, 36);
+      peg(-52 * dir, -48);
+      peg(48 * dir, 52);
       break;
     }
     case 'switch':

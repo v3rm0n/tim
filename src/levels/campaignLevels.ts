@@ -136,24 +136,24 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { kind: 'filled', label: 'Basket', targets: ['curved-descent-basket'] },
     ],
     hints: [
-      'Make the falling ball change direction before the long descent.',
-      'Catch the drop in the chute. Stagger the two planks down from its lip toward the basket.',
+      'Let the ball drop straight into the bend. The farther it falls, the faster it rolls out.',
+      'Line up the left side of the chute under the ball. Set two level planks like steps below the exit.',
     ],
     icon: 'chute',
     parts: [
       part('curved-descent-ball', 'steel_ball', 260, 160),
-      part('curved-descent-wall', 'plank', 380, 220, { width: 220 }, 90),
-      part('curved-descent-basket', 'basket', 840, 600, { width: 154 }),
+      part('curved-descent-wall', 'plank', 420, 180, { width: 240 }, 90),
+      part('curved-descent-basket', 'basket', 1000, 620, { width: 160 }),
     ],
     links: [],
     inventory: [
       { type: 'chute', count: 1 },
-      { type: 'plank', count: 2, props: { width: 180 } },
+      { type: 'plank', count: 2, props: { width: 200 } },
     ],
     solutionParts: [
-      loose('curved-descent-solution-ch', 'chute', 280, 340),
-      loose('curved-descent-solution-pl', 'plank', 380, 440, { width: 180 }, 15),
-      loose('curved-descent-solution-end', 'plank', 580, 500, { width: 180 }),
+      loose('curved-descent-solution-ch', 'chute', 300, 320),
+      loose('curved-descent-solution-pl', 'plank', 520, 420, { width: 200 }),
+      loose('curved-descent-solution-end', 'plank', 740, 500, { width: 200 }),
     ],
   },
 
@@ -220,16 +220,17 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     title: 'MAGNETIC SHIFT',
     slug: 'magnetic-shift',
     autoResetAfter: 6,
-    goalDescription: 'Get the steel ball into the basket across the gap.',
+    goalDescription: 'Send the steel ball over the wall and into the basket.',
     hints: [
-      'Pull the moving load across the gap from the far side.',
-      'Pull the steel ball to the right from above. Try a level plank just beyond the chute to carry the ball over the gap.',
+      'The chute gives the ball a running start. Help it stay in the air longer.',
+      'Put the magnet high above the near side of the wall. Catch the ball on a level plank on the far side.',
     ],
     icon: 'magnet',
     parts: [
-      part('magnetic-shift-ball', 'steel_ball', 380, 150),
-      part('magnetic-shift-chute', 'chute', 500, 420),
-      part('magnetic-shift-basket', 'basket', 880, 570),
+      part('magnetic-shift-ball', 'steel_ball', 360, 120),
+      part('magnetic-shift-chute', 'chute', 400, 340),
+      part('magnetic-shift-wall', 'plank', 740, 600, { width: 180 }, 90),
+      part('magnetic-shift-basket', 'basket', 1120, 620, { width: 160 }),
     ],
     links: [],
     inventory: [
@@ -237,8 +238,8 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       { type: 'plank', count: 1, props: { width: 160 } },
     ],
     solutionParts: [
-      loose('magnetic-shift-solution-bridge', 'plank', 660, 500, { width: 160 }),
-      loose('magnetic-shift-solution-mag', 'magnet', 540, 200, { power: 0.5 }),
+      loose('magnetic-shift-solution-bridge', 'plank', 860, 520, { width: 160 }),
+      loose('magnetic-shift-solution-mag', 'magnet', 680, 260, { power: 0.5 }),
     ],
   },
   {
