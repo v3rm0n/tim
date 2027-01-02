@@ -346,7 +346,7 @@ export function drawPart(
     }
 
     case 'conveyor':
-      drawConveyor(ctx, state, dims.width, sprite, pass !== 'cast');
+      drawConveyor(ctx, state, dims.width, sprite, pass !== 'cast', isIcon);
       break;
 
     case 'eye_hook': {
@@ -623,17 +623,19 @@ function connectorIcon(ctx: CanvasRenderingContext2D, type: PartType, size: numb
 }
 
 export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, ports: Ports, size = 52, levelIcon = false,
-  load?: PartType, initiallyPowered = true): void {
+  load?: PartType, initiallyPowered = true, pixelSize?: number): void {
   const powered = type === 'candle' ? initiallyPowered : true;
   const dpr = Math.min(3, window.devicePixelRatio || 1);
-  canvas.width = Math.round(size * dpr);
-  canvas.height = Math.round(size * dpr);
+  const px = Math.max(1, Math.round(pixelSize ?? size * dpr));
+  const scale = px / size;
+  canvas.width = px;
+  canvas.height = px;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, px, px);
   ctx.save();
-  ctx.scale(dpr, dpr);
+  ctx.scale(scale, scale);
   ctx.imageSmoothingQuality = 'high';
   if (levelIcon) {
     ctx.save();
@@ -703,9 +705,9 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, por
   if (type === 'rocket') ctx.rotate(0.52);
   if (type === 'brick_wall') ctx.rotate(-0.3);
   ctx.shadowColor = 'rgba(54, 38, 22, 0.24)';
-  ctx.shadowBlur = 4 * dpr;
-  ctx.shadowOffsetX = 1.5 * dpr;
-  ctx.shadowOffsetY = 2.5 * dpr;
+  ctx.shadowBlur = 4 * scale;
+  ctx.shadowOffsetX = 1.5 * scale;
+  ctx.shadowOffsetY = 2.5 * scale;
   const drawTrayIcon = partModule(type)?.drawTrayIcon;
   if (drawTrayIcon) {
     drawTrayIcon(ctx, sp, dw, dh, size);
@@ -714,7 +716,10 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, por
   }
   if (type === 'basket') {
     const back = getSprite('basketBack');
-    if (back) ctx.drawImage(back, -dw / 2, -dh / 2, dw, dh);
+    if (back) {
+      ctx.drawImage(back, -dw / 2, -dh / 2, dw, dh);
+      ctx.shadowColor = 'transparent';
+    }
   }
   ctx.drawImage(sp, -dw / 2, -dh / 2, dw, dh);
   ctx.restore();

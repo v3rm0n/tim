@@ -391,7 +391,7 @@ button:disabled {
   transition: background-color 140ms, opacity 140ms;
 }
 .tray-item canvas {
-  filter: saturate(.87) drop-shadow(.15cqw .26cqw .2cqw #4c2b1433);
+  filter: drop-shadow(.15cqw .26cqw .2cqw #4c2b1433);
   transition: transform 140ms ease;
 }
 .tray-item[aria-disabled='true'] { opacity: .41; cursor: default; }

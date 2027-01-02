@@ -766,3 +766,39 @@ test('the level goal times out and can be reopened independently of hints', asyn
   await expect(goal).toBeHidden();
   await expect(page.locator('[data-kind=hint]')).toBeVisible();
 });
+
+test('sandbox toolbox thumbnails render at full display resolution across resizes', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
+  const page = await context.newPage();
+  try {
+    await page.goto('/');
+    await page.getByRole('button', { name: /sandbox/i }).click();
+    await page.getByTitle('Drive', { exact: true }).click();
+    const canvases = page.locator('.sandbox-tray .tray-item canvas');
+    const measure = () => canvases.evaluateAll(nodes => nodes.map(node => {
+      const canvas = node as HTMLCanvasElement;
+      const rect = canvas.getBoundingClientRect();
+      return {
+        width: canvas.width,
+        height: canvas.height,
+        expected: Math.round(rect.width * window.devicePixelRatio),
+        filter: getComputedStyle(canvas).filter,
+      };
+    }));
+    for (const [width, height] of [[1920, 1080], [2560, 1440], [1101, 561]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(canvases.first()).toBeVisible();
+      await expect.poll(async () => {
+        const items = await measure();
+        if (!items.length) return ['No toolbox thumbnails found'];
+        return items.filter(item =>
+          Math.abs(item.width - item.expected) > 1 ||
+          item.width !== item.height ||
+          item.filter.includes('saturate')
+        );
+      }).toEqual([]);
+    }
+  } finally {
+    await context.close();
+  }
+});

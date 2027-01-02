@@ -51,12 +51,12 @@ export function conveyorFrame(width: number) {
 
 export function drawConveyor(ctx: Pen, state: RuntimePartState, length: number,
   sprite: (image: BakedSprite, x: number, y: number, w: number, h: number) => void,
-  surface: boolean) {
+  surface: boolean, icon = false) {
   const width = Math.min(Math.hypot(BOARD_WIDTH, BOARD_HEIGHT), Math.max(90, length));
   const frame = conveyorFrame(width);
   if (!frame) return;
   ctx.rotate(state.angle);
-  ctx.imageSmoothingQuality = 'medium';
+  if (!icon) ctx.imageSmoothingQuality = 'medium';
   sprite(frame, -width / 2, -radius, width, radius * 2);
   if (!surface) return;
 
