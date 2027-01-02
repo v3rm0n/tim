@@ -5,13 +5,14 @@ import { interfaceColors } from '../interfaceColors';
 // The context uses board coordinates, but drawImage reads physical canvas pixels.
 export function drawTouchLoupe(ctx: CanvasRenderingContext2D, cssWidth: number, finger: Point, blocked: boolean, guides?: Point) {
   const unit = BOARD_WIDTH / cssWidth;
-  const width = Math.min(152 * unit, BOARD_WIDTH * 0.36);
+  const width = Math.min(190 * unit, BOARD_WIDTH * 0.36);
   const height = width * 0.65;
   // Keep the magnifier clear of both alignment lines.
   const x = (guides ?? finger).x < BOARD_WIDTH / 2 ? BOARD_WIDTH - width - 8 * unit : 8 * unit;
   const y = guides && guides.y < height + 12 * unit ? BOARD_HEIGHT - height - 8 * unit : 8 * unit;
-  const cropW = width / 2.25;
-  const cropH = height / 2.25;
+  const magnification = 1.65;
+  const cropW = width / magnification;
+  const cropH = height / magnification;
   const sx = Math.max(0, Math.min(BOARD_WIDTH - cropW, finger.x - cropW / 2));
   const sy = Math.max(0, Math.min(BOARD_HEIGHT - cropH, finger.y - cropH / 2));
   const scaleX = ctx.canvas.width / BOARD_WIDTH;
