@@ -28,10 +28,9 @@ it('ships the sprites requested by the atlas, including secondary poses', () => 
   }
 });
 
-it('ships a WebP illustration for every level with a custom campaign picture', () => {
+it('ships a WebP illustration for every campaign and challenge level', () => {
   const files = import.meta.glob('/public/levels/**/*');
   const expected = ALL_LEVELS
-    .filter(level => level.picture)
     .map(level => `/public/levels/${level.slug}.webp`)
     .sort();
   expect(Object.keys(files).sort()).toEqual(expected);

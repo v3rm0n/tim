@@ -9,8 +9,6 @@ import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import { AudioControls } from './AudioControls';
 import { CampaignTitle } from './CampaignTitle';
 import { LevelCodeEntry } from './LevelCodeEntry';
-import { PartThumbnail } from './PartThumbnail';
-import { workshopPorts } from '../engine/connectors';
 import './CampaignMenu.css';
 
 interface CampaignMenuProps {
@@ -187,7 +185,6 @@ export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, o
                           const parts = record && `${record.parts} ${record.parts === 1 ? 'part' : 'parts'}`;
                           const time = record && `${record.seconds.toFixed(1)}s`;
                           const score = record && `${parts} · ${time}`;
-                          const icon = lvl.parts.find(p => p.type === lvl.icon) ?? lvl.inventory.find(p => p.type === lvl.icon);
                           return (
                             <button
                               key={lvl.slug}
@@ -206,17 +203,12 @@ export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, o
                               )}
                               {isCurrent && <Play aria-hidden="true" className="level-next" fill="currentColor" />}
                               <span className="level-icon">
-                                {lvl.picture ? (
-                                  <img
-                                    src={`${import.meta.env.BASE_URL}levels/${lvl.slug}.webp`}
-                                    alt=""
-                                    decoding="async"
-                                    draggable={false}
-                                  />
-                                ) : (
-                                  <PartThumbnail type={lvl.icon} ports={workshopPorts(lvl)(icon ?? { type: lvl.icon })}
-                                    load={lvl.iconLoad} size={100} levelIcon />
-                                )}
+                                <img
+                                  src={`${import.meta.env.BASE_URL}levels/${lvl.slug}.webp`}
+                                  alt=""
+                                  decoding="async"
+                                  draggable={false}
+                                />
                               </span>
                               <span className="level-number">{num}<span> · {lvl.title}</span></span>
                               {isCurrent && <span className="level-code"><span>Code </span><b>{LEVEL_CODES[lvl.id]}</b></span>}

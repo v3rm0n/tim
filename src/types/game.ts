@@ -145,8 +145,6 @@ export interface LevelDefinition {
   objectives?: Objective[];
   /** Icon type shown on level select tile */
   icon: PartType;
-  /** Custom campaign tile illustration shipped in public/levels/<slug>.webp */
-  picture?: boolean;
   /** Optional rider shown with a machine on its campaign tile. */
   iconLoad?: 'mouse' | 'steel_ball' | 'rubber_ball';
   parts: PartInstance[];
