@@ -159,7 +159,18 @@
   margin-left: 6px;
 }
 .creator-row select { cursor: pointer; font-size: 14px; }
-.creator-row[data-role=tray] select { background: #e2efea; border-color: #aacdc4; color: #225551; }
+.creator-placement {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 5px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #725632;
+  background: #f1e9d8;
+}
+.creator-row[data-role=tray] .creator-placement { background: #e2efea; color: #225551; }
 .creator-row[data-role=goal] select { background: #fbece3; border-color: #e7ba9c; color: #8d3f26; }
 .puzzle-creator footer {
   border-top: 1px solid var(--border-soft);

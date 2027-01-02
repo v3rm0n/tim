@@ -26,5 +26,5 @@ export async function checkPuzzle(Simulation: typeof PhysicsSimulation, { level,
     }
   }
   if (!await wins(solution)) throw new Error('The full machine misses a goal. Check the goals or adjust the sandbox build.');
-  if (await wins(level)) throw new Error('The puzzle solves itself. Move another essential piece to the tray.');
+  if (await wins(level)) throw new Error('The puzzle solves itself. Unlock another essential piece in Sandbox.');
 }

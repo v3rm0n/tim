@@ -136,7 +136,8 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
     const { part } = selected;
     const degrees = Math.round(part.angle * 180 / Math.PI) % 360;
     label = PART_CATALOG[part.type].name + (PART_CATALOG[part.type].rotatable ? '  ' + degrees + '°' : '');
-    message = detail || (part.locked ? 'Fixed in place. Tap for details.' :
+    message = detail || (part.locked && t.isSandbox ? 'Locked. Starts on the puzzle board.' :
+      part.locked ? 'Fixed in place. Tap for details.' :
       zoomed ? 'Drag the board to pan. Tap Fit to zoom out.' : 'Drag to move or tap Zoom for a closer look.');
     action = detail || part.locked ? () => open('info') : onZoom;
     Icon = detail || part.locked ? Info : zoomed ? Scan : ZoomIn;

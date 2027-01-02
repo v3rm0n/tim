@@ -454,7 +454,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const canToggleCandle = isSandbox && selectedPart?.type === 'candle' && !selectedPart.locked &&
     !links.some(l => l.type === 'wire' && l.toId === selectedPart.id);
   function togglePieceLock() {
-    if (!selectedPart || !isSandbox) return;
+    if (!selectedPart || !isSandbox || isPointerEditing(interactionRef.current)) return;
     soundEngine.playUiClick(540);
     setToast(null);
     editPart(selectedPart.id, p => ({ ...p, locked: !p.locked }));
@@ -466,7 +466,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     if (selectedSpec.wireSource) {
       partTip = partDescription(selectedSpec, portsFor(selectedPart).wire);
     } else if (isSandbox && selectedPart.locked) {
-      partTip = 'This piece is locked in place. You can still connect it or run the machine.';
+      partTip = 'Locked pieces start on the puzzle board. Unlock this piece to edit it.';
     } else if (isSandbox && (showLength || sandboxTips.has(selectedPart.type))) {
       partTip = partDescription(selectedSpec, portsFor(selectedPart).wire);
     }
@@ -623,8 +623,6 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             disabled={mode === 'play'}
             inventory={tray}
             selected={linkType && (choosingStart || draft?.fromTray) ? { type: linkType } : isDragging || linkType ? undefined : selectedPart ?? undefined}
-            locked={isDragging || linkType ? undefined : selectedPart?.locked}
-            onToggleLock={togglePieceLock}
             onStartSpawn={handleStartSpawn}
           />
 

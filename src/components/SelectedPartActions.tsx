@@ -42,9 +42,22 @@ function actionPosition(part: PartInstance, links: PartLink[], ports: Ports, wit
 
 export function toolbarPosition(x: number, y: number) {
   return {
-    left: `clamp(var(--action-inset, 115px), ${x / BOARD_WIDTH * 100}%, 100% - var(--action-inset, 115px))`,
+    '--action-x': `${x / BOARD_WIDTH * 100}cqw`,
     top: `${y / BOARD_HEIGHT * 100}%`,
   };
+}
+
+export function PieceLockButton({ locked, onToggle }: { locked: boolean; onToggle: () => void }) {
+  const Icon = locked ? Lock : Unlock;
+  return (
+    <button className="part-action" data-locked={locked}
+      aria-label={locked ? 'Unlock piece' : 'Lock piece'}
+      title={locked ? 'Unlock to edit and put this piece in the player’s tray' : 'Lock to prevent edits and keep this piece on the puzzle board'}
+      onKeyDown={event => { if (event.code === 'Space') event.stopPropagation(); }}
+      onClick={onToggle}>
+      <Icon aria-hidden="true" size={19} />
+    </button>
+  );
 }
 
 export function SelectedPartActions({ part, links, ports, isSandbox, options, singleLink, length, onRotate, onFlip,
@@ -87,7 +100,7 @@ export function SelectedPartActions({ part, links, ports, isSandbox, options, si
           key={option.fromSide ?? option.type}
           onClick={() => onLink(option)}
           title={option.fromSide ? `Tie the ${option.fromSide < 0 ? 'left' : 'right'} end` : `Connect ${name}`}
-          className="piece-lock link-tool"
+          className="link-tool"
           data-link-type={option.type}
         >
           <Icon size={14} />
@@ -101,19 +114,11 @@ export function SelectedPartActions({ part, links, ports, isSandbox, options, si
         </button>
       )}
       {onToggleCandle && (
-        <button className="piece-lock" onClick={onToggleCandle}>
+        <button className="candle-tool" onClick={onToggleCandle}>
           <Lightbulb size={14} /> {part.props?.initiallyPowered === false ? 'Start lit' : 'Start unlit'}
         </button>
       )}
-      {isSandbox && (
-        <button
-          className="piece-lock mobile-lock"
-          title={part.locked ? 'Unlock to edit this piece' : 'Protect this piece from moving or being deleted while building'}
-          onClick={onLock}
-        >
-          {part.locked ? <><Unlock size={14} /> Unlock</> : <><Lock size={14} /> Lock</>}
-        </button>
-      )}
+      {isSandbox && <PieceLockButton locked={part.locked} onToggle={onLock} />}
       {!part.locked && (
         <button
           onClick={onDelete}

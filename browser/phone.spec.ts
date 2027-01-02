@@ -512,6 +512,7 @@ test('zoom, pan, edit and fit preserve the sandbox and recent parts', async ({ p
   await button(page, 'Done').tap();
   await expect(button(page, 'Rubber Ball')).toBeVisible();
   await tapBoard(page, 600, 360);
+  await expect(button(page, 'Lock piece')).toHaveText('');
   await button(page, 'Lock piece').tap();
   await expect(button(page, 'Unlock piece')).toBeVisible();
   await button(page, 'Zoom').tap();
@@ -526,7 +527,9 @@ test('zoom, pan, edit and fit preserve the sandbox and recent parts', async ({ p
   await expect(canvas).toHaveAttribute('data-zoomed', 'false');
   await button(page, 'Undo').tap();
   await tapBoard(page, 600, 360);
-  await expect(button(page, 'Unlock piece')).toBeVisible();
+  await expect(button(page, 'Unlock piece')).toHaveText('');
+  await button(page, 'Unlock piece').tap();
+  await expect(button(page, 'Remove part (Delete)')).toBeVisible();
 });
 
 test('the phone flag restores the goal after the caption times out', async ({ page }) => {

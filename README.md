@@ -58,10 +58,10 @@ The original soundtrack, *Loose Screws*, starts when you enter a puzzle, open th
 
 ## Create and share a puzzle
 
-1. Build a working machine in Sandbox, or load **Wind power** to try it. Stop the run and choose **Create puzzle** (the puzzle piece in the toolbar, or **Workshop menu** on a landscape phone).
-2. Give the puzzle a title and an optional hint. Tap pieces in the preview to put them in the player's tray. You can also use the menu beside each part. In **Wind power**, try putting the fan in the tray and leaving the basket as the goal.
-3. Use the same menus to assign goals. Numbered targets stay on the board. All goals must be met together. For example, light a sensor while keeping a balloon intact. Everything outside the tray stays fixed during editing and still moves during Play.
-4. Choose **Check puzzle**. The game runs your solution and the starting board with the usual automatic reset rules and a 30-second limit. If the starting board wins on its own, move an essential part into the tray.
+1. Build a working machine in Sandbox, or load **Wind power** to try it. Stop the run, select each piece that should start on the puzzle board and tap the open padlock in its menu. Leave at least one piece unlocked so the player can place it from the tray.
+2. Choose **Create puzzle** in the toolbar or the landscape phone’s **Workshop menu**. Give the puzzle a title and an optional hint. The preview marks tray pieces with **+**. Tap a piece to find it in the list. Return to Sandbox to change its placement.
+3. Use the menus beside locked pieces to choose goals. Players must meet all numbered goals together. In **Wind power**, try locking the fan, windmill, conveyor and basket. Choose **Fill the basket** and let the player place the steel ball.
+4. Choose **Check puzzle**. The game runs your solution and the starting board with the usual automatic reset rules and a 30-second limit. If the starting board wins on its own, return to Sandbox and unlock another essential piece.
 5. **Playtest** opens the puzzle as a player would see it. **Back to creator** returns to the original build. **Copy link** gives you a playable link. Changing the draft leaves previous links unchanged.
 
 The player reconnects missing belts, wires, power leads and ropes, including ropes routed over a missing pulley. If a missing wire shares an input with other wires, the player reconnects that whole group. Planks, conveyors and fuses can be resized.
@@ -72,7 +72,8 @@ The browser remembers the current creator draft and each shared puzzle's last bu
 
 On an empty board, choose a machine, press Play and then Reset to experiment. Clear returns to the eleven examples. Export your layout first if you want to keep it.
 
-- Fishbowls, candles, flashlights and unlit rockets fall when you press Play. Give them a plank to rest on or let them ride a conveyor. Lock Piece protects your layout while building. A locked piece still moves during Play.
+- Select a piece and tap the open padlock in its menu to prevent accidental moves, rotation, flipping, resizing or deletion while building. This also keeps it on the starting board of any puzzle you create. Tap the closed padlock to edit it again. Connections stay editable. Export preserves lengths and locks.
+- Fishbowls, candles, flashlights and unlit rockets fall when you press Play, even when locked. Give them a plank to rest on or let them ride a conveyor.
 - Try **Cat nap** to see how a cat starts a chase. Look under Movers for the **Mouse**, **Cat** and **Fishbowl**. A mouse keeps running after the cat loses interest. Each **Mouse Hole** under Goals holds one mouse and can send a wire signal.
 - Try **Night light** to turn a bucket pull into a launch. Route the bucket rope over a pulley to a **Pull-cord Bulb**. Aim the beam at a **Solar Panel** and connect its gold power lead to the motor. The motor stops when the light is blocked.
 - Find the **Jack-in-the-Box** under Drive. Belt a drive to its hub. Each full turn launches whatever is on the lid in the direction of the arrow. Flip the motor or reverse the gears to send it the other way.
@@ -84,7 +85,6 @@ On an empty board, choose a machine, press Play and then Reset to experiment. Cl
 - Look under Light & fire for **Candle** and **Fuse**. A candle starts lit unless a wire controls ignition. Wind blows it out. Bring the red end of a fuse near the flame until a teal ring appears. Each length step adds a quarter second. Flip changes the direction of the burn.
 - Flames and sparks can cut ropes or pop balloons. The brass end of a finished fuse can light the next red tip or send a signal through a wire.
 - Select a fuse (or a plank or conveyor in Sandbox and the **56–60** optional challenges) and drag **Length** or use **−** and **+**. Both ends extend equally until one reaches another piece or the board edge. Move the piece to make more room.
-- Select a piece and turn on **Lock Piece** in the tray to prevent accidental moves, rotation, flipping, resizing or deletion while building. Turn it off to edit the piece again. On compact screens use **Lock** and **Unlock** in the editing toolbar. Connections stay editable and physics still works during Play. Export preserves lengths and locks.
 - Try **Knock-on** to see a punch set off the bellows. Both parts live under Forces. Press their gold controls with a moving part. Let go between strikes. Flip reverses the direction and rotation changes the aim.
 - Select the **Boxing Glove** to see its maximum reach. A solid obstruction stops the punch. The glove can hit a switch, scissors, another button, a wheel or an unmarked bell.
 - A short puff from the **Bellows** pushes a balloon, domino or rubber ball and briefly spins a windmill. Steel, buckets and fishbowls are too heavy.

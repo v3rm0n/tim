@@ -111,7 +111,9 @@ button:disabled {
 
 .part-actions {
   position: absolute;
-  transform: translate(-50%, -50%);
+  left: 0;
+  /* Keep the whole menu on the board as its tools change with the selection. */
+  transform: translate(clamp(0px, var(--action-x) - 50%, 100cqw - 100%), -50%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -129,7 +131,7 @@ button:disabled {
   border-radius: 7px;
   color: var(--teal-dark);
 }
-.part-actions .piece-lock {
+.part-actions :is(.link-tool, .candle-tool) {
   gap: 4px;
   padding: 5px 7px;
   font-size: 11px;
@@ -148,14 +150,14 @@ button:disabled {
   border-radius: 7px;
   color: var(--teal-dark);
 }
+.workshop .part-action[data-locked=true] { color: var(--locked); background: #eab35040; }
 .part-actions .part-action.remove:hover { color: var(--danger); background: #e27e601c; }
-.part-actions:has(.link-tool + .link-tool) {
-  --action-inset: 155px;
-}
 .part-actions:has(.link-tool + .link-tool) .link-tool svg { display: none; }
-@media (min-width: 1101px) {
+@media (width > 1100px) and (height > 560px) {
+  .part-actions { width: max-content; }
+  .part-actions.with-length { min-width: 215px; }
+  .part-actions .part-length { contain: inline-size; }
   .part-actions:not(.with-length):has(.link-tool + .link-tool) .link-tool svg { display: block; width: 14px; }
-  .part-actions:not(.with-length):has(.link-tool + .link-tool) { --action-inset: 178px; }
 }
 .part-actions .disconnect, .board-message .disconnect {
   display: inline-flex;
@@ -177,11 +179,9 @@ button:disabled {
 .board-message:has(.disconnect) { background: var(--frosted-strong); }
 .part-actions > button > svg { width: 19px; height: 19px; }
 .part-actions.with-length {
-  width: var(--action-width, 215px);
   flex-wrap: wrap;
   background-color: var(--frosted-strong);
 }
-.part-actions.with-length:has(.link-tool + .link-tool) { --action-width: 260px; }
 .part-length {
   display: flex;
   align-items: center;
@@ -432,7 +432,7 @@ button:disabled {
   font-size: 1.05cqw;
   font-weight: 600;
 }
-.sandbox-tray { padding-block: .62cqw 0; }
+.sandbox-tray { padding-block: .62cqw; }
 .tray-categories {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -465,39 +465,6 @@ button:disabled {
   box-shadow: inset 0 0 0 1.5px #85a8a6, inset 0 0 0 3px #fff9, 0 4px 9px #29453f36;
 }
 .tray-label { display: none; }
-.tray-lock {
-  display: flex;
-  align-items: center;
-  padding: .82cqw .36cqw;
-  border-top: 1px solid var(--border-soft);
-  gap: .7cqw;
-  font-size: 1.22cqw;
-  white-space: nowrap;
-  color: #434946;
-}
-.tray-lock svg { color: #667573; }
-.tray-lock:disabled { opacity: .7; }
-.tray-lock span {
-  margin-left: auto;
-  display: flex;
-  width: 2.55cqw;
-  padding: .16cqw;
-  background: #bfbeb6;
-  box-shadow: inset 0 1px 3px #4d3e2e33;
-  border-radius: 99px;
-}
-.tray-lock span::before {
-  content: '';
-  border-radius: 50%;
-  width: 1.12cqw;
-  height: 1.12cqw;
-  background: #fffefb;
-  box-shadow: 0 1px 3px #4d3e2e55;
-  transition: transform 140ms ease;
-}
-.tray-lock[aria-checked='true'] span { background: var(--locked); }
-.tray-lock[aria-checked='true'] span::before { transform: translateX(100%); }
-.part-actions .mobile-lock, .part-actions:has(.mobile-lock:only-child) { display: none; }
 .board-messages {
   bottom: 4.8%;
   pointer-events: none;

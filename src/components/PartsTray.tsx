@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, CircleDot, Link, LockKeyhole, Settings, Sun, Wind, Wrench } from 'lucide-react';
+import { Bell, CircleDot, Link, Settings, Sun, Wind, Wrench } from 'lucide-react';
 import { isLinkType, PartCategory, PartProps, TrayItem, TrayType } from '../types/game';
 import { trayKey, trayName } from '../engine/inventory';
 import { TRAY_CATALOG, PART_CATEGORIES, partDescription } from '../engine/partCatalog';
@@ -12,8 +12,6 @@ interface PartsTrayProps {
   inventory: TrayItem[];
   portsFor: PortsFor;
   selected?: TrayItem;
-  locked?: boolean;
-  onToggleLock: () => void;
   onStartSpawn: (type: TrayType, props?: PartProps, pointer?: React.PointerEvent<HTMLButtonElement>) => void;
 }
 
@@ -27,7 +25,7 @@ const CATEGORY_ICONS = {
   goals: Bell,
 };
 
-export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, locked, onToggleLock, onStartSpawn }: PartsTrayProps) {
+export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, onStartSpawn }: PartsTrayProps) {
   const [activeCategory, setActiveCategory] = useState<PartCategory>('structure');
 
   function item(type: TrayType, count?: number, props?: PartProps) {
@@ -94,17 +92,6 @@ export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, 
       <div className="tray-grid" aria-label={category.label}>
         {category.parts.map(type => item(type))}
       </div>
-      <button
-        className="tray-lock"
-        role="switch"
-        aria-checked={locked ?? false}
-        disabled={locked === undefined || disabled}
-        title={locked === undefined ? 'Select a piece to lock it' : locked ? 'Unlock to edit this piece' : 'Keep this piece in place while building'}
-        onClick={onToggleLock}
-        onKeyDown={event => { if (event.code === 'Space') event.stopPropagation(); }}
-      >
-        <LockKeyhole size={17} /> Lock Piece <span />
-      </button>
     </div>
   );
 }

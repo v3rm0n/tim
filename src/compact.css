@@ -86,8 +86,6 @@
   .level-tray .tray-item > .tray-count { min-width: 20px !important; height: 20px !important; font-size: 11px !important; }
   .parts-tray .tray-item { border-radius: 9px; }
   .sandbox-tray { width: 100%; flex-direction: row; }
-  .tray-lock { display: none; }
-  .part-actions .mobile-lock, .part-actions:has(.mobile-lock:only-child) { display: flex; }
   .tray-categories {
     grid-template-columns: 1fr;
     gap: 4px;
@@ -143,6 +141,9 @@
   .part-actions { padding: 3px 5px; }
   .part-actions button { min-width: 35px; min-height: 36px; }
   .part-actions.with-length { width: min(100%, 465px); flex-wrap: nowrap; }
+  @media (aspect-ratio > 5/4) {
+    .sandbox .part-actions.with-length { width: min(100%, 580px); }
+  }
   .part-actions > button { flex-shrink: 0; }
   .part-actions.with-length .part-length { flex: 1; }
   .part-length { border: none; padding: 0 0 0 6px; border-left: 1px solid var(--border-soft); }
@@ -198,7 +199,7 @@
   .workshop[data-adjustable='true'] { --edit-height: 96px; }
   .workshop.sandbox, .workshop.sandbox:has(.board-messages) {
     grid-template-areas: "tools" "message" "field" "actions" "tray" "run";
-    grid-template-rows: auto minmax(68px, auto) auto var(--edit-height) auto auto;
+    grid-template-rows: auto minmax(68px, auto) auto minmax(var(--edit-height), auto) auto auto;
   }
   .board-controls { display: contents; }
   .utility-panel, .transport-panel { justify-self: center; padding: 3px; width: min(100%, 420px); }
@@ -233,7 +234,7 @@
   .touch-tip, .board-messages ~ .touch-tip { display: block; font-size: 13px; }
   .part-actions { flex-wrap: wrap; }
   .part-actions button { min-width: 42px; min-height: 42px; }
-  .part-actions.with-length { width: min(100%, 360px); flex-wrap: wrap; }
+  .part-actions.with-length { width: min(100%, 430px); flex-wrap: wrap; }
   .part-actions.with-length .part-length { border: none; padding: 0 5px; flex-basis: 100%; }
   .part-length input { height: 36px; }
   .parts-tray { justify-self: center; flex-direction: row; padding: 7px; }
@@ -292,7 +293,7 @@
   .sandbox .board-messages ~ .mobile-caption { display: none; }
   @container (max-width: 370px) {
     .part-actions button { min-width: 38px; }
-    .part-actions .piece-lock svg { display: none; }
+    .part-actions :is(.link-tool, .candle-tool) svg { display: none; }
     .tray-label { font-size: 10px; }
   }
   @container bench (max-height: 820px) {
@@ -304,11 +305,11 @@
     .workshop.sandbox {
       --gap: 5px;
       grid-template-areas: "tools" "field" "actions" "tray" "run";
-      grid-template-rows: auto auto var(--edit-height) auto auto;
+      grid-template-rows: auto auto minmax(var(--edit-height), auto) auto auto;
     }
     .workshop.sandbox:has(.board-messages) {
       grid-template-areas: "tools" "field" "message" "actions" "tray" "run";
-      grid-template-rows: auto auto auto var(--edit-height) auto auto;
+      grid-template-rows: auto auto auto minmax(var(--edit-height), auto) auto auto;
     }
     .sandbox .mobile-caption, .sandbox .part-actions ~ .mobile-caption { display: none; }
     .sandbox .board-messages ~ .touch-tip { display: none; }
@@ -340,14 +341,14 @@
 
 @media (max-width: 710px) and (aspect-ratio > 5/4) {
   .part-actions.with-length .part-length label,
-  .part-actions.with-length .piece-lock svg { display: none; }
+  .part-actions.with-length .link-tool svg { display: none; }
   .part-actions.with-length button { min-width: 30px; }
   .workshop.sandbox { grid-template-columns: 46px minmax(0, 1fr) 150px; }
   .sandbox-tray .tray-item span { font-size: 8px !important; }
   .board-message { font-size: 11px; }
 }
-@media (max-width: 610px) and (aspect-ratio > 5/4) {
-  .part-actions.with-length { grid-column: 2 / -1; width: min(100%, 412px); }
+@media (max-width: 820px) and (aspect-ratio > 5/4) {
+  .sandbox .part-actions.with-length { grid-column: 2 / -1; }
   .sandbox-tray { grid-row: 1; --below-tray: 57px; }
 }
 @media (max-height: 560px) and (aspect-ratio > 5/4) {

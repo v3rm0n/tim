@@ -1,10 +1,10 @@
 import { useState, type ComponentProps } from 'react';
-import { ArrowLeft, Check, Ellipsis, FlipHorizontal2, Info, Lightbulb, Link2Off, Lock, RotateCcw,
-  RotateCw, Ruler, Trash2, Unlock, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Check, Ellipsis, FlipHorizontal2, Info, Lightbulb, Link2Off, RotateCcw,
+  RotateCw, Ruler, Trash2, type LucideIcon } from 'lucide-react';
 import { PART_CATALOG, partDescription } from '../engine/partCatalog';
 import { PartLength } from './PartLength';
 import { PhoneDialog } from './PhoneDialog';
-import type { SelectedPartActions } from './SelectedPartActions';
+import { PieceLockButton, type SelectedPartActions } from './SelectedPartActions';
 import { linkTools } from './linkTools';
 
 export type EditorActions = ComponentProps<typeof SelectedPartActions>;
@@ -62,10 +62,6 @@ export function PhoneEditor({ actions, height, detail, onDone }: EditorProps) {
     const label = part.props?.initiallyPowered === false ? 'Start lit' : 'Start unlit';
     tools.push({ icon: Lightbulb, label, title: label, run: onToggleCandle });
   }
-  if (isSandbox) tools.push({
-    icon: part.locked ? Unlock : Lock, label: part.locked ? 'Unlock' : 'Lock',
-    title: part.locked ? 'Unlock piece' : 'Lock piece', run: actions.onLock,
-  });
   if (isSandbox || detail || part.locked) tools.push({
     icon: Info, label: 'Info', title: 'About ' + spec.name, run: () => setPanel('info'),
   });
@@ -74,7 +70,7 @@ export function PhoneEditor({ actions, height, detail, onDone }: EditorProps) {
   });
 
   // Give overflow tools their own sheet so short screens never shrink touch targets.
-  const capacity = Math.max(2, Math.floor((height - 60) / 44));
+  const capacity = Math.max(2, Math.floor((height - 60) / 44)) - (isSandbox ? 1 : 0);
   const split = tools.length > capacity ? capacity - 1 : tools.length;
   const button = ({ title, label, icon: Icon, run, danger, linkType }: Tool) => (
     <button className={danger ? 'phone-danger' : ''} key={title} title={title} aria-label={title}
@@ -86,6 +82,7 @@ export function PhoneEditor({ actions, height, detail, onDone }: EditorProps) {
     <>
       <button className="phone-key phone-primary" onClick={onDone}><Check />Done</button>
       <div className="phone-cluster phone-tools">
+        {isSandbox && <PieceLockButton locked={part.locked} onToggle={actions.onLock} />}
         {tools.slice(0, split).map(button)}
         {split < tools.length && <button onClick={() => setPanel('more')}><Ellipsis />More</button>}
       </div>

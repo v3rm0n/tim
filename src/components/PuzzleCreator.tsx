@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Copy, Flag, PackageOpen, Play, Puzzle, ShieldCheck, X } from 'lucide-react';
+import { Check, Copy, Flag, Lock, PackageOpen, Play, Puzzle, ShieldCheck, X } from 'lucide-react';
 import { BOARD_HEIGHT, BOARD_WIDTH, type LevelDefinition, type PartInstance } from '../types/game';
 import { CREATOR_KEY } from '../gameStorage';
 import { availablePorts } from '../engine/connectors';
@@ -7,7 +7,7 @@ import { checkPuzzle } from '../engine/checkPuzzle';
 import { hitTestPart } from '../engine/geometry';
 import { computeLasers } from '../engine/laser';
 import { trayName } from '../engine/inventory';
-import { createPuzzle, goalChoices, hintLimit, puzzleIssue, titleLimit, type PartRole, type PuzzleDraft } from '../engine/puzzle';
+import { createPuzzle, goalChoices, hintLimit, puzzleIssue, titleLimit, type GoalKind, type PuzzleDraft } from '../engine/puzzle';
 import { puzzleLink } from '../engine/puzzleLink';
 import type { PhysicsSimulation } from '../engine/simulation';
 import { drawPuzzleMarker } from '../renderer/puzzleMarkers';
@@ -26,28 +26,33 @@ interface CreatorProps {
 }
 
 function initialDraft(parts: PartInstance[]): PuzzleDraft {
-  const roles = new Map<string, PartRole>();
+  const goals = new Map<string, GoalKind>();
   try {
     const saved = JSON.parse(localStorage.getItem(CREATOR_KEY) ?? 'null');
     if (typeof saved?.title === 'string' && typeof saved.hint === 'string' && Array.isArray(saved.parts)) {
-      const byId = new Map<string, { type: string; role: PartRole }>(saved.parts.map((p: PartInstance) => [p.id, p]));
-      for (const p of parts) {
-        const prev = byId.get(p.id);
-        if (prev?.type === p.type && (prev.role === 'fixed' || prev.role === 'tray' ||
-          goalChoices(p.type).some(([kind]) => kind === prev.role))) roles.set(p.id, prev.role);
+      // Older drafts mixed placement and goals in "role". Only restore eligible goals.
+      type SavedPart = { id: string; type: string; goal?: string; role?: string };
+      const byId = new Map<string, SavedPart>(saved.parts.map((p: SavedPart) => [p.id, p]));
+      let matched = false;
+      for (const part of parts) {
+        const prev = byId.get(part.id);
+        if (prev?.type !== part.type) continue;
+        matched = true;
+        const choice = goalChoices(part).find(([kind]) => kind === (prev.goal ?? prev.role));
+        if (choice) goals.set(part.id, choice[0]);
       }
-      if (roles.size) return { title: saved.title.slice(0, titleLimit), hint: saved.hint.slice(0, hintLimit), roles };
+      if (matched) return { title: saved.title.slice(0, titleLimit), hint: saved.hint.slice(0, hintLimit), goals };
     }
   } catch {
     // The creator is usable without browser storage.
   }
-  const first = parts.find(p => ['basket', 'bell', 'mouse_hole'].includes(p.type));
-  if (first) roles.set(first.id, goalChoices(first.type)[0][0]);
-  return { title: '', hint: '', roles };
+  const first = parts.find(p => p.locked && ['basket', 'bell', 'mouse_hole'].includes(p.type));
+  if (first) goals.set(first.id, goalChoices(first)[0][0]);
+  return { title: '', hint: '', goals };
 }
 
-function MachinePreview({ board, roles, focus, onPick }: {
-  board: WorkshopBuild; roles: PuzzleDraft['roles']; focus?: string; onPick: (part: PartInstance) => void;
+function MachinePreview({ board, goals, focus, onPick }: {
+  board: WorkshopBuild; goals: PuzzleDraft['goals']; focus?: string; onPick: (part: PartInstance) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
@@ -62,14 +67,13 @@ function MachinePreview({ board, roles, focus, onPick }: {
       });
       let number = 0;
       for (const part of board.parts) {
-        const role = roles.get(part.id) ?? 'fixed';
-        const mark = role === 'fixed' ? '' : role === 'tray' ? '+' : String(++number);
+        const mark = !part.locked ? '+' : goals.has(part.id) ? String(++number) : '';
         if (mark || part.id === focus) drawPuzzleMarker(ctx, part, mark, part.id === focus);
       }
     }
     paint();
     return subscribeSpriteLoad(paint);
-  }, [board, roles, focus]);
+  }, [board, goals, focus]);
 
   return <canvas className="creator-preview" ref={ref} width={BOARD_WIDTH} height={BOARD_HEIGHT}
     aria-label="Solution preview" onClick={event => {
@@ -92,10 +96,10 @@ export function PuzzleCreator({ board, simulation, onTest, onClose }: CreatorPro
   const [result, setResult] = useState<{ level: LevelDefinition; url: string }>();
   const [copy, setCopy] = useState<'ready' | 'copied' | 'manual'>('ready');
   const { parts } = board;
-  const { title, hint, roles } = draft;
+  const { title, hint, goals } = draft;
   const issue = puzzleIssue(parts, draft);
-  const tray = parts.filter(p => roles.get(p.id) === 'tray');
-  const targets = parts.filter(p => !['fixed', 'tray'].includes(roles.get(p.id) ?? 'fixed'));
+  const tray = parts.filter(p => !p.locked);
+  const targets = parts.filter(p => goals.has(p.id));
 
   useLayoutEffect(() => {
     const element = dialog.current!;
@@ -110,12 +114,12 @@ export function PuzzleCreator({ board, simulation, onTest, onClose }: CreatorPro
     if (!parts.length) return;
     try {
       localStorage.setItem(CREATOR_KEY, JSON.stringify({ title, hint,
-        parts: parts.map(({ id, type }) => ({ id, type, role: roles.get(id) ?? 'fixed' })),
+        parts: parts.map(({ id, type }) => ({ id, type, goal: goals.get(id) })),
       }));
     } catch {
       // Sharing and playtesting still work if storage is unavailable.
     }
-  }, [parts, title, hint, roles]);
+  }, [parts, title, hint, goals]);
 
   function update(change: Partial<PuzzleDraft>) {
     request.current?.abort();
@@ -126,9 +130,12 @@ export function PuzzleCreator({ board, simulation, onTest, onClose }: CreatorPro
     setDraft({ ...draft, ...change });
   }
 
-  function assign(part: PartInstance, role: PartRole) {
+  function assign(part: PartInstance, goal: GoalKind | '') {
     setFocus(part.id);
-    update({ roles: new Map(roles).set(part.id, role) });
+    const next = new Map(goals);
+    if (goal) next.set(part.id, goal);
+    else next.delete(part.id);
+    update({ goals: next });
   }
 
   async function check() {
@@ -169,7 +176,7 @@ export function PuzzleCreator({ board, simulation, onTest, onClose }: CreatorPro
     </header>
     {!parts.length ? <div className="creator-empty">
       <h3>Start with a working machine</h3>
-      <p>Build one in the sandbox or try an example like Wind power. Then come back to choose the missing pieces and goals.</p>
+      <p>Build one in Sandbox or try Wind power. Lock the pieces that should start on the puzzle board.</p>
       <button className="creator-primary" onClick={onClose}>Build a machine</button>
     </div> : <>
       <div className="creator-body">
@@ -178,13 +185,11 @@ export function PuzzleCreator({ board, simulation, onTest, onClose }: CreatorPro
             <span><PackageOpen />{tray.length} in tray</span>
             <span><Flag />{targets.length} {targets.length === 1 ? 'goal' : 'goals'}</span>
           </div>
-          <MachinePreview board={board} roles={roles} focus={focus} onPick={part => {
-            const role = roles.get(part.id);
-            if (!role || role === 'fixed' || role === 'tray') assign(part, role === 'tray' ? 'fixed' : 'tray');
-            else setFocus(part.id);
+          <MachinePreview board={board} goals={goals} focus={focus} onPick={part => {
+            setFocus(part.id);
             dialog.current?.querySelectorAll('.creator-row')[parts.indexOf(part)]?.scrollIntoView({ block: 'nearest' });
           }} />
-          <p>Tap pieces to move them to the tray. Players reconnect their wires, belts and ropes.</p>
+          <p>Pieces marked + go in the player’s tray. To keep a piece on the board, select it in Sandbox and tap the padlock.</p>
           <label>Puzzle title
             <input maxLength={titleLimit} value={title} placeholder="Puzzle name"
               onChange={event => update({ title: event.target.value })} />
@@ -196,28 +201,26 @@ export function PuzzleCreator({ board, simulation, onTest, onClose }: CreatorPro
         </section>
         <section className="creator-parts">
           <h3>Parts &amp; goals</h3>
-          <p>Choose a goal from a part’s menu. All goals must be met together.</p>
+          <p>Choose goals for locked pieces. Players must meet all goals together.</p>
           <div className="creator-list" onMouseLeave={() => setFocus(undefined)}>
             {parts.map(part => {
-              const role = roles.get(part.id) ?? 'fixed';
               const name = trayName(part);
               const same = parts.filter(p => p.type === part.type);
               const label = same.length === 1 ? name : name + ' ' + (same.indexOf(part) + 1);
-              const choices = goalChoices(part.type);
+              const choices = goalChoices(part);
               const target = targets.indexOf(part);
-              return <label key={part.id} className="creator-row" data-focus={part.id === focus}
-                data-role={target >= 0 ? 'goal' : role} onMouseEnter={() => setFocus(part.id)}>
+              return <div key={part.id} className="creator-row" data-focus={part.id === focus}
+                data-role={!part.locked ? 'tray' : target >= 0 ? 'goal' : 'fixed'} onMouseEnter={() => setFocus(part.id)}>
                 <PartThumbnail type={part.type} size={64} initiallyPowered={part.props?.initiallyPowered} />
                 <span>{label}{target >= 0 && <b aria-hidden="true">{target + 1}</b>}</span>
-                <select aria-label={label} value={role} onFocus={() => setFocus(part.id)}
-                  onChange={e => assign(part, e.target.value as PartRole)}>
-                  <option value="fixed">Fixed</option>
-                  <option value="tray">In tray</option>
-                  {!!choices.length && <optgroup label="Goal">
-                    {choices.map(([kind, text]) => <option key={kind} value={kind}>{text}</option>)}
-                  </optgroup>}
-                </select>
-              </label>;
+                {choices.length ? <select aria-label={label} value={goals.get(part.id) ?? ''} onFocus={() => setFocus(part.id)}
+                  onChange={e => assign(part, e.target.value as GoalKind | '')}>
+                  <option value="">No goal</option>
+                  {choices.map(([kind, text]) => <option key={kind} value={kind}>{text}</option>)}
+                </select> : <span className="creator-placement">
+                  {part.locked ? <><Lock size={15} />On board</> : <><PackageOpen size={15} />In tray</>}
+                </span>}
+              </div>;
             })}
           </div>
         </section>

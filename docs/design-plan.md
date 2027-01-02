@@ -75,7 +75,7 @@ Levels can specify an array of [objectives](../src/engine/objectives.ts). Each g
 ---
 
 ## 3. Modern UX & Simulation Ergonomics
-- **Sandbox locking** protects the selected piece from accidental movement, rotation, flipping, resizing and deletion. Links stay editable and physics runs normally. The toolbar offers Unlock on protected pieces.
+- The **padlock** in a sandbox piece’s menu protects it from accidental movement, rotation, flipping, resizing and deletion. Links stay editable and physics runs normally. Locked pieces start on the puzzle board and can serve as goals. Unlocked pieces go in the player’s tray.
 - **Build / Simulate Split:** Edit freely in Build mode; hit Play to simulate deterministically; Reset restores exact initial transforms.
 - **Last-Run Ghost Trails:** After stopping a run, faint dotted trajectories of moving balls/balloons remain visible on the pegboard so players can tweak angles and spacing precisely without guesswork.
 - **Smart Placement:** Subtle grid alignment, 15° angle snap (with free-rotate override), one-tap flip and clear overlap warnings. Mounted fixtures use bolted brackets or wooden pegs. Freestanding parts have no board hardware, even when locked for editing.
@@ -123,7 +123,7 @@ All concept art sheets are preserved in `docs/concept-art/` as the permanent vis
 - `docs/concept-art/pass2-b-build-edit-ux.jpg` — Build/Edit selection frame, 15° rotate dial, Flip/Delete pill, drag-wiring, and ghost trail
 - `docs/concept-art/pass2-c-level-complete.jpg` — Victory celebration modal, chime rings, and restrained confetti
 - `docs/concept-art/pass3-a-title-campaign.jpg` — Title & 3-Act Campaign Level Select layout
-- `docs/concept-art/pass3-b-sandbox-mode.jpg` — Sandbox categorized 2-column toolbox & Lock Piece toggle
+- `docs/concept-art/pass3-b-sandbox-mode.jpg` — Original sandbox concept with a categorized two-column toolbox
 - `docs/concept-art/pass3-c-material-vfx-study.jpg` — Close-up motor/belt, laser/mirror/sensor, fan airflow, and overlap warning cues
 - `docs/concept-art/pass4-a-connectors-kit.jpg` — Updated connector kit sheet organizing all 17 power- and signal-capable parts into four hardware families: **Gives Power** (recessed amber-gold & brass 2-hole outlets on Generator and Solar Panel), **Takes Power + Signal** (dangling braided amber-gold 2-prong brass plugs + recessed petrol-teal/porcelain input jacks on Motor, Fan, Magnet, and Laser), **Gives Signal** (protruding petrol-teal collars with single brass mono sender pins on Trip Switch, Light Sensor, Mouse Hole, Fuse, Pin, and Balloon), and **Takes Signal** (recessed petrol-teal & white porcelain circular input jacks on Flashlight, Trapdoor, Conveyor, Candle, and Bell)
 - `docs/concept-art/pass4-b-connector-closeup-study.jpg` — 4-panel macro close-up study showing mating amber-gold outlets & 2-prong plugs, petrol-teal sender pins & porcelain input jacks, all three systems (belt + power + signal) coexisting cleanly on the Electric Motor, and Build-mode port-matching highlights

@@ -5,8 +5,7 @@ import { routeIds, toggleLink } from './linkTargets';
 import { isPartProps, isPartType, isRecord, readBuildData } from './sandboxFile';
 import { trayKey } from './inventory';
 
-type GoalKind = Exclude<Objective['kind'], 'route' | 'drive' | 'exit'>;
-export type PartRole = 'fixed' | 'tray' | GoalKind;
+export type GoalKind = Exclude<Objective['kind'], 'route' | 'drive' | 'exit'>;
 type GoalChoice = [kind: GoalKind, action: string];
 
 const goals: Partial<Record<PartType, GoalChoice[]>> = {
@@ -37,8 +36,9 @@ const goals: Partial<Record<PartType, GoalChoice[]>> = {
   magnet: [['powered', 'Turn on the magnet']],
 };
 
-export function goalChoices(type: PartType): GoalChoice[] {
-  return goals[type] ?? [];
+export function goalChoices(part: PartInstance): GoalChoice[] {
+  // Goals refer to specific starting pieces. Tray items can be stacked and replaced.
+  return part.locked ? goals[part.type] ?? [] : [];
 }
 
 export const titleLimit = 48;
@@ -50,7 +50,7 @@ const maxGoals = 8;
 export interface PuzzleDraft {
   title: string;
   hint: string;
-  roles: Map<string, PartRole>;
+  goals: Map<string, GoalKind>;
 }
 
 export interface PuzzleData {
@@ -66,13 +66,16 @@ export interface PuzzleData {
 
 export function puzzleIssue(parts: PartInstance[], draft: PuzzleDraft) {
   if (parts.length > maxParts) return `Use at most ${maxParts} parts in a shared puzzle.`;
+  if (!parts.some(p => goalChoices(p).length)) return 'In Sandbox, lock a goal piece like a basket, bell or switch.';
+  if (parts.every(p => p.locked)) return 'Unlock at least one piece in Sandbox to put it in the player’s tray.';
   if (!draft.title.trim()) return 'Give your puzzle a title.';
-  const roles = parts.map(p => draft.roles.get(p.id));
-  const targets = roles.filter(role => role && role !== 'fixed' && role !== 'tray');
-  if (!targets.length) return 'Choose a goal from a part’s menu. Try a basket, bell or switch.';
-  if (targets.length > maxGoals) return `Choose up to ${maxGoals} goals.`;
-  if (targets.every(kind => kind === 'intact')) return 'Add a goal to complete while protecting the marked parts.';
-  if (!roles.includes('tray')) return 'Move at least one piece to the tray for the player to place.';
+  if (!draft.goals.size) return 'Choose a goal for a locked piece.';
+  if (draft.goals.size > maxGoals) return `Choose up to ${maxGoals} goals.`;
+  for (const [id, kind] of draft.goals) {
+    const part = parts.find(p => p.id === id);
+    if (!part || !goalChoices(part).some(([choice]) => choice === kind)) return 'Choose a valid goal for a locked piece.';
+  }
+  if ([...draft.goals.values()].every(kind => kind === 'intact')) return 'Add a goal to complete while protecting the marked parts.';
 }
 
 // Only these fields cross the sharing boundary. Discard arbitrary metadata
@@ -94,13 +97,11 @@ export function createPuzzle(board: { parts: PartInstance[]; links: PartLink[] }
     parts: [], links: [], goals: [], inventory: [] };
   const hidden: PartInstance[] = [];
   const ids = new Map<string, string>();
-  for (const { id, type, x, y, angle, flipped, props } of board.parts) {
-    const role = draft.roles.get(id) ?? 'fixed';
-    const locked = role !== 'tray';
+  for (const { id, type, x, y, angle, flipped, locked, props } of board.parts) {
     const piece = { id: locked ? 'p' + data.parts.length : 't' + hidden.length,
       type, x, y, angle, flipped, locked, props: puzzleProps(type, props) };
     ids.set(id, piece.id);
-    if (role === 'tray') {
+    if (!locked) {
       hidden.push(piece);
       const item = data.inventory.find(entry => trayKey(entry) === trayKey(piece));
       if (!item) data.inventory.push({ type, count: 1, props: piece.props });
@@ -113,7 +114,8 @@ export function createPuzzle(board: { parts: PartInstance[]; links: PartLink[] }
       }
     } else {
       data.parts.push(piece);
-      if (role !== 'fixed') data.goals.push({ id: piece.id, kind: role });
+      const kind = draft.goals.get(id);
+      if (kind) data.goals.push({ id: piece.id, kind });
     }
   }
 
@@ -198,7 +200,7 @@ export function readPuzzle(data: unknown): LevelDefinition {
   for (const goal of data.goals) {
     if (!isRecord(goal) || objectives.some(o => o.targets[0] === goal.id)) throw invalid;
     const part = parts.find(p => p.id === goal.id);
-    const choice = part && goalChoices(part.type).find(([kind]) => goal.kind === kind);
+    const choice = part && goalChoices(part).find(([kind]) => goal.kind === kind);
     if (!part || !choice) throw invalid;
     objectives.push({ kind: choice[0], targets: [part.id], label: (data.goals.length > 1 ? (objectives.length + 1) + '. ' : '') + choice[1] });
   }

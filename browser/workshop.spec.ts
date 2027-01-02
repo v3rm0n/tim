@@ -227,13 +227,18 @@ test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   const firstPlank = await boardPoint(page, 500, 340);
   await page.mouse.click(firstPlank.x, firstPlank.y);
   const actions = page.locator('.part-actions');
-  await expect(actions).toHaveAttribute('style', /39\.0625%/);
+  const menuCenter = async () => {
+    const box = (await actions.boundingBox())!;
+    return box.x + box.width / 2;
+  };
+  const shifted = await boardPoint(page, 520, 340);
+  await expect.poll(menuCenter).toBeCloseTo(firstPlank.x, 0);
   await page.keyboard.press('ArrowRight');
-  await expect(actions).toHaveAttribute('style', /40\.625%/);
+  await expect.poll(menuCenter).toBeCloseTo(shifted.x, 0);
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(actions).toHaveAttribute('style', /39\.0625%/);
+  await expect.poll(menuCenter).toBeCloseTo(firstPlank.x, 0);
   await page.getByRole('button', { name: 'Redo' }).click();
-  await expect(actions).toHaveAttribute('style', /40\.625%/);
+  await expect.poll(menuCenter).toBeCloseTo(shifted.x, 0);
 
   const pivot = await boardPoint(page, 520 + 122, 340);
   const angle = Math.PI / 12;
@@ -465,6 +470,69 @@ test('Laser Gate leaves the running laser alone and offers just the fan signal',
   await page.mouse.click(pin.x, pin.y);
   await expect(page.getByTitle('Disconnect signal')).toBeVisible();
   await expect(page.locator('[data-kind=wire]')).toContainText('Off until signalled');
+});
+
+test('the padlock in the selected piece menu protects sandbox edits and supports undo and redo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sandbox Mode' }).click();
+  await expect(page.locator('.parts-tray').getByRole('switch')).toHaveCount(0);
+  const menu = page.locator('.part-actions');
+  const lock = menu.getByRole('button', { name: 'Lock piece', exact: true });
+  const unlock = menu.getByRole('button', { name: 'Unlock piece', exact: true });
+  await expect(lock).toHaveCount(0);
+  await dropPart(page, /^plank$/i, 160, 300);
+  await page.keyboard.press('Escape');
+  const point = await boardPoint(page, 160, 300);
+  await page.mouse.click(point.x, point.y);
+  await expect(lock).toHaveText('');
+  await expect(lock.locator('svg')).toBeVisible();
+  const length = page.getByRole('slider', { name: 'Plank length' });
+  await expect(length).toBeVisible();
+  await lock.press('Space');
+  await expect(unlock).toHaveText('');
+  await expect(unlock.locator('svg')).toBeVisible();
+  await expect(length).toHaveCount(0);
+  await expect(page.getByTitle('Remove part (Delete)')).toHaveCount(0);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('tim_build_sandbox')!).parts);
+  const before = await saved();
+  expect(before).toMatchObject([{ locked: true }]);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x + 120, point.y + 120, { steps: 6 });
+  await page.mouse.up();
+  for (const key of ['ArrowRight', 'q', 'Delete']) await page.keyboard.press(key);
+  expect(await saved()).toEqual(before);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(lock).toBeVisible();
+  await expect(length).toBeVisible();
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await unlock.click();
+  await page.keyboard.press('Delete');
+  await expect(page.getByRole('region', { name: 'Example machines' })).toBeVisible();
+});
+
+test('the padlock and length slider fit beside a connected conveyor’s tools', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sandbox Mode' }).click();
+  await page.getByRole('button', { name: 'Wind power' }).click();
+  const conveyor = await boardPoint(page, 500, 420);
+  await page.mouse.click(conveyor.x, conveyor.y);
+  const menu = page.locator('.part-actions');
+  const lock = menu.getByRole('button', { name: 'Lock piece', exact: true });
+  const length = menu.getByRole('slider', { name: 'Conveyor length' });
+  for (const [width, height] of [[1440, 900], [1024, 690], [720, 555], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await expect(lock).toBeInViewport({ ratio: 1 });
+    expect((await length.boundingBox())!.width).toBeGreaterThan(50);
+    if (width <= 390) {
+      const tools = (await menu.boundingBox())!;
+      const tray = (await page.locator('.parts-tray').boundingBox())!;
+      expect(tools.y + tools.height).toBeLessThanOrEqual(tray.y);
+    }
+  }
+  await lock.click();
+  await expect(length).toHaveCount(0);
+  await expect(menu.getByTitle('Disconnect belt')).toBeVisible();
 });
 
 test('power and signal fittings work from either end without disturbing the motor belt', async ({ page }) => {

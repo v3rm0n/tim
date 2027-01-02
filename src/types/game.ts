@@ -78,6 +78,7 @@ export interface PartInstance {
   /** Radians */
   angle: number;
   flipped: boolean;
+  /** Fixed while building. In Sandbox this also puts the piece on the puzzle's starting board. */
   locked: boolean;
   props?: PartProps;
 }
