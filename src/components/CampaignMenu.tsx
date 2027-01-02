@@ -1,13 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { Bell, LockKeyhole, Play, Wrench } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Bell, LockKeyhole, LockOpen, Play, RotateCcw, Wrench } from 'lucide-react';
 import { LevelDefinition } from '../types/game';
 import { ALL_LEVELS, CAMPAIGN_LEVELS, levelNumber } from '../levels/campaignLevels';
 import { LEVEL_CODES } from '../levels/levelCodes';
 import type { PuzzleRecord } from '../levels/campaignProgress';
 import { paintCampaignBackdrop } from '../renderer/campaignBackdrop';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
-import workshopMark from '../../assets/icon.svg';
 import { AudioControls } from './AudioControls';
+import { CampaignTitle } from './CampaignTitle';
 import { LevelCodeEntry } from './LevelCodeEntry';
 import { PartThumbnail } from './PartThumbnail';
 import { workshopPorts } from '../engine/connectors';
@@ -19,6 +19,7 @@ interface CampaignMenuProps {
   records: Map<number, PuzzleRecord>;
   returnToId?: number;
   onSelectLevel: (levelId: number) => void;
+  onResetGame: () => boolean;
   onUnlock: (target: number | 'all') => void;
   onOpenSandbox: () => void;
 }
@@ -57,14 +58,26 @@ function MenuBackdrop() {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
-export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, onSelectLevel, onUnlock, onOpenSandbox }: CampaignMenuProps) {
+export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, onSelectLevel, onResetGame, onUnlock, onOpenSandbox }: CampaignMenuProps) {
   const solved = (group: LevelDefinition[]) => group.filter(l => completedIds.has(l.id)).length;
   const nextLevel = ALL_LEVELS.find(l => unlockedIds.has(l.id) && !completedIds.has(l.id));
   const start = ALL_LEVELS.find(l => l.id === returnToId) ?? nextLevel ?? ALL_LEVELS[0];
   const initialPage = PAGES.findIndex(page => page.some(group => group.act === start.act));
   const [page, setPage] = useState(initialPage);
+  const [notice, setNotice] = useState<'unlocked' | 'reset'>();
   const picker = useRef<HTMLDivElement>(null);
   const requestedPage = useRef({ index: initialPage, top: 0 });
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(undefined), 2500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const handleUnlock = useCallback((target: number | 'all') => {
+    onUnlock(target);
+    if (target === 'all') setNotice('unlocked');
+  }, [onUnlock]);
 
   function jumpTo(index: number, restoreAct?: LevelDefinition['act']) {
     const list = picker.current!;
@@ -88,13 +101,12 @@ export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, o
         <MenuBackdrop />
         <div className="menu-content">
           <header className="menu-header">
-            <div className="workshop-title">
-              <img src={workshopMark} alt="" />
-              <div>
-                <h1>The Indirect Method</h1>
-                <p>Workshop Puzzles</p>
-              </div>
-            </div>
+            <CampaignTitle solved={solved(ALL_LEVELS)} unlocked={unlockedIds.size} onResetGame={() => {
+              const persisted = onResetGame();
+              jumpTo(0, 1);
+              setNotice(persisted ? 'reset' : undefined);
+              return persisted;
+            }} />
             <nav className="level-ranges frosted-pill" aria-label="Puzzle ranges">
               {PAGES.map((groups, i) => {
                 const inRange = ALL_LEVELS.filter(l => groups.some(group => group.act === l.act));
@@ -120,7 +132,7 @@ export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, o
                   <span>{padded(levelNumber(nextLevel.id))} · {nextLevel.title}</span>
                 </button>
               )}
-              <LevelCodeEntry onUnlock={onUnlock} />
+              <LevelCodeEntry onUnlock={handleUnlock} />
               <button onClick={onOpenSandbox} className="frosted-pill sandbox-open" aria-label="Sandbox Mode">
                 <Wrench aria-hidden="true" />
                 <span>Sandbox</span>
@@ -128,6 +140,10 @@ export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, o
               <AudioControls menu />
             </div>
           </header>
+          {notice && <div className="menu-notice frosted-pill" role="status">
+            {notice === 'unlocked' ? <><LockOpen aria-hidden="true" />All levels unlocked</>
+              : <><RotateCcw aria-hidden="true" />Game state reset</>}
+          </div>}
 
           <div
             className="campaign-scroll"

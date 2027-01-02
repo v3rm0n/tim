@@ -1,8 +1,5 @@
+import { CODE_UNLOCKS_KEY, COMPLETED_KEY, draftKey, RECORDS_KEY } from '../gameStorage';
 import { ALL_LEVELS } from './campaignLevels';
-
-const COMPLETED_KEY = 'tim_completed_levels_v1';
-const RECORDS_KEY = 'tim_puzzle_records_v1';
-const CODE_UNLOCKS_KEY = 'tim_code_unlocks_v1';
 
 export type PuzzleRecord = { parts: number; seconds: number };
 export type PersonalBests = { parts: boolean; time: boolean };
@@ -46,6 +43,18 @@ export function loadCampaignProgress(): CampaignProgress {
     }
   }
   return { completed, records, codeUnlocks: readIds(CODE_UNLOCKS_KEY) };
+}
+
+export function resetGameState() {
+  const progress: CampaignProgress = { completed: new Set(), records: new Map(), codeUnlocks: new Set() };
+  // Only game saves belong to this reset. Keep audio and workshop preferences.
+  const keys = [COMPLETED_KEY, RECORDS_KEY, CODE_UNLOCKS_KEY, draftKey(), ...ALL_LEVELS.map(draftKey)];
+  try {
+    for (const key of keys) localStorage.removeItem(key);
+    return { progress, persisted: true };
+  } catch {
+    return { progress, persisted: false };
+  }
 }
 
 export function unlockedLevelIds({ completed, codeUnlocks }: CampaignProgress): Set<number> {

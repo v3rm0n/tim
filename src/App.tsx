@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ALL_LEVELS, nextInSet } from './levels/campaignLevels';
-import { loadCampaignProgress, recordPuzzleResult, unlockByCode, unlockedLevelIds } from './levels/campaignProgress';
+import { loadCampaignProgress, recordPuzzleResult, resetGameState, unlockByCode, unlockedLevelIds } from './levels/campaignProgress';
 import { CampaignMenu } from './components/CampaignMenu';
 import { WorkshopErrorBoundary } from './components/WorkshopErrorBoundary';
 import { soundEngine } from './audio/soundEngine';
@@ -64,6 +64,13 @@ export const App: React.FC = () => {
         records={progress.records}
         returnToId={screen.returnToId}
         onSelectLevel={openLevel}
+        onResetGame={() => {
+          const result = resetGameState();
+          progressRef.current = result.progress;
+          setProgress(result.progress);
+          setScreen({ view: 'menu' });
+          return result.persisted;
+        }}
         onUnlock={target => {
           const updated = unlockByCode(progressRef.current, target);
           progressRef.current = updated;

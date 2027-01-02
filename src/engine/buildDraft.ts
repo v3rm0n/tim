@@ -1,12 +1,9 @@
+import { draftKey } from '../gameStorage';
 import type { LevelDefinition, PartProps } from '../types/game';
 import { initialBuild, type Build } from './buildHistory';
 import { hasAdjustableLength, minPartLength } from './geometry';
 import { toggleLink } from './linkTargets';
 import { buildFileData, readBuildData } from './sandboxFile';
-
-function draftKey(level?: LevelDefinition) {
-  return `tim_build_${level?.id ?? 'sandbox'}`;
-}
 
 function layoutKey(level?: LevelDefinition) {
   return level ? JSON.stringify([level.slug, level.act, level.parts, level.links, level.inventory]) : null;

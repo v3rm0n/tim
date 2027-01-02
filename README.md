@@ -26,6 +26,8 @@ Use **01–15**, **16–30**, **31–45** or **46–60** to jump between groups 
 
 To pick up on another device, choose **Code** (the key icon) on the level picker and enter the puzzle’s five-letter code. Find it beside the level title or under the flag on landscape phones. The victory screen shows the next puzzle’s code. Type `iddqd` on the picker or enter it under **Code** to unlock all 60 puzzles. This browser remembers code unlocks separately from wins and best scores.
 
+To start over, tap or click **The Indirect Method** three times quickly on the level picker. In **Debug menu**, choose **Reset game state** and confirm with **Reset game**. This clears wins, best scores, code unlocks and all saved builds in this browser, including Sandbox. Export your sandbox build first if you want to keep it. Sound and workshop settings stay the same.
+
 Drag parts from the tray and tap a piece to edit it. Use the arrow keys to move the selected part one step. Drag the round dial to rotate, or use **Q** and **E** for 15° steps. Hold **Shift** while dragging to bypass position or angle snapping. A red border means the piece overlaps another part and the drop will be canceled.
 
 On a phone in landscape, tap a part on the right, then tap where to place it. You can also drag straight from the tray. Tap **Done** to return to the tray. Use **Zoom** for a closer look, drag empty space to pan and tap **Fit** to see the whole machine. Your build stays in place as you turn the device.

@@ -63,6 +63,18 @@
   white-space: nowrap;
   text-shadow: 0 0.08cqw white;
 }
+.workshop-title button {
+  display: block;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-shadow: inherit;
+  touch-action: manipulation;
+  cursor: default;
+}
+/* Extend the name's tap target to the edges of the enamel plate. */
+.workshop-title button::after { content: ''; position: absolute; inset: 0; }
+.workshop-title button:active { transform: none; }
 .workshop-title p {
   margin: 0.38cqw 0 0 0.17cqw;
   color: #456b6c;
@@ -96,9 +108,9 @@
   letter-spacing: -.02em;
 }
 .sandbox-open svg { fill: var(--teal); color: var(--teal); }
-.code-open svg, .code-notice svg { fill: none; color: var(--locked); stroke-width: 2.2; }
+.code-open svg, .menu-notice svg { fill: none; color: var(--locked); stroke-width: 2.2; }
 .menu-tools > button:hover { background-color: var(--frosted-strong); }
-.level-code-dialog {
+.menu-dialog {
   padding: 0;
   width: min(335px, 92vw);
   max-height: 94dvh;
@@ -106,10 +118,10 @@
   background-color: var(--frosted-strong);
   color: var(--ink);
 }
-.level-code-dialog::backdrop { background: #30220d60; }
-.level-code-dialog form { padding: 22px; }
-.level-code-dialog label { font-size: 21px; font-weight: 700; letter-spacing: -.03em; }
-.level-code-dialog p { margin: 8px 0 16px; font-size: 14px; line-height: 1.4; }
+.menu-dialog::backdrop { background: #30220d60; }
+.menu-dialog > :is(form, section) { padding: 22px; }
+.menu-dialog :is(label, h2) { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.03em; }
+.menu-dialog p { margin: 8px 0 16px; font-size: 14px; line-height: 1.4; }
 .level-code-dialog div { display: flex; gap: 10px; }
 .level-code-dialog input {
   width: 0;
@@ -126,15 +138,14 @@
   user-select: text;
 }
 .level-code-dialog input:focus-visible { outline: 2px solid var(--teal-dark); outline-offset: 1px; }
-.level-code-dialog button { height: 44px; border-radius: 10px; }
+.menu-dialog button { height: 44px; border-radius: 10px; font-weight: 650; touch-action: manipulation; }
 .level-code-dialog button[type='submit'] {
   background: var(--teal-dark);
   color: white;
   font-size: 15px;
-  font-weight: 650;
   padding-inline: 18px;
 }
-.level-code-dialog button[type='button'] {
+.menu-dialog .dialog-close {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -142,9 +153,30 @@
   display: grid;
   place-items: center;
 }
-.level-code-dialog button svg { width: 20px; height: 20px; color: var(--ink); }
-.level-code-dialog [role='alert'] { color: var(--danger); margin: 12px 0 0; }
-.code-notice {
+.menu-dialog .dialog-close svg { width: 20px; height: 20px; color: var(--ink); }
+.menu-dialog [role='alert'] { color: var(--danger); margin: 12px 0 0; }
+.debug-dialog { width: min(360px, 92vw); }
+.debug-dialog :is(.debug-counts, .debug-reset, .debug-actions) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.debug-counts { color: var(--teal-dark); font-weight: 600; }
+.debug-counts svg { width: 16px; height: 16px; }
+.debug-counts svg + svg { margin-left: 8px; }
+.debug-reset {
+  width: 100%;
+  padding: 0 12px;
+  background: #983b2610;
+  color: var(--danger);
+  font-size: 15px;
+}
+.debug-reset svg { width: 18px; height: 18px; }
+.debug-reset svg:last-child { margin-left: auto; }
+.debug-actions button { flex: 1; background: var(--teal-soft); font-size: 14px; }
+.debug-actions .debug-confirm { color: white; background: var(--danger); }
+.debug-actions .debug-confirm:hover { background: #80311f; }
+.menu-notice {
   position: absolute;
   z-index: 2;
   top: 50%;
@@ -161,7 +193,7 @@
   font-weight: 700;
   pointer-events: none;
 }
-.code-notice svg { width: 20px; height: 20px; }
+.menu-notice svg { width: 20px; height: 20px; }
 .level-ranges {
   justify-self: center;
   white-space: nowrap;
@@ -464,15 +496,14 @@
       .level-ranges button { padding-inline: 5px; }
     }
     @container (max-width: 625px) {
-      .menu-header { grid-template-columns: 1fr auto; }
-      .workshop-title { display: none; }
+      .menu-header { grid-template-columns: minmax(0, 1fr) auto auto; }
+      .workshop-title { padding: 0 8px; }
+      .workshop-title::before, .workshop-title::after { display: none; }
+      .workshop-title h1 { font-size: 14px; white-space: normal; text-wrap: balance; }
     }
-    @container (max-width: 430px) {
-      .menu-header { grid-template-columns: 1fr; }
-      .menu-tools { grid-row: 2; }
-      .code-open, .sandbox-open { width: auto; padding: 0 12px; }
-      .menu-tools .code-open, .menu-tools .sandbox-open { flex-basis: auto; }
-      .menu-tools .code-open span, .menu-tools .sandbox-open span { display: inline; }
+    @container (max-width: 550px) {
+      .menu-header { grid-template-columns: minmax(0, 1fr) auto; }
+      .level-ranges { grid-row: 2; grid-column: 1 / -1; }
     }
   }
 }

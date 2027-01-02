@@ -58,6 +58,24 @@ test('the code button unlocks all puzzles on touch and the flag shows the curren
   await expect(page.getByRole('dialog')).toContainText('Level 60 · Code CHAIN');
 });
 
+test('triple tapping the game name opens the debug menu on a small landscape phone', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/');
+  await page.keyboard.type('iddqd');
+  const title = page.getByRole('heading', { name: 'The Indirect Method' });
+  await title.tap();
+  await title.tap();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await title.tap();
+  const debug = page.getByRole('dialog', { name: 'Debug menu' });
+  await expect(debug).toBeInViewport({ ratio: 1 });
+  await button(debug, 'Reset game state').tap();
+  await expect(button(page, 'Reset game')).toBeInViewport({ ratio: 1 });
+  await button(page, 'Reset game').tap();
+  await expect(page.locator('.level-lock')).toHaveCount(59);
+  await expect(page.getByRole('status')).toHaveText('Game state reset');
+});
+
 test('level ranges and the code, sandbox and sound buttons fit narrow pickers', async ({ page }) => {
   // Leave the longest title (level 60, save ID 20) on the play button.
   await page.addInitScript(() => localStorage.setItem('tim_completed_levels_v1',
@@ -65,7 +83,7 @@ test('level ranges and the code, sandbox and sound buttons fit narrow pickers', 
   await page.goto('/');
   await page.locator('.menu-tools').waitFor();
   await page.evaluate(() => document.fonts.ready);
-  for (const [width, height] of [[320, 568], [568, 320], [600, 320], [667, 375], [760, 390], [844, 390]]) {
+  for (const [width, height] of [[320, 568], [430, 280], [551, 320], [568, 320], [600, 320], [667, 375], [760, 390], [844, 390]]) {
     await page.setViewportSize({ width, height });
     const buttons = page.locator('.menu-header button:visible');
     expect(await buttons.evaluateAll(nodes => nodes.every(node => {
@@ -73,6 +91,7 @@ test('level ranges and the code, sandbox and sound buttons fit narrow pickers', 
       return rect.left >= 0 && rect.right <= innerWidth && node.scrollWidth <= node.clientWidth;
     })), `${width} × ${height}`).toBe(true);
     await expect(button(page, 'Enter level code')).toBeInViewport({ ratio: 1 });
+    await expect(button(page, 'The Indirect Method')).toBeInViewport({ ratio: 1 });
   }
 });
 

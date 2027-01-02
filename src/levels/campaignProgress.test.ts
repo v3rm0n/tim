@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_LEVELS } from './campaignLevels';
-import { loadCampaignProgress, recordPuzzleResult, unlockByCode, unlockedLevelIds } from './campaignProgress';
+import { loadCampaignProgress, recordPuzzleResult, resetGameState, unlockByCode, unlockedLevelIds } from './campaignProgress';
 import { decodeLevelCode, LEVEL_CODES } from './levelCodes';
 
 const result = { parts: 2, seconds: 4.5 };
@@ -11,6 +11,7 @@ describe('Level access', () => {
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => storage.get(key) ?? null,
       setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
     });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -58,10 +59,28 @@ describe('Level access', () => {
     expect([...saved.records]).toEqual([[8, result]]);
   });
 
+  it('resets progress, code unlocks and every saved board without clearing settings or other data', () => {
+    const fresh = loadCampaignProgress();
+    const win = recordPuzzleResult(fresh, 1, result);
+    unlockByCode(win.progress, 'all');
+    const boards = ['tim_build_sandbox', ...ALL_LEVELS.map(level => `tim_build_${level.id}`)];
+    for (const key of boards) localStorage.setItem(key, 'draft');
+    const keep = ['tim_volume_music', 'tim_volume_effects', 'tim_auto_reset', 'tim_placement_guides', 'tim_ball_trails', 'unrelated'];
+    for (const key of keep) localStorage.setItem(key, 'saved');
+
+    expect(resetGameState()).toEqual({ progress: fresh, persisted: true });
+    expect(loadCampaignProgress()).toEqual(fresh);
+    for (const key of boards) expect(localStorage.getItem(key)).toBeNull();
+    for (const key of keep) expect(localStorage.getItem(key)).toBe('saved');
+  });
+
   it('falls back to session progress if storage is blocked', () => {
     vi.stubGlobal('localStorage', undefined);
     const opened = unlockByCode(loadCampaignProgress(), 16);
     const win = recordPuzzleResult(opened, 1, result);
     expect([...unlockedLevelIds(win.progress)]).toEqual([1, 2, 16]);
+    const reset = resetGameState();
+    expect(reset.persisted).toBe(false);
+    expect([...unlockedLevelIds(reset.progress)]).toEqual([1]);
   });
 });

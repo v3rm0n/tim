@@ -97,6 +97,89 @@ test('a level code opens only its puzzle, and typing iddqd enables the full pick
   }
 });
 
+test('three quick title clicks open the debug menu and cancelling the reset keeps the save', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  const title = page.getByRole('heading', { name: 'The Indirect Method' });
+  const debug = page.getByRole('dialog', { name: 'Debug menu' });
+  await title.dblclick();
+  await expect(debug).toBeHidden();
+  await page.clock.fastForward(1100);
+  await title.click();
+  await expect(debug).toBeHidden();
+  await title.dblclick();
+  await expect(debug).toBeVisible();
+  await page.keyboard.type('iddqd');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.level-lock')).toHaveCount(59);
+
+  await page.keyboard.type('iddqd');
+  await title.click({ clickCount: 3 });
+  await expect(debug).toContainText('60 unlocked');
+  await debug.getByRole('button', { name: 'Reset game state' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await debug.getByRole('button', { name: 'Close' }).click();
+  await page.reload();
+  await expect(page.locator('.level-tiles button:enabled')).toHaveCount(60);
+});
+
+test('confirming a debug reset returns to level 1 and clears both saved and in-memory progress', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('tim_completed_levels_v1', '[1,16]');
+    localStorage.setItem('tim_puzzle_records_v1', '{"1":{"parts":2,"seconds":4}}');
+    localStorage.setItem('tim_build_1', 'draft');
+    localStorage.setItem('tim_build_sandbox', 'draft');
+    localStorage.setItem('tim_volume_music', '0');
+    localStorage.setItem('unrelated', 'keep');
+  });
+  await page.reload();
+  await page.keyboard.type('iddqd');
+  await page.getByRole('button', { name: /the indirect masterpiece/i }).click();
+  await page.getByTitle('Back to Workshop Menu').click();
+  await expect(page.getByRole('button', { name: '46–60' })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('heading', { name: 'The Indirect Method' }).click({ clickCount: 3 });
+  const debug = page.getByRole('dialog', { name: 'Debug menu' });
+  await expect(debug).toContainText('2 solved');
+  await debug.getByRole('button', { name: 'Reset game state' }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Reset game state?' });
+  await expect(confirmation).toContainText('Sandbox');
+  await expect(confirmation.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await confirmation.getByRole('button', { name: 'Reset game' }).click();
+  await expect(page.getByRole('status')).toHaveText('Game state reset');
+  await expect(page.getByRole('button', { name: '01–15' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.level-tiles button:enabled')).toHaveCount(1);
+  await expect(page.locator('.level-tiles button:enabled')).toContainText('FIRST ROLL');
+  await expect(page.locator('.level-complete, .level-best')).toHaveCount(0);
+  await expect(page.locator('.campaign-progress')).toContainText('0 / 55');
+  expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ tim_volume_music: '0', unrelated: 'keep' });
+
+  await page.getByRole('button', { name: 'Enter level code' }).click();
+  await page.getByRole('textbox').fill('LATHE');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await page.getByTitle('Back to Workshop Menu').click();
+  await expect(page.locator('.level-tiles button:enabled')).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator('.level-tiles button:enabled')).toHaveCount(2);
+});
+
+test('a debug reset warns when the browser blocks storage and still resets the current session', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+    get() { throw new DOMException('Storage blocked', 'SecurityError'); },
+  }));
+  await page.goto('/');
+  const title = page.getByRole('button', { name: 'The Indirect Method' });
+  await expect(title).toBeVisible();
+  await page.keyboard.type('iddqd');
+  await expect(page.locator('.level-tiles button:enabled')).toHaveCount(60);
+  await title.click({ clickCount: 3 });
+  await page.getByRole('button', { name: 'Reset game state' }).click();
+  await page.getByRole('button', { name: 'Reset game', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('this tab only');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.level-lock')).toHaveCount(59);
+});
+
 test('puzzle tiles fit the illustration, number, best score and current code', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('tim_puzzle_records_v1', '{"1":{"parts":2,"seconds":13.5}}');
