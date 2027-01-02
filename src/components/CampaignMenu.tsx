@@ -206,8 +206,17 @@ export function CampaignMenu({ completedIds, unlockedIds, records, returnToId, o
                               )}
                               {isCurrent && <Play aria-hidden="true" className="level-next" fill="currentColor" />}
                               <span className="level-icon">
-                                <PartThumbnail type={lvl.icon} ports={workshopPorts(lvl)(icon ?? { type: lvl.icon })}
-                                  load={lvl.iconLoad} size={100} levelIcon />
+                                {lvl.picture ? (
+                                  <img
+                                    src={`${import.meta.env.BASE_URL}levels/${lvl.slug}.webp`}
+                                    alt=""
+                                    decoding="async"
+                                    draggable={false}
+                                  />
+                                ) : (
+                                  <PartThumbnail type={lvl.icon} ports={workshopPorts(lvl)(icon ?? { type: lvl.icon })}
+                                    load={lvl.iconLoad} size={100} levelIcon />
+                                )}
                               </span>
                               <span className="level-number">{num}<span> · {lvl.title}</span></span>
                               {isCurrent && <span className="level-code"><span>Code </span><b>{LEVEL_CODES[lvl.id]}</b></span>}

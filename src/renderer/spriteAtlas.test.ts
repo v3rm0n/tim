@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { ALL_LEVELS } from '../levels/campaignLevels';
 import { getSprite, isSpriteAtlasReady, preloadSprites } from './spriteAtlas';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -25,4 +26,13 @@ it('ships the sprites requested by the atlas, including secondary poses', () => 
     expect(requests.has(`/sprites/${name}.webp`)).toBe(true);
     expect(getSprite(name)).toBeTruthy();
   }
+});
+
+it('ships a WebP illustration for every level with a custom campaign picture', () => {
+  const files = import.meta.glob('/public/levels/**/*');
+  const expected = ALL_LEVELS
+    .filter(level => level.picture)
+    .map(level => `/public/levels/${level.slug}.webp`)
+    .sort();
+  expect(Object.keys(files).sort()).toEqual(expected);
 });

@@ -27,6 +27,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Match the slope of the starting ramp. Leave a small drop between the two planks.',
     ],
     icon: 'plank',
+    picture: true,
     parts: [
       part('first-roll-shelf', 'plank', 260, 240, { width: 220 }, 15),
       part('first-roll-ball', 'steel_ball', 190, 185),
@@ -51,6 +52,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Use one plank to reach the dominoes and the other to catch the rubber ball as it leaves the shelf.',
     ],
     icon: 'domino',
+    picture: true,
     parts: [
       part('domino-effect-top', 'plank', 220, 220, { width: 180 }, 15),
       part('domino-effect-steel', 'steel_ball', 165, 170),
@@ -81,6 +83,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Roll the ball down a short ramp. Place the spring below the gap and tilt it toward the basket.',
     ],
     icon: 'spring',
+    picture: true,
     parts: [
       part('spring-fling-ball', 'rubber_ball', 180, 220),
       part('spring-fling-divider', 'plank', 320, 240, { width: 440 }, 90),
@@ -109,6 +112,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Drop the steel ball onto the left end of the seesaw. Stand the plank on end to bank the rubber ball back toward the bell.',
     ],
     icon: 'seesaw',
+    picture: true,
     parts: [
       part('seesaw-launch-seesaw', 'seesaw', 540, 540),
       part('seesaw-launch-rubber', 'rubber_ball', 615, 495),
@@ -140,6 +144,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Catch the drop in the chute. Stagger the two planks down from its lip toward the basket.',
     ],
     icon: 'chute',
+    picture: true,
     parts: [
       part('curved-descent-ball', 'steel_ball', 260, 160),
       part('curved-descent-wall', 'plank', 380, 220, { width: 220 }, 90),

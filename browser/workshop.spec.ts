@@ -192,7 +192,7 @@ test('puzzle tiles fit the illustration, number, best score and current code', a
   for (const [width, height] of [[1344, 756], [1024, 768], [320, 568], [568, 320]]) {
     await page.setViewportSize({ width, height });
     const box = (await tile.boundingBox())!;
-    const art = (await tile.locator('canvas').boundingBox())!;
+    const art = (await tile.locator('.level-icon > *').boundingBox())!;
     const number = (await tile.locator('.level-number').boundingBox())!;
     const score = (await tile.locator('.level-best').boundingBox())!;
     expect(art.height).toBeGreaterThan(20);

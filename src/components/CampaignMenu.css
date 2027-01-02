@@ -293,6 +293,15 @@
   filter: saturate(.8) drop-shadow(.07cqw .12cqw .06cqw #55331522) drop-shadow(.35cqw .38cqw .25cqw #5e391e29);
 }
 .level-icon canvas { --thumbnail-size: min(100cqw, 100cqh); }
+.level-icon img {
+  max-width: 90cqw;
+  max-height: 96cqh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
 .level-number {
   font-size: 1.17cqw;
   font-weight: 500;
