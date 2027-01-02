@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { ChevronDown, LayoutGrid } from 'lucide-react';
 import { PART_CATALOG, PART_CATEGORIES } from '../engine/partCatalog';
+import type { PortsFor } from '../engine/connectors';
 import type { InventoryItem, PartCategory, PartProps, PartType } from '../types/game';
 import { PartThumbnail } from './PartThumbnail';
 import { PhoneDialog } from './PhoneDialog';
@@ -10,6 +11,7 @@ type Item = Pick<InventoryItem, 'type' | 'props'> & { count?: number };
 interface PhonePartsProps {
   active: boolean;
   inventory: InventoryItem[];
+  portsFor: PortsFor;
   sandbox: boolean;
   height: number;
   selected?: PartType;
@@ -20,7 +22,8 @@ interface PhonePartsProps {
 
 // Wait for real motion before starting an inventory drag. A tap just arms the
 // part, so the board and the saved inventory don't flicker during a choice.
-function QuickPart({ item, selected, onChoose, onDrag }: Pick<PhonePartsProps, 'selected' | 'onChoose' | 'onDrag'> & { item: Item }) {
+function QuickPart({ item, selected, portsFor, onChoose, onDrag }: Pick<PhonePartsProps,
+  'selected' | 'portsFor' | 'onChoose' | 'onDrag'> & { item: Item }) {
   const press = useRef<{ id: number; x: number; y: number } | null>(null);
   const { type, count, props } = item;
   const name = PART_CATALOG[type].name;
@@ -46,13 +49,13 @@ function QuickPart({ item, selected, onChoose, onDrag }: Pick<PhonePartsProps, '
       }}
       onLostPointerCapture={() => { press.current = null; }}
       onClick={event => { if (event.detail === 0) onChoose(type, props); }}>
-      <PartThumbnail type={type} size={64} />
+      <PartThumbnail type={type} ports={portsFor(item)} size={64} />
       {count !== undefined && count !== 1 && <span className="phone-count">{count}</span>}
     </button>
   );
 }
 
-export function PhoneParts({ active, inventory, sandbox, height, selected, caption, onChoose, onDrag }: PhonePartsProps) {
+export function PhoneParts({ active, inventory, portsFor, sandbox, height, selected, caption, onChoose, onDrag }: PhonePartsProps) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<PartCategory>('structure');
   const [recent, setRecent] = useState<PartType[]>(['plank', 'seesaw', 'spring', 'trampoline', 'brick_wall']);
@@ -77,7 +80,7 @@ export function PhoneParts({ active, inventory, sandbox, height, selected, capti
   return (
     <>
       <div className="phone-bank" role="group" aria-label={sandbox ? 'Recent parts' : 'Parts'}>
-        {shown.map(item => <QuickPart key={item.type} item={item} selected={selected}
+        {shown.map(item => <QuickPart key={item.type} item={item} selected={selected} portsFor={portsFor}
           onChoose={choose} onDrag={onDrag} />)}
         {hasPicker && <button className="phone-all" aria-label="All parts" onClick={() => setOpen(true)}>
           <LayoutGrid />{sandbox ? 'All parts' : `All ${inventory.length}`}
@@ -93,7 +96,7 @@ export function PhoneParts({ active, inventory, sandbox, height, selected, capti
         <div className="phone-grid">
           {items.map(({ type, props, count }) => (
             <button key={type} disabled={count === 0} onClick={() => choose(type, props)}>
-              <PartThumbnail type={type} size={64} />
+              <PartThumbnail type={type} ports={portsFor({ type, props })} size={64} />
               <span>{PART_CATALOG[type].name}</span>
               {count !== undefined && count !== 1 && <span className="phone-count">{count}</span>}
             </button>

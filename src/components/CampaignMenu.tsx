@@ -8,6 +8,7 @@ import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 import workshopMark from '../../assets/icon.svg';
 import { AudioControls } from './AudioControls';
 import { PartThumbnail } from './PartThumbnail';
+import { workshopPorts } from '../engine/connectors';
 import './CampaignMenu.css';
 
 interface CampaignMenuProps {
@@ -162,6 +163,7 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
                           const parts = record && `${record.parts} ${record.parts === 1 ? 'part' : 'parts'}`;
                           const time = record && `${record.seconds.toFixed(1)}s`;
                           const score = record && `${parts} · ${time}`;
+                          const icon = lvl.parts.find(p => p.type === lvl.icon) ?? lvl.inventory.find(p => p.type === lvl.icon);
                           return (
                             <button
                               key={lvl.slug}
@@ -176,7 +178,10 @@ export function CampaignMenu({ completedIds, records, returnToId, onSelectLevel,
                                 </span>
                               )}
                               {isCurrent && <Play aria-hidden="true" className="level-next" fill="currentColor" />}
-                              <span className="level-icon"><PartThumbnail type={lvl.icon} load={lvl.iconLoad} size={100} levelIcon /></span>
+                              <span className="level-icon">
+                                <PartThumbnail type={lvl.icon} ports={workshopPorts(lvl)(icon ?? { type: lvl.icon })}
+                                  load={lvl.iconLoad} size={100} levelIcon />
+                              </span>
                               <span className="level-number">{num}<span> · {lvl.title}</span></span>
                               {score && <span className="level-best">{parts}<span> · </span>{time}</span>}
                             </button>

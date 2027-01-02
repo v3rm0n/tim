@@ -3,7 +3,7 @@ import type { PartInstance } from '../types/game';
 import { circle } from './collider';
 import type { PartModule } from './definition';
 
-export function isStrikeOnlyBell(part: PartInstance): boolean {
+export function isStrikeOnlyBell(part: Pick<PartInstance, 'type' | 'props'>): boolean {
   const target = part.props?.acceptBall;
   return part.type === 'bell' && target !== undefined && target !== 'any';
 }
@@ -12,7 +12,8 @@ export const bell: PartModule<'bell'> = {
   spec: {
     type: 'bell', name: 'Bell', width: 56, height: 56, shape: 'circle', radius: 26,
     rotatable: false, flippable: false, snapDegrees: 15, wireTarget: true, ropeNode: true,
-    description: 'Strike with a ball, domino, or balloon — or trigger by wire — to ring and win!',
+    description: 'Strike with a ball, domino or balloon to ring the bell.',
+    signalTip: 'A wire signal can also ring it.',
   },
   category: 'goals',
   trayIndex: 1,

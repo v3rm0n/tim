@@ -2,7 +2,7 @@ import { useState, type ComponentProps } from 'react';
 import { Check, Download, Flag, Info, LayoutGrid, Lightbulb, Link2Off, Menu,
   Pause, Play, Redo2, RotateCcw, Scan, TimerReset, Trash2, Undo2, Upload, Volume2, Wrench, X, ZoomIn } from 'lucide-react';
 import type { BoardInteraction } from '../engine/boardInteraction';
-import { PART_CATALOG } from '../engine/partCatalog';
+import { PART_CATALOG, partDescription } from '../engine/partCatalog';
 import { SANDBOX_EXAMPLES } from '../levels/sandboxExamples';
 import type { LevelDefinition, PartLink } from '../types/game';
 import { AudioControls } from './AudioControls';
@@ -170,7 +170,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
             {level && <AutoReset transport={t} countdown={countdown} />}
           </div>
           <button className="phone-key" title="Stop & Reset (R)" onClick={t.onReset}><RotateCcw />Reset</button>
-        </> : draft ? <PhoneConnections {...connections} draft={draft} onCancel={onDone} />
+        </> : draft ? <PhoneConnections {...connections} draft={draft} portsFor={tray.portsFor} onCancel={onDone} />
           : line ? <>
             <button className="phone-key" onClick={onDone}><Check />Done</button>
             <button className="phone-key phone-danger" aria-label={'Disconnect ' + linkTools[line.type].name}
@@ -200,7 +200,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
         </button>}
       </PhoneDialog>}
       {sheet === 'info' && selected && <PhoneDialog title={PART_CATALOG[selected.part.type].name} onClose={close}>
-        <p>{PART_CATALOG[selected.part.type].description}</p><p>{detail}</p>
+        <p>{partDescription(PART_CATALOG[selected.part.type], selected.ports.wire)}</p><p>{detail}</p>
       </PhoneDialog>}
       {sheet === 'examples' && <PhoneDialog title="Try a machine" caption="Sandbox" onClose={close}>
         {t.canClearBoard && <p>Choosing a machine replaces this build. Undo restores it.</p>}

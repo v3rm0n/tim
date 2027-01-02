@@ -1,6 +1,6 @@
 import { LinkType, PartInstance, PartLink, Point } from '../types/game';
 import type { LinkDraft } from './boardInteraction';
-import { connectorPoint } from './connectors';
+import { connectorPoint, type PortsFor } from './connectors';
 import { getLinkPortPos } from './geometry';
 import { acceptsWire, isPullTarget, isSupply, isStrikeOnlyBell, PART_CATALOG, takesPower } from './partCatalog';
 
@@ -74,11 +74,14 @@ function accepts(type: LinkType, a: PartInstance, b: PartInstance, fixed: PartLi
 }
 
 export function getValidLinkInfo(
-  from: PartInstance, parts: PartInstance[], fixed: PartLink[] = [], fromSide?: Side, type?: LinkType
+  from: PartInstance, parts: PartInstance[], fixed: PartLink[] = [], fromSide?: Side, type?: LinkType, portsFor?: PortsFor
 ): LinkOption | null {
   for (const kind of type ? [type] : linkTypes) {
+    const lead = kind === 'wire' || kind === 'power';
+    if (lead && portsFor && !portsFor(from)[kind]) continue;
     const targets = new Set<string>();
     for (const p of parts) {
+      if (lead && portsFor && !portsFor(p)[kind]) continue;
       if (accepts(kind, from, p, fixed, fromSide) || accepts(kind, p, from, fixed, undefined, fromSide)) {
         targets.add(p.id);
       }
@@ -90,7 +93,7 @@ export function getValidLinkInfo(
 
 const linkTypes: LinkType[] = ['rope', 'power', 'belt', 'wire'];
 
-export function linkOptions(part: PartInstance, parts: PartInstance[], fixed: PartLink[] = [], side?: Side) {
+export function linkOptions(part: PartInstance, parts: PartInstance[], fixed: PartLink[] = [], side?: Side, portsFor?: PortsFor) {
   const options: LinkOption[] = [];
   if (part.type === 'seesaw' && !side) {
     for (const end of [-1, 1] as const) {
@@ -99,7 +102,7 @@ export function linkOptions(part: PartInstance, parts: PartInstance[], fixed: Pa
     }
   } else {
     for (const type of linkTypes) {
-      const option = getValidLinkInfo(part, parts, fixed, side, type);
+      const option = getValidLinkInfo(part, parts, fixed, side, type, portsFor);
       if (option) options.push(option);
     }
   }

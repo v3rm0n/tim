@@ -1,6 +1,6 @@
-import { loosePlug, senderPin } from '../engine/connectors';
+import { loosePlug, senderPin, type Ports } from '../engine/connectors';
 import { getLinkPortPos } from '../engine/geometry';
-import { acceptsWire, isSupply, PART_CATALOG, takesPower } from '../engine/partCatalog';
+import { isSupply, PART_CATALOG } from '../engine/partCatalog';
 import type { Point, RuntimePartState } from '../types/game';
 import { amber, drawLead, petrol } from './cable';
 import { brass, oval, type Pen, rect, sheen } from './finishes';
@@ -112,13 +112,12 @@ function jack(c: Pen, p: Point, connected: boolean, active: boolean) {
   c.restore();
 }
 
-// A present but false signal means a wire is attached and resting. A load
-// can have a built-in supply, so only a real lead should stow its plug.
-export function drawConnectors(c: Pen, p: RuntimePartState, poweredLink: boolean, signal?: boolean, icon = false) {
+// A present but false signal means a wire is attached and resting.
+export function drawConnectors(c: Pen, p: RuntimePartState, ports: Ports, poweredLink: boolean, signal?: boolean, icon = false) {
   if (p.exited || (p.popped && signal === undefined)) return;
-  if (isSupply(p.type)) {
+  if (ports.power && isSupply(p.type)) {
     outlet(c, getLinkPortPos(p, 'power'), poweredLink, !icon && !!p.powered);
-  } else if (takesPower(p.type)) {
+  } else if (ports.power) {
     const port = getLinkPortPos(p, 'power');
     if (poweredLink) {
       c.save();
@@ -133,6 +132,7 @@ export function drawConnectors(c: Pen, p: RuntimePartState, poweredLink: boolean
       plug(c, p, icon);
     }
   }
+  if (!ports.wire) return;
   if (PART_CATALOG[p.type].wireSource) pin(c, p, signal !== undefined, !!p.triggered);
-  else if (acceptsWire(p)) jack(c, getLinkPortPos(p, 'wire'), signal !== undefined, !!signal);
+  else jack(c, getLinkPortPos(p, 'wire'), signal !== undefined, !!signal);
 }

@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import { ArrowLeft, Check, Ellipsis, FlipHorizontal2, Info, Lightbulb, Link2Off, Lock, RotateCcw,
   RotateCw, Ruler, Trash2, Unlock, type LucideIcon } from 'lucide-react';
-import { PART_CATALOG } from '../engine/partCatalog';
+import { PART_CATALOG, partDescription } from '../engine/partCatalog';
 import { PartLength } from './PartLength';
 import { PhoneDialog } from './PhoneDialog';
 import type { SelectedPartActions } from './SelectedPartActions';
@@ -91,7 +91,7 @@ export function PhoneEditor({ actions, height, detail, onDone }: EditorProps) {
       </div>
       {panel && <PhoneDialog title={spec.name} onClose={() => setPanel(undefined)}>
         {panel === 'info' ? <>
-          <p>{spec.description}</p>
+          <p>{partDescription(spec, actions.ports.wire)}</p>
           {detail && <p>{detail}</p>}
         </> : <div className="phone-options">{tools.slice(split).map(button)}</div>}
       </PhoneDialog>}

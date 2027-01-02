@@ -167,6 +167,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       { kind: 'broken', label: 'Walls', targets: ['shelf', 'roof'] },
       { kind: 'popped', label: 'Popped', targets: ['left', 'right'] },
     ],
+    signalPorts: { fixed: ['button'], inventory: ['flashlight'] },
     parts: [
       part('wax', 'candle', 120, 580),
       part('stand', 'plank', 120, 619, { width: 80 }),

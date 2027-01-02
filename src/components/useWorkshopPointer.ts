@@ -3,7 +3,7 @@ import { BOARD_WIDTH, BOARD_HEIGHT, type LevelDefinition, type PartInstance, typ
   type PartProps, type PartType, type Point } from '../types/game';
 import { interactionReducer, idleInteraction, isPartDrag, isPointerEditing, type InteractionAction, type LinkDraft } from '../engine/boardInteraction';
 import type { BuildAction } from '../engine/buildHistory';
-import { connectorPoint, editFrame, pickConnector, pickLeadTarget, type Connector } from '../engine/connectors';
+import { connectorPoint, editFrame, pickConnector, pickLeadTarget, type Connector, type PortsFor } from '../engine/connectors';
 import { isSupply, PART_CATALOG } from '../engine/partCatalog';
 import { connectionToRemove, disconnect, getValidLinkInfo, linkOptions, occupies, toggleLink, touches,
   type LinkOption, type LinkTarget, type Side } from '../engine/linkTargets';
@@ -13,12 +13,13 @@ import { pickLink } from '../renderer/linkGeometry';
 import { soundEngine } from '../audio/soundEngine';
 
 export type WorkshopBuild = { parts: PartInstance[]; links: PartLink[] };
+export type WorkshopView = WorkshopBuild & { committed: WorkshopBuild; portsFor: PortsFor };
 export type WorkshopSelection = { partId: string | null; line: { link: PartLink; at: Point } | null; hover?: Connector };
 type EditPart = (id: string, change: (part: PartInstance, board: PartInstance[]) => PartInstance, preview?: boolean) => void;
 
 interface PointerOptions {
   canvasRef: RefObject<HTMLCanvasElement | null>;
-  buildRef: RefObject<WorkshopBuild>;
+  buildRef: RefObject<WorkshopView>;
   runRef: RefObject<{ mode: 'build' | 'play' }>;
   linkPaths: RefObject<Map<string, Path2D>>;
   editPart: EditPart;
@@ -269,10 +270,10 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
 
   const leadTarget = useCallback((draft: LinkDraft, point: Point, touch: boolean) => {
     if (draft.type !== 'wire' && draft.type !== 'power') return;
-    const { parts, links } = buildRef.current;
+    const { parts, links, portsFor } = buildRef.current;
     const scale = BOARD_WIDTH / (canvasRef.current?.getBoundingClientRect().width || BOARD_WIDTH);
     const radius = Math.max(19, phone || touch ? 22 * scale : 0);
-    return pickLeadTarget(draft.type, draft.validTargetIds, parts, links, point, radius);
+    return pickLeadTarget(draft.type, draft.validTargetIds, parts, links, point, radius, portsFor);
   }, [buildRef, canvasRef, phone]);
 
   // Global pointer move & up listeners so dragging from tray or rotating works smoothly
@@ -298,8 +299,8 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
       const drag = isPartDrag(current) ? current : null;
       if (current.kind === 'idle' && runRef.current.mode === 'build' && e.pointerType === 'mouse') {
         const canvas = canvasRef.current;
-        const { parts, links } = buildRef.current;
-        const hover = e.target === canvas ? pickConnector(parts, links, pt) : undefined;
+        const { parts, links, portsFor } = buildRef.current;
+        const hover = e.target === canvas ? pickConnector(parts, links, pt, 0, portsFor) : undefined;
         const previous = selectionRef.current.hover;
         if (previous?.part !== hover?.part || previous?.type !== hover?.type) {
           selectionRef.current = { ...selectionRef.current, hover };
@@ -472,11 +473,12 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
 
       setSelectedLine(null);
       selectionRef.current = { ...selectionRef.current, hover: undefined };
+      const { parts, links, portsFor } = buildRef.current;
       // Check rotate handle of currently selected part first
       if (selectionRef.current.partId) {
-        const sel = buildRef.current.parts.find((p) => p.id === selectionRef.current.partId);
+        const sel = parts.find((p) => p.id === selectionRef.current.partId);
         if (sel && !sel.locked && PART_CATALOG[sel.type].rotatable) {
-          const { handle } = editFrame(sel, buildRef.current.links);
+          const { handle } = editFrame(sel, links, portsFor(sel));
           if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= Math.max(22, touchPadding)) {
             soundEngine.playUiClick(610);
             interact({ type: 'begin', interaction: {
@@ -495,11 +497,10 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
         }
       }
 
-      const { parts, links } = buildRef.current;
-      const fitting = pickConnector(parts, links, pt, touchPadding);
+      const fitting = pickConnector(parts, links, pt, touchPadding, portsFor);
       if (fitting) {
         const { part, type } = fitting;
-        const option = getValidLinkInfo(part, parts, level?.links, undefined, type);
+        const option = getValidLinkInfo(part, parts, level?.links, undefined, type, portsFor);
         if (option) {
           setSelectedId(null);
           startLink(part, option);
@@ -531,9 +532,9 @@ export function useWorkshopPointer({ canvasRef, buildRef, runRef, linkPaths, edi
       // the player must choose between different sockets on the same piece.
       if (hit.locked && !isSandbox) {
         const side = hit.type === 'seesaw' ? (pt.x < hit.x ? -1 : 1) : undefined;
-        const options = linkOptions(hit, frontFirst, level?.links, side);
-        const hasWire = buildRef.current.links.some(link => link.type === 'wire' && link.toId === hit.id);
-        const showGuidance = hit.props?.requiresPower || PART_CATALOG[hit.type].wireSource || hasWire;
+        const options = linkOptions(hit, frontFirst, level?.links, side, portsFor);
+        const hasWire = links.some(link => link.type === 'wire' && link.toId === hit.id);
+        const showGuidance = hit.props?.requiresPower || (portsFor(hit).wire && PART_CATALOG[hit.type].wireSource) || hasWire;
         setSelectedId(options.length > 1 || showGuidance ? hit.id : null);
         if (options.length === 1) startLink(hit, options[0], pt);
         if (hit.type === 'pulley') {

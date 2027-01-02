@@ -167,6 +167,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       'Lift a handle from below. Wire the trip switch to the fan. Mesh a gear, belt it to the conveyor and bounce the rubber ball back.',
     ],
     icon: 'gear',
+    signalPorts: { fixed: ['full-circle-switch', 'full-circle-fan'] },
     parts: [
       part('full-circle-anchor', 'eye_hook', 230, 160),
       part('full-circle-load', 'bucket', 220, 340),

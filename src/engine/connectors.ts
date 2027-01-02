@@ -1,8 +1,46 @@
-import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, type PartLink, type Point, type RuntimePartState } from '../types/game';
+import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, type LevelDefinition, type PartInstance,
+  type PartLink, type Point, type RuntimePartState } from '../types/game';
 import { getLinkPortPos, hitTestPart, selectionFrame } from './geometry';
 import { acceptsWire, isSupply, PART_CATALOG, takesPower } from './partCatalog';
 
 export type Lead = 'wire' | 'power';
+export type Ports = Record<Lead, boolean>;
+type PortPart = Pick<PartInstance, 'type' | 'props'> & { id?: string };
+export type PortsFor = (part: PortPart) => Ports;
+
+export function availablePorts(part: PortPart): Ports {
+  return {
+    power: isSupply(part.type) || takesPower(part.type),
+    wire: !!PART_CATALOG[part.type].wireSource || acceptsWire(part),
+  };
+}
+
+// Use the whole puzzle, including pieces still in the tray. A device starting
+// or stopping during a run must never change which connectors it has.
+export function workshopPorts(level?: LevelDefinition, links = level?.links ?? []): PortsFor {
+  if (!level) return availablePorts;
+  const needsSupply = [...level.parts, ...level.inventory].some(p => p.props?.requiresPower);
+  const fixed = new Set(level.parts.map(p => p.id));
+  const signalIds = new Set(level.signalPorts?.fixed);
+  const powerIds = new Set<string>();
+  // Keep the ends of installed leads and older saved builds visible.
+  for (const link of links) {
+    if (link.type !== 'wire' && link.type !== 'power') continue;
+    const ids = link.type === 'wire' ? signalIds : powerIds;
+    ids.add(link.fromId);
+    ids.add(link.toId);
+  }
+  return part => {
+    const { type, id } = part;
+    const usesPower = isSupply(type) ? needsSupply : !!part.props?.requiresPower;
+    const traySignal = (!id || !fixed.has(id)) && !!level.signalPorts?.inventory?.includes(type);
+    const ports = availablePorts(part);
+    return {
+      power: ports.power && (usesPower || (id !== undefined && powerIds.has(id))),
+      wire: ports.wire && (traySignal || (id !== undefined && signalIds.has(id))),
+    };
+  };
+}
 
 export function senderPin(part: RuntimePartState) {
   const base = getLinkPortPos(part, 'wire');
@@ -47,11 +85,6 @@ export function connectorPoint(part: RuntimePartState, type: Lead, links: PartLi
   return getLinkPortPos(part, type);
 }
 
-function hasConnector(part: RuntimePartState, type: Lead) {
-  return type === 'power' ? isSupply(part.type) || takesPower(part.type)
-    : PART_CATALOG[part.type].wireSource || acceptsWire(part);
-}
-
 export interface Connector {
   part: RuntimePartState;
   type: Lead;
@@ -60,12 +93,12 @@ export interface Connector {
 
 // Expand only the sides with exposed hardware. The edit dial, toolbar and
 // dashed outline need this clearance, but the physics and placement do not.
-export function editFrame(part: RuntimePartState, links: PartLink[]) {
+export function editFrame(part: RuntimePartState, links: PartLink[], ports = availablePorts(part)) {
   const { halfWidth, halfHeight, side } = selectionFrame(part);
   let left = -halfWidth, right = halfWidth, top = -halfHeight, bottom = halfHeight;
   let dial = Math.max(halfWidth, 48);
   for (const type of ['wire', 'power'] as const) {
-    if (!hasConnector(part, type)) continue;
+    if (!ports[type]) continue;
     const port = connectorPoint(part, type, links);
     const x = port.x - part.x, y = port.y - part.y;
     const padding = type === 'power' ? 22 : PART_CATALOG[part.type].wireSource ? 12 : 16;
@@ -81,12 +114,14 @@ export function editFrame(part: RuntimePartState, links: PartLink[]) {
 
 // Keep the center of small pieces free for moving them. Outside the housing
 // the whole projecting pin or two-prong plug can be grabbed.
-export function pickConnector(parts: RuntimePartState[], links: PartLink[], point: Point, padding = 0) {
+export function pickConnector(parts: RuntimePartState[], links: PartLink[], point: Point, padding = 0,
+  portsFor: PortsFor = availablePorts) {
   let nearest: Connector | undefined;
   let best = Infinity;
   for (const part of parts) {
+    const ports = portsFor(part);
     for (const type of ['wire', 'power'] as const) {
-      if (!hasConnector(part, type)) continue;
+      if (!ports[type]) continue;
       const port = connectorPoint(part, type, links);
       const distance = Math.hypot(point.x - port.x, point.y - port.y);
       const extent = Math.hypot(port.x - part.x, port.y - part.y);
@@ -103,8 +138,8 @@ export function pickConnector(parts: RuntimePartState[], links: PartLink[], poin
 // A precise hit on a *different* fitting must never activate the whole-part
 // fallback (e.g. plugging a power lead into the motor's signal jack).
 export function pickLeadTarget(type: Lead, valid: Set<string>, parts: RuntimePartState[], links: PartLink[],
-  point: Point, ringRadius: number) {
-  const fitting = pickConnector(parts, links, point);
+  point: Point, ringRadius: number, portsFor: PortsFor = availablePorts) {
+  const fitting = pickConnector(parts, links, point, 0, portsFor);
   if (fitting) return fitting.type === type && valid.has(fitting.part.id) ? fitting.part : undefined;
   let nearest: RuntimePartState | undefined;
   let body: RuntimePartState | undefined;

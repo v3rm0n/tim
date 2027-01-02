@@ -137,6 +137,8 @@ export interface LevelDefinition {
   parts: PartInstance[];
   links: PartLink[];
   inventory: InventoryItem[];
+  /** Exposed signal pins and jacks, by fixed part ID or tray type. Installed wires already have fittings. */
+  signalPorts?: { fixed: string[]; inventory?: PartType[] };
   /** Reference solution used by automated tests (never shown unless user requests) */
   solutionParts?: PartInstance[];
   solutionLinks?: PartLink[];
@@ -250,6 +252,7 @@ export interface PartSpec<Kind extends string = PartType> {
   /** Can connect to pulley rope */
   ropeNode?: boolean;
   description: string;
+  signalTip?: string;
 }
 
 export const BOARD_WIDTH = 1280;

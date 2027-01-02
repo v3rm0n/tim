@@ -7,12 +7,13 @@ import {
   BOARD_HEIGHT, BOARD_WIDTH, PEG_SPACING, PLACEMENT_STEP,
 } from '../types/game';
 import { linkOptions, linkTargets, occupies, touches } from '../engine/linkTargets';
+import { workshopPorts } from '../engine/connectors';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
 import { restoreBuildDraft, saveBuildDraft } from '../engine/buildDraft';
 import { isPartDrag, isPointerEditing } from '../engine/boardInteraction';
 import { useWorkshopLoop, type WinInfo, type WorkshopRuntime } from './useWorkshopLoop';
 import { useWorkshopPointer, type WorkshopBuild } from './useWorkshopPointer';
-import { PART_CATALOG, takesPower } from '../engine/partCatalog';
+import { PART_CATALOG, partDescription, takesPower } from '../engine/partCatalog';
 import {
   clampToBoard,
   findOverlapPoint,
@@ -104,6 +105,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   // App keys each workshop by level, so history belongs to this board only.
   const [history, dispatch] = useReducer(buildReducer, level, restoreBuildDraft);
   const { parts, links, inventory } = history.draft ?? history.present;
+  const portsFor = useMemo(() => workshopPorts(level, links), [level, links]);
   const savedBuild = useRef(history.present);
   useLayoutEffect(() => {
     if (savedBuild.current === history.present) return;
@@ -161,7 +163,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const trayColumns = isSandbox ? 9 : 5;
   const repaintRef = useRef<(() => void) | null>(null);
   const repaint = useCallback(() => repaintRef.current?.(), []);
-  const buildRef = useRef({ parts, links, committed: history.present });
+  const buildRef = useRef({ parts, links, portsFor, committed: history.present });
   const runRef = useRef<WorkshopRuntime>({
     mode, paused, speed: simSpeed, autoReset, placementGuides, ballTrails, sim: null, lastRun: null, celebration: null,
   });
@@ -183,7 +185,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   }, [phone, interaction.kind, cancelInteraction]);
 
   useLayoutEffect(() => {
-    buildRef.current = { parts, links, committed: history.present };
+    buildRef.current = { parts, links, portsFor, committed: history.present };
     hintRef.current = hintPlacement;
     runRef.current.mode = mode;
     runRef.current.paused = paused;
@@ -192,7 +194,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     runRef.current.placementGuides = placementGuides;
     runRef.current.ballTrails = ballTrails;
     repaint();
-  }, [parts, links, history.present, hintPlacement, mode, paused, simSpeed, autoReset, placementGuides, ballTrails,
+  }, [parts, links, portsFor, history.present, hintPlacement, mode, paused, simSpeed, autoReset, placementGuides, ballTrails,
     selectedId, selectedLine, interaction, repaint]);
 
   useEffect(() => {
@@ -416,8 +418,8 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   );
 
   const options = useMemo(
-    () => selectedPart ? linkOptions(selectedPart, parts, level?.links) : [],
-    [selectedPart, parts, level]
+    () => selectedPart ? linkOptions(selectedPart, parts, level?.links, undefined, portsFor) : [],
+    [selectedPart, parts, level, portsFor]
   );
   const draft = interaction.kind === 'connect' ? interaction.draft : null;
   const endpoint = draft ? parts.find(p => p.id === draft.fromId) : selectedPart;
@@ -444,11 +446,11 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   let partTip: string | undefined;
   if (selectedPart && selectedSpec && !isDragging) {
     if (selectedSpec.wireSource) {
-      partTip = selectedSpec.description;
+      partTip = partDescription(selectedSpec, portsFor(selectedPart).wire);
     } else if (isSandbox && selectedPart.locked) {
       partTip = 'This piece is locked in place. You can still connect it or run the machine.';
     } else if (isSandbox && (showLength || sandboxTips.has(selectedPart.type))) {
-      partTip = selectedSpec.description;
+      partTip = partDescription(selectedSpec, portsFor(selectedPart).wire);
     }
   }
   const selectedResponse = selectedPart && !isDragging && links.some(link => link.type === 'wire' && link.toId === selectedPart.id)
@@ -460,7 +462,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     powerNotice = missingPower.length === 1
       ? `${PART_CATALOG[missingPower[0].type].name} needs a power supply.`
       : `${missingPower.length} devices need a power supply.`;
-  } else if (selectedPart && takesPower(selectedPart.type) && !isDragging && !draft) {
+  } else if (selectedPart && takesPower(selectedPart.type) && portsFor(selectedPart).power && !isDragging && !draft) {
     const powerLead = links.find(l => l.type === 'power' && l.toId === selectedPart.id);
     const supply = powerLead && parts.find(p => p.id === powerLead.fromId);
     powerNotice = supply ? `Power from the ${PART_CATALOG[supply.type].name.toLowerCase()}.`
@@ -504,7 +506,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       history.present.links.length > (level?.links.length ?? 0)),
   };
   const editor: React.ComponentProps<typeof SelectedPartActions> | null = selectedPart ? {
-    part: selectedPart, links, isSandbox, options, singleLink,
+    part: selectedPart, links, ports: portsFor(selectedPart), isSandbox, options, singleLink,
     onRotate: handleStepRotateSelected, onFlip: handleFlipSelected,
     onLink: option => startLink(selectedPart, option), onDisconnect: removeLink,
     onLock: togglePieceLock, onDelete: handleDeleteSelected,
@@ -575,7 +577,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         {phone ? (
           <PhoneWorkshop level={level} number={puzzleNumber} height={height} caption={caption}
             transport={transport} editor={editor} line={selectedLine?.link} interaction={interaction}
-            tray={{ inventory, onChoose: choosePart, onDrag: handleStartSpawn }}
+            tray={{ inventory, portsFor, onChoose: choosePart, onDrag: handleStartSpawn }}
             connections={{ targets, onConnect: completeLink }} linkMessage={linkMessage}
             onDone={cancelInteraction} onRemove={removeLink} onExample={loadExample}
             zoomed={!!zoom.offset} onZoom={() => zoom.toggle(endpoint ?? selectedLine?.at)}
@@ -589,6 +591,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
           <TopTransportBar {...transport} />
           <PartsTray
             isSandbox={isSandbox}
+            portsFor={portsFor}
             disabled={mode === 'play'}
             inventory={inventory}
             selected={isDragging || isLinking ? null : selectedPart}

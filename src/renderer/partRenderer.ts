@@ -17,7 +17,7 @@ import { drawBelt } from './belt';
 import { shaft } from './linkGeometry';
 import { PartType, RuntimePartState } from '../types/game';
 import { getLinkPortPos, trapdoorPose } from '../engine/geometry';
-import { loosePlug, senderPin } from '../engine/connectors';
+import { loosePlug, senderPin, type Ports } from '../engine/connectors';
 import { getPartDimensions, isSupply, PART_CATALOG, takesPower } from '../engine/partCatalog';
 import { getSprite } from './spriteAtlas';
 import { LightPass, paintSprite, Sprite } from './lighting';
@@ -603,26 +603,27 @@ function drawLevelIllustration(ctx: CanvasRenderingContext2D, type: PartType, si
 
 // Fit the whole assembly, including the free end of the cord or pin. The
 // collision box alone would crop the very detail that distinguishes the part.
-function connectorIcon(ctx: CanvasRenderingContext2D, type: PartType, size: number) {
+function connectorIcon(ctx: CanvasRenderingContext2D, type: PartType, size: number, ports: Ports) {
   const props = type === 'fuse' ? { width: 66 } : type === 'conveyor' ? { width: 108 } : undefined;
   const part = { id: 'thumb', type, x: 0, y: 0, angle: 0, flipped: false, locked: false, powered: true, props };
   const { width, height } = getPartDimensions(type, props);
-  const jack = getLinkPortPos(part, 'wire');
-  const plug = takesPower(type) ? loosePlug(part, true).port : undefined;
-  const pin = PART_CATALOG[type].wireSource ? senderPin(part).port : undefined;
-  const left = Math.min(-width / 2 - (type === 'fuse' ? 8 : 0), jack.x - 10);
-  const top = type === 'fan' || type === 'candle' ? -58 : Math.min(-height / 2, jack.y - 10);
-  const right = Math.max(width / 2, jack.x + 10, plug ? plug.x + 16 : 0, pin ? pin.x + 5 : 0);
-  const bottom = Math.max(height / 2, jack.y + 10, plug ? plug.y + 10 : 0, type === 'balloon' ? 52 : 0);
+  const jack = ports.wire ? getLinkPortPos(part, 'wire') : undefined;
+  const plug = ports.power && takesPower(type) ? loosePlug(part, true).port : undefined;
+  const pin = ports.wire && PART_CATALOG[type].wireSource ? senderPin(part).port : undefined;
+  const left = Math.min(-width / 2 - (type === 'fuse' ? 8 : 0), jack ? jack.x - 10 : 0);
+  const top = type === 'fan' || type === 'candle' ? -58 : Math.min(-height / 2, jack ? jack.y - 10 : 0);
+  const right = Math.max(width / 2, jack ? jack.x + 10 : 0, plug ? plug.x + 16 : 0, pin ? pin.x + 5 : 0);
+  const bottom = Math.max(height / 2, jack ? jack.y + 10 : 0, plug ? plug.y + 10 : 0, type === 'balloon' ? 52 : 0);
   const scale = size * 0.85 / Math.max(right - left, bottom - top);
   ctx.translate(size / 2, size / 2);
   ctx.scale(scale, scale);
   ctx.translate(-(left + right) / 2, -(top + bottom) / 2);
   drawPart(ctx, part, { isPreviewIcon: true });
-  drawConnectors(ctx, part, false, undefined, true);
+  drawConnectors(ctx, part, ports, false, undefined, true);
 }
 
-export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, size = 52, levelIcon = false, load?: PartType): void {
+export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, ports: Ports, size = 52, levelIcon = false,
+  load?: PartType): void {
   const dpr = Math.min(3, window.devicePixelRatio || 1);
   canvas.width = Math.round(size * dpr);
   canvas.height = Math.round(size * dpr);
@@ -645,7 +646,7 @@ export function drawPartThumbnail(canvas: HTMLCanvasElement, type: PartType, siz
 
   const spec = PART_CATALOG[type];
   if (isSupply(type) || takesPower(type) || type === 'fuse' || spec.wireSource || spec.wireTarget) {
-    connectorIcon(ctx, type, size);
+    connectorIcon(ctx, type, size, ports);
     ctx.restore();
     return;
   }

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Bell, CircleDot, Link, LockKeyhole, Settings, Sun, Wind, Wrench } from 'lucide-react';
 import { InventoryItem, PartCategory, PartInstance, PartProps, PartType } from '../types/game';
-import { PART_CATALOG, PART_CATEGORIES } from '../engine/partCatalog';
+import { PART_CATALOG, PART_CATEGORIES, partDescription } from '../engine/partCatalog';
+import type { PortsFor } from '../engine/connectors';
 import { PartThumbnail } from './PartThumbnail';
 
 interface PartsTrayProps {
   isSandbox: boolean;
   disabled: boolean;
   inventory: InventoryItem[];
+  portsFor: PortsFor;
   selected: PartInstance | null;
   onToggleLock: () => void;
   onStartSpawn: (type: PartType, props?: PartProps, pointer?: React.PointerEvent<HTMLButtonElement>) => void;
@@ -23,11 +25,12 @@ const CATEGORY_ICONS = {
   goals: Bell,
 };
 
-export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLock, onStartSpawn }: PartsTrayProps) {
+export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, onToggleLock, onStartSpawn }: PartsTrayProps) {
   const [activeCategory, setActiveCategory] = useState<PartCategory>('structure');
 
   function item(type: PartType, count?: number, props?: PartProps) {
     const spec = PART_CATALOG[type];
+    const ports = portsFor({ type, props });
     const empty = count !== undefined && count <= 0;
     return (
       <button
@@ -36,7 +39,7 @@ export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLo
         data-selected={selected?.type === type}
         aria-label={count === undefined ? spec.name : `${spec.name}, ${count} remaining`}
         aria-disabled={disabled || empty}
-        title={`${spec.name}: ${spec.description}`}
+        title={`${spec.name}: ${partDescription(spec, ports.wire)}`}
         onPointerDown={event => {
           if (disabled || empty || !event.isPrimary || event.button !== 0) return;
           event.preventDefault();
@@ -48,7 +51,7 @@ export function PartsTray({ isSandbox, disabled, inventory, selected, onToggleLo
           if (!disabled && !empty && event.detail === 0) onStartSpawn(type, props);
         }}
       >
-        <PartThumbnail type={type} size={80} />
+        <PartThumbnail type={type} ports={ports} size={80} />
         <span className="tray-label">{spec.name}</span>
         {count !== undefined && <span className="tray-count">×{count}</span>}
       </button>

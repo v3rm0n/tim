@@ -14,6 +14,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       'Roll the steel ball onto the trip switch to drop the cat behind the mouse, then build a two-step staircase across the chasm.',
     ],
     objectives: [{ kind: 'triggered', label: 'Home', targets: ['home'] }],
+    signalPorts: { fixed: ['button', 'gate'] },
     parts: [
       part('steel', 'steel_ball', 80, 420),
       part('button', 'switch', 260, 580),
@@ -50,6 +51,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { kind: 'drive', label: 'Motor drive', driver: 'motor', targets: ['conveyor'] },
       { kind: 'filled', label: 'Steel ball', targets: ['basket'] },
     ],
+    signalPorts: { fixed: ['switch', 'gate'] },
     parts: [
       part('cat', 'cat', 260, 272),
       part('start', 'plank', 280, 310, { width: 420 }),
@@ -97,6 +99,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { kind: 'drive', label: 'Motor drive', driver: 'motor', targets: ['conveyor'] },
       { kind: 'rung', label: 'Bell', targets: ['bell'] },
     ],
+    signalPorts: { fixed: ['home', 'gate'] },
     parts: [
       { ...part('mouse', 'mouse', 880, 194), flipped: true },
       part('start', 'plank', 920, 220, { width: 340 }),
@@ -146,6 +149,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { kind: 'broken', label: 'Brick wall', targets: ['barrier'] },
       { kind: 'triggered', label: 'Home', targets: ['home'] },
     ],
+    signalPorts: { fixed: ['button', 'wax'] },
     parts: [
       part('mouse', 'mouse', 420, 314),
       { ...part('cat', 'cat', 300, 302), flipped: true },
@@ -186,6 +190,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       { kind: 'triggered', label: 'Watching', targets: ['tabby'], holdFor: 2 },
       { kind: 'triggered', label: 'Home', targets: ['upstairs', 'downstairs'] },
     ],
+    signalPorts: { fixed: ['upstairs', 'beam'] },
     parts: [
       part('tabby', 'cat', 900, 182),
       { ...part('first', 'mouse', 760, 194), flipped: true },

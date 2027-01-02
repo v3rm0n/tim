@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { workshopPorts } from '../engine/connectors';
 import { clampToBoard, findOverlapPoint, hasAdjustableLength, maxPartLength, minPartLength, snapAngle, snapToGrid } from '../engine/geometry';
 import { compatibleLinks, getValidLinkInfo, routeIds, tieRope, toggleLink } from '../engine/linkTargets';
 import { PART_CATALOG } from '../engine/partCatalog';
@@ -46,6 +47,25 @@ function canPlace(level: LevelDefinition, parts: PartInstance[]) {
 }
 
 describe('All puzzles', () => {
+  it('shows only the electrical fittings used in each puzzle, including before placement', () => {
+    for (const level of ALL_LEVELS) {
+      const portsFor = workshopPorts(level);
+      const links = level.links.concat(level.solutionLinks ?? []);
+      for (const part of level.parts.concat(level.solutionParts ?? [])) {
+        const label = `${level.slug} / ${part.id}`;
+        const ports = portsFor(part);
+        for (const type of ['wire', 'power'] as const) {
+          const used = links.some(l => l.type === type && (l.fromId === part.id || l.toId === part.id));
+          expect(ports[type], label + ' ' + type).toBe(used);
+        }
+        if (!part.locked) {
+          const tray = level.inventory.find(item => item.type === part.type)!;
+          expect(portsFor(tray), label).toEqual(ports);
+        }
+      }
+    }
+  });
+
   it('keeps existing save keys as the campaign grows', () => {
     expect(CAMPAIGN_LEVELS.map(l => l.id)).toEqual([
       1, 2, 3, 4, 5, 6, 8, 9, 12, 10, 14, 11, 7, 13, 15,
@@ -88,6 +108,7 @@ describe('All puzzles', () => {
   for (const level of ALL_LEVELS) {
     describe(level.slug, () => {
       const solution = level.solutionParts!;
+      const portsFor = workshopPorts(level);
       it('can be built from the tray on the normal grid', () => {
         expect(new Set(level.inventory.map(i => i.type)).size).toBe(level.inventory.length);
         const trayTotal = level.inventory.reduce((sum, i) => sum + i.count, 0);
@@ -118,7 +139,7 @@ describe('All puzzles', () => {
         const links = level.links.concat(level.solutionLinks ?? []);
         expect(compatibleLinks(parts, links)).toEqual(links);
         for (const link of level.solutionLinks ?? []) {
-          const info = getValidLinkInfo(parts.find(p => p.id === link.fromId)!, parts, level.links, link.fromSide, link.type);
+          const info = getValidLinkInfo(parts.find(p => p.id === link.fromId)!, parts, level.links, link.fromSide, link.type, portsFor);
           expect(info?.type, link.id).toBe(link.type);
           expect(info?.targets.has(link.toId), link.id).toBe(true);
         }
@@ -139,7 +160,7 @@ describe('All puzzles', () => {
               viaId: undefined, viaIds: routeIds(link).reverse(),
             };
             const start = parts.find(p => p.id === reverse.fromId)!;
-            const info = getValidLinkInfo(start, parts, level.links, reverse.fromSide, reverse.type);
+            const info = getValidLinkInfo(start, parts, level.links, reverse.fromSide, reverse.type, portsFor);
             expect(info?.targets.has(reverse.toId), link.id).toBe(true);
             const next = toggleLink(parts, links, level.links, reverse);
             expect(next).toHaveLength(links.length + 1);

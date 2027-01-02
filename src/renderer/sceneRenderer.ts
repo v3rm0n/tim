@@ -12,7 +12,7 @@ import {
 } from '../types/game';
 import { interfaceColors } from '../interfaceColors';
 import type { LinkDraft } from '../engine/boardInteraction';
-import { connectorPoint, editFrame, type Connector, type Lead } from '../engine/connectors';
+import { connectorPoint, editFrame, type Connector, type Lead, type Ports, type PortsFor } from '../engine/connectors';
 import { drawBelt } from './belt';
 import { drawLightHighlights, drawLightShafts } from './beams';
 import { drawCable } from './cable';
@@ -38,6 +38,7 @@ export interface RenderSceneOptions {
   background?: WorkshopBackdrop;
   parts: RuntimePartState[];
   links: PartLink[];
+  portsFor: PortsFor;
   ropes?: ReadonlyMap<string, CordView>;
   lasers: LaserSegment[];
   objectives?: Objective[];
@@ -61,6 +62,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
   const {
     parts,
     links,
+    portsFor,
     lasers,
     ghostTrails,
     celebration,
@@ -222,7 +224,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
 
   const powerWarnings = mode === 'play' && timeSec < 2.5
     ? new Set(unconnectedPowerLoads(parts, links).map(part => part.id)) : undefined;
-  drawSockets(ctx, parts, mode === 'build', lasers, signals, powerLeads, powerWarnings);
+  drawSockets(ctx, parts, mode === 'build', lasers, signals, powerLeads, portsFor, powerWarnings);
   for (const cable of cables) cable.seat?.();
 
   // Build-mode selection bounding box, 15° rotate dial, and drag-link UX (Pass 2B)
@@ -246,7 +248,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
       const sel = partMap.get(selectedId);
       if (sel) {
         if (sel.type === 'spring' || sel.type === 'trampoline') drawLaunchDirection(ctx, sel);
-        drawSelectionOverlay(ctx, sel, opts.rotating, links);
+        drawSelectionOverlay(ctx, sel, opts.rotating, links, portsFor(sel));
       }
     }
     if (linkDraft) {
@@ -254,7 +256,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     } else if (opts.hoveredPort) {
       const { part, type } = opts.hoveredPort;
       const current = partMap.get(part.id);
-      if (current) portRing(ctx, connectorPoint(current, type, links), type);
+      if (current && portsFor(current)[type]) portRing(ctx, connectorPoint(current, type, links), type);
     }
   }
 }
@@ -505,8 +507,9 @@ function drawLasers(ctx: CanvasRenderingContext2D, lasers: LaserSegment[]): void
   ctx.restore();
 }
 
-function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartState, rotating: boolean, links: PartLink[]): void {
-  const { left, right, top, bottom, handle, side } = editFrame(part, links);
+function drawSelectionOverlay(ctx: CanvasRenderingContext2D, part: RuntimePartState, rotating: boolean, links: PartLink[],
+  ports: Ports): void {
+  const { left, right, top, bottom, handle, side } = editFrame(part, links, ports);
   ctx.save();
   ctx.translate(part.x, part.y);
   ctx.lineWidth = 2;

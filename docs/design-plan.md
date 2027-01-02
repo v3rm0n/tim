@@ -45,7 +45,9 @@ The **Jack-in-the-Box** winds one turn per launch. The lid supports a load while
 
 The **Gerbil Wheel** wakes on a firm hit from a ball, bucket, domino or boxing glove and drives a belt until Reset. A **windmill** turns in a steady breeze or a short puff. **Gears** mesh in pairs or trains to reverse a drive. **Scissors** close when a ball, balloon or glove pushes a handle. The blades sever tethers and bucket ropes. The green dot previews the cut position.
 
-A belt-driven **Generator** supplies electricity to fans, magnets, lasers and motors. A gold socket lights up when supplied. If a teal control wire is also connected, the device waits for the signal. Earlier puzzles and existing sandbox devices keep their built-in supply until a player connects a generator.
+A belt-driven **Generator** supplies electricity to fans, magnets, lasers and motors. A gold socket lights up when supplied. If a teal control wire is also connected, the device waits for the signal.
+
+Puzzles show gold plugs on devices with `requiresPower` and use the level’s `signalPorts` to identify exposed pins and jacks by fixed part ID or inventory type. Attached leads keep both fittings visible. The same rules apply to the tray, board, toolbar and touch targets throughout a run. Sandbox exposes all supported fittings and keeps built-in power until the player connects a supply.
 
 A loaded bucket pulls the pin on a **Pull-cord Bulb**. The bulb stays on after the stroke. A **Solar Panel** supplies the same loads as a generator while a real beam reaches its cells. Aiming guides preview the path in Build mode. The simulation starts each power calculation from cold sockets so a laser cannot sustain its own supply.
 

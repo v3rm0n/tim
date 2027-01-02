@@ -14,6 +14,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { kind: 'released', label: 'Bucket free', targets: ['pail'] },
       { kind: 'filled', label: 'Basket', targets: ['goal'] },
     ],
+    signalPorts: { fixed: ['button', 'gate'] },
     parts: [
       part('weight', 'steel_ball', 340, 420),
       part('shears', 'scissors', 380, 180),
@@ -51,6 +52,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { kind: 'released', label: 'Balloon free', targets: ['lift'] },
       { kind: 'rung', label: 'Bell', targets: ['goal'] },
     ],
+    signalPorts: { fixed: ['button', 'gate'] },
     parts: [
       part('starter', 'steel_ball', 60, 140),
       part('button', 'switch', 200, 300),

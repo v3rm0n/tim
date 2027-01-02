@@ -14,6 +14,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       'Route the beam above the divider and wire the light sensor to a magnet just beyond the ledge. Slope the ramps apart.',
     ],
     icon: 'mirror',
+    signalPorts: { fixed: ['light-work-sensor'], inventory: ['magnet'] },
     parts: [
       part('light-work-red', 'rubber_ball', 690, 280),
       part('light-work-left', 'basket', 580, 580, { acceptBall: 'rubber_ball', paired: true }),
@@ -54,6 +55,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       'Use one fan below the shelf and angle another down to counter the lift. Wire the pin to the motor and reverse the belt.',
     ],
     icon: 'balloon',
+    signalPorts: { fixed: ['pop-goes-the-motor-pin'], inventory: ['motor'] },
     parts: [
       part('pop-goes-the-motor-balloon', 'balloon', 280, 560),
       part('pop-goes-the-motor-shelf', 'plank', 320, 340, { width: 260 }),
@@ -183,6 +185,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       'Lift a handle beneath the seesaw. Complete the domino row, wire the fan, mesh the gears vertically and bounce the return shot under the shelf.',
     ],
     icon: 'bell',
+    signalPorts: { fixed: ['the-works-switch', 'the-works-fan'] },
     parts: [
       part('the-works-anchor', 'eye_hook', 244, 470),
       part('the-works-starter', 'steel_ball', 328, 204),

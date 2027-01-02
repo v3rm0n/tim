@@ -305,6 +305,18 @@ test('phone controls stay outside the pegboard and the board stays fixed through
   expect(await board.boundingBox()).toEqual(bounds);
 });
 
+test('Sun Mill only offers the fan as a power target on the phone', async ({ page }) => {
+  await puzzle(page, /sun mill/i);
+  await tapBoard(page, 174, 224); // No loose plug on the already lit laser.
+  await expect(page.locator('.phone-link-kind')).toHaveCount(0);
+  await tapBoard(page, 640, 400);
+  await expect(button(page, 'Connect to Fan')).toBeVisible();
+  await expect(page.locator('.phone-ring')).toHaveCount(1);
+  await button(page, 'Connect to Fan').tap();
+  await tapBoard(page, 640, 400);
+  await expect(button(page, 'Disconnect Fan')).toBeVisible();
+});
+
 test('a loose power plug, the target ring and touch drags use the same fitting', async ({ page }) => {
   await page.goto('/');
   await button(page, 'Sandbox Mode').tap();

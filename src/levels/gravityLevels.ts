@@ -114,6 +114,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       { kind: 'route', label: 'Ramp and spring', mover: 'steel_ball', targets: ['plank', 'spring'] },
       { kind: 'filled', label: 'Steel ball', targets: ['catch'] },
     ],
+    signalPorts: { fixed: ['float', 'gate'] },
     parts: [
       part('hook', 'eye_hook', 340, 580),
       part('float', 'balloon', 340, 300),

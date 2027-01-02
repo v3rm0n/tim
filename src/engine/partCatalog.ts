@@ -25,7 +25,8 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   mouse_hole: {
     type: 'mouse_hole', name: 'Mouse Hole',
     width: 68, height: 66, shape: 'box', rotatable: false, flippable: false, snapDegrees: 15, wireSource: true,
-    description: 'Shelters one mouse. The wire signal turns on when the mouse enters and stays on until Reset.',
+    description: 'Shelters one mouse.',
+    signalTip: 'The wire signal turns on when the mouse enters and stays on until Reset.',
   },
   jack_box: {
     type: 'jack_box', name: 'Jack-in-the-Box',
@@ -45,7 +46,8 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
   flashlight: {
     type: 'flashlight', name: 'Flashlight',
     width: 96, height: 44, shape: 'box', rotatable: true, flippable: true, snapDegrees: 15, wireTarget: true,
-    description: 'Rest it on a shelf to steady the beam. Drop a ball on the gold button or wire a signal. A magnifying glass focuses the light into heat.',
+    description: 'Rest it on a shelf and drop a ball on the gold button. A magnifying glass focuses the light into heat.',
+    signalTip: 'A wire signal can also turn it on.',
   },
   magnifier: {
     type: 'magnifier', name: 'Magnifying Glass',
@@ -109,7 +111,8 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     snapDegrees: 15,
     wireSource: true,
     ropeNode: true,
-    description: 'Tie a rope to lift a seesaw end. Flames, pins, scissors and spinning gears can pop the balloon. Its wire stays on after a pop until Reset.',
+    description: 'Tie a rope to lift a seesaw end. Flames, pins, scissors and spinning gears can pop the balloon.',
+    signalTip: 'Its wire stays on after a pop until Reset.',
   },
   pin: {
     type: 'pin',
@@ -122,7 +125,8 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     flippable: false,
     snapDegrees: 15,
     wireSource: true,
-    description: 'Pops balloons on contact. After the pin pops a balloon, its wire signal stays on until Reset.',
+    description: 'Pops balloons on contact.',
+    signalTip: 'After the pin pops a balloon, its wire signal stays on until Reset.',
   },
   chute: {
     type: 'chute',
@@ -177,7 +181,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     type: 'generator', name: 'Generator',
     width: 80, height: 80, shape: 'circle', radius: 40,
     rotatable: false, flippable: false, snapDegrees: 15, beltTarget: true,
-    description: 'Belt a spinning shaft to the hub. Use Power to supply fans, lasers, motors or magnets. Add a wire to control when a device starts.',
+    description: 'Belt a spinning shaft to the hub. Connect a gold plug to the outlet to supply power.',
   },
   candle: {
     type: 'candle', name: 'Candle',
@@ -189,7 +193,8 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     type: 'fuse', name: 'Fuse',
     width: 120, height: 18, shape: 'box',
     rotatable: true, flippable: true, snapDegrees: 15, wireSource: true,
-    description: 'Put the red tip by a flame. Length sets the delay. The fuse can cut a rope or light another fuse. Once it burns through, its wire stays on until Reset.',
+    description: 'Put the red tip by a flame. Length sets the delay. The fuse can cut a rope or light another fuse.',
+    signalTip: 'Once it burns through, its wire stays on until Reset.',
   },
   motor: {
     type: 'motor',
@@ -320,7 +325,8 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     snapDegrees: 15,
     wireTarget: true,
     ropeNode: true,
-    description: 'Hinged wooden barrier that swings open when triggered by a wire or pulley.',
+    description: 'A bucket can pull the trapdoor open with a rope over a pulley.',
+    signalTip: 'A wire signal can also open it.',
   },
   laser: {
     type: 'laser',
@@ -345,7 +351,8 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
     flippable: false,
     snapDegrees: 15,
     wireSource: true,
-    description: 'Lights up amber under a beam. Its wire signal stays on only while the sensor is lit.',
+    description: 'Lights up amber under a beam.',
+    signalTip: 'Its wire signal stays on only while the sensor is lit.',
   },
   basket: {
     type: 'basket',
@@ -416,6 +423,10 @@ export function isPullTarget(type: PartType) {
   return type === 'trapdoor' || type === 'bell' || type === 'bulb';
 }
 
+export function partDescription(spec: PartSpec, hasSignal: boolean) {
+  return hasSignal && spec.signalTip ? `${spec.description} ${spec.signalTip}` : spec.description;
+}
+
 export function isSupply(type: PartType) {
   return type === 'generator' || type === 'solar_panel';
 }
@@ -424,7 +435,7 @@ export function takesPower(type: PartType) {
   return type === 'motor' || type === 'fan' || type === 'magnet' || type === 'laser';
 }
 
-export function acceptsWire(part: PartInstance): boolean {
+export function acceptsWire(part: Pick<PartInstance, 'type' | 'props'>): boolean {
   return !!PART_CATALOG[part.type].wireTarget && !isStrikeOnlyBell(part) && !part.props?.requiresPull;
 }
 

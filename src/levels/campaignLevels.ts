@@ -252,6 +252,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Wire the trip switch to the trapdoor. Give each ball a ramp of its own.',
     ],
     icon: 'switch',
+    signalPorts: { fixed: ['trapdoor-release-switch', 'trapdoor-release-trap'] },
     parts: [
       part('trapdoor-release-rubber', 'rubber_ball', 220, 200),
       part('trapdoor-release-swshelf', 'plank', 480, 590, { width: 160 }),
@@ -317,6 +318,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Turn the beam down onto the light sensor. Wire the light sensor to your fan and aim below the shelf.',
     ],
     icon: 'sensor',
+    signalPorts: { fixed: ['laser-gate-sensor'], inventory: ['fan'] },
     parts: [
       part('laser-gate-laser', 'laser', 200, 200),
       part('laser-gate-sensor', 'sensor', 460, 360),
@@ -383,6 +385,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Complete the upper ramp. Wire the trip switch to the motor, belt it to the conveyor and catch the ball on its way left.',
     ],
     icon: 'conveyor',
+    signalPorts: { fixed: ['chain-reaction-switch', 'chain-reaction-motor'] },
     parts: [
       part('chain-reaction-top', 'plank', 220, 220, { width: 180 }, 15),
       part('chain-reaction-steel', 'steel_ball', 165, 170),
@@ -427,6 +430,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Pull the steel ball to the left, wire the trip switch to the trapdoor and build a landing ramp.',
     ],
     icon: 'magnet',
+    signalPorts: { fixed: ['magnetic-sort-switch', 'magnetic-sort-trap'] },
     parts: [
       part('magnetic-sort-steel', 'steel_ball', 540, 140),
       part('magnetic-sort-rubber', 'rubber_ball', 540, 250),
@@ -464,6 +468,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Launch the rubber ball onto the high trip switch and wire it to the laser. Turn the beam up, build a ramp to the bucket and rope it over the pulley to the bell.',
     ],
     icon: 'bell',
+    signalPorts: { fixed: ['the-grand-machine-switch', 'the-grand-machine-laser'] },
     parts: [
       part('the-grand-machine-rubber', 'rubber_ball', 180, 220),
       part('the-grand-machine-switch', 'switch', 480, 200),

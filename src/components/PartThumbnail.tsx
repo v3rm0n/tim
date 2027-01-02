@@ -1,27 +1,30 @@
 import React, { useEffect, useRef } from 'react';
 import { PartType } from '../types/game';
+import { availablePorts, type Ports } from '../engine/connectors';
 import { drawPartThumbnail } from '../renderer/partRenderer';
 import { subscribeSpriteLoad } from '../renderer/spriteAtlas';
 
 interface PartThumbnailProps {
   type: PartType;
+  ports?: Ports;
   size?: number;
   levelIcon?: boolean;
   load?: PartType;
 }
 
-export const PartThumbnail: React.FC<PartThumbnailProps> = ({ type, size = 50, levelIcon, load }) => {
+export const PartThumbnail: React.FC<PartThumbnailProps> = ({ type, ports, size = 50, levelIcon, load }) => {
   const ref = useRef<HTMLCanvasElement | null>(null);
+  const { power, wire } = ports ?? availablePorts({ type });
 
   useEffect(() => {
     const paint = () => {
       if (ref.current) {
-        drawPartThumbnail(ref.current, type, size, levelIcon, load);
+        drawPartThumbnail(ref.current, type, { power, wire }, size, levelIcon, load);
       }
     };
     paint();
     return subscribeSpriteLoad(paint);
-  }, [type, size, levelIcon, load]);
+  }, [type, power, wire, size, levelIcon, load]);
 
   return (
     <canvas

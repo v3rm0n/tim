@@ -1,5 +1,6 @@
 import { LaserSegment, RuntimePartState } from '../types/game';
 import { interfaceColors } from '../interfaceColors';
+import type { PortsFor } from '../engine/connectors';
 import { burnSeconds, flame, inReach, rocketTail } from '../engine/fire';
 import { fusePoint, selectionFrame } from '../engine/geometry';
 import { getPartDimensions } from '../engine/partCatalog';
@@ -105,7 +106,7 @@ function drawMissingPower(c: Pen, part: RuntimePartState, pointAtPart: boolean) 
 }
 
 export function drawSockets(c: Pen, parts: RuntimePartState[], build: boolean, beams: LaserSegment[],
-  signals: ReadonlyMap<string, boolean>, powerLeads: ReadonlySet<string>, powerWarnings?: ReadonlySet<string>) {
+  signals: ReadonlyMap<string, boolean>, powerLeads: ReadonlySet<string>, portsFor: PortsFor, powerWarnings?: ReadonlySet<string>) {
   for (const p of parts) {
     if (build && (p.type === 'fuse' || p.type === 'rocket' || (p.type === 'candle' && !p.powered))) {
       const start = p.type === 'rocket' ? rocketTail(p) : p.type === 'candle' ? flame(p) : fusePoint(p, 0);
@@ -119,7 +120,7 @@ export function drawSockets(c: Pen, parts: RuntimePartState[], build: boolean, b
         c.stroke();
       }
     }
-    drawConnectors(c, p, powerLeads.has(p.id), signals.get(p.id));
+    drawConnectors(c, p, portsFor(p), powerLeads.has(p.id), signals.get(p.id));
     if (p.props?.requiresPower && !p.supplied) drawMissingPower(c, p, powerWarnings?.has(p.id) ?? false);
   }
 }

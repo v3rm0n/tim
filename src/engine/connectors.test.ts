@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { part } from '../levels/builders';
+import { ALL_LEVELS } from '../levels/campaignLevels';
 import { BOARD_HEIGHT, BOARD_WIDTH, FRAME_THICKNESS, type PartLink, type PartType } from '../types/game';
-import { connectorPoint, editFrame, loosePlug, pickConnector, pickLeadTarget, senderPin } from './connectors';
+import { connectorPoint, editFrame, loosePlug, pickConnector, pickLeadTarget, senderPin, workshopPorts } from './connectors';
 import { clampToBoard, getLinkPortPos } from './geometry';
-import { getValidLinkInfo, linkTargets } from './linkTargets';
+import { getValidLinkInfo, linkOptions, linkTargets } from './linkTargets';
 import { PART_CATALOG } from './partCatalog';
 
 const outlets = ['generator', 'solar_panel'] as const;
@@ -16,6 +17,33 @@ const source = part('s', 'switch', 360, 140);
 const board = [motor, panel, source];
 
 describe('Electrical fittings', () => {
+  it('keeps an always-on laser out of picking and power targets even beside a solar panel', () => {
+    const level = ALL_LEVELS.find(l => l.slug === 'sun-mill')!;
+    const { parts, links } = level;
+    const laser = parts.find(p => p.type === 'laser')!;
+    const panel = parts.find(p => p.type === 'solar_panel')!;
+    const portsFor = workshopPorts(level);
+    for (const type of ['power', 'wire'] as const) {
+      expect(pickConnector(parts, links, connectorPoint(laser, type, links), 44, portsFor)).toBeUndefined();
+    }
+    expect(linkOptions(laser, parts, links, undefined, portsFor)).toEqual([]);
+    expect(getValidLinkInfo(panel, parts, links, undefined, 'power', portsFor)?.targets).toEqual(new Set(['fan']));
+    expect(editFrame(laser, links, portsFor(laser)).bottom).toBeLessThan(editFrame(laser, links).bottom);
+  });
+
+  it('keeps saved leads removable and hides optional fittings again after disconnection', () => {
+    const level = ALL_LEVELS.find(l => l.slug === 'laser-gate')!;
+    const { parts, links } = level;
+    const laser = parts.find(p => p.type === 'laser')!;
+    const sensor = parts.find(p => p.type === 'sensor')!;
+    const saved: PartLink = { id: 'legacy', fromId: sensor.id, toId: laser.id, type: 'wire' };
+    const restored = workshopPorts(level, [...links, saved]);
+    expect(restored(laser)).toEqual({ power: false, wire: true });
+    expect(getValidLinkInfo(sensor, parts, links, undefined, 'wire', restored)?.targets).toContain(laser.id);
+    expect(workshopPorts(level, links)(laser)).toEqual({ power: false, wire: false });
+    expect(workshopPorts()(laser)).toEqual({ power: true, wire: true });
+  });
+
   it('matches the four hardware families from either end and keeps the hub and body selectable', () => {
     const parts = (Object.keys(PART_CATALOG) as PartType[]).map(type => part(type, type, 400, 300));
     for (const [type, outputs, inputs] of [['power', outlets, plugs], ['wire', senders, jacks]] as const) {

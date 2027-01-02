@@ -152,6 +152,26 @@ test('restores and clears the sandbox draft', async ({ page }) => {
   await expect(clear).toBeDisabled();
 });
 
+test('Laser Gate leaves the running laser alone and offers just the fan signal', async ({ page }) => {
+  await openPuzzle(page, /laser gate/i);
+  const board = page.locator('.playfield > canvas');
+  for (const [x, y] of [[234, 244], [170, 200], [200, 200]]) {
+    const point = await boardPoint(page, x, y);
+    await page.mouse.move(point.x, point.y);
+    await expect(board).toHaveCSS('cursor', 'default');
+    await page.mouse.click(point.x, point.y);
+    await expect(page.locator('[data-kind=connection], [data-kind=power], [data-kind=toast]')).toHaveCount(0);
+  }
+  await dropPart(page, /fan, 1 remaining/i, 320, 520);
+  await expect(page.getByTitle('Connect signal')).toBeVisible();
+  await expect(page.locator('[data-kind=power]')).toHaveCount(0);
+  await page.getByTitle('Connect signal').click();
+  const pin = await boardPoint(page, 498, 360);
+  await page.mouse.click(pin.x, pin.y);
+  await expect(page.getByTitle('Disconnect signal')).toBeVisible();
+  await expect(page.locator('[data-kind=wire]')).toContainText('Off until signalled');
+});
+
 test('power and signal fittings work from either end without disturbing the motor belt', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /sandbox/i }).click();

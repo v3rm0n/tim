@@ -186,6 +186,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       { kind: 'powered', label: 'Pull-cord bulb', targets: ['bulb'] },
       { kind: 'triggered', label: 'Mice home', targets: ['hole1', 'hole2'] },
     ],
+    signalPorts: { fixed: ['hole1', 'trap'] },
     parts: [
       part('cat0', 'cat', 100, 162),
       part('mouse1', 'mouse', 190, 174),
@@ -250,6 +251,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       { kind: 'broken', label: 'Roof', targets: ['roof'] },
       { kind: 'exit', edge: 'top', label: 'Top exit', targets: ['ship'] },
     ],
+    signalPorts: { fixed: ['hole', 'trap'] },
     parts: [
       { ...part('cat', 'cat', 150, 162), flipped: true },
       part('mouse', 'mouse', 210, 174),

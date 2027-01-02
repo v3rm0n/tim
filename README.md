@@ -34,7 +34,9 @@ While placing or moving a part, dashed **Placement guides** span the pegboard an
 
 In Build, drag between matching fittings or tap one end and then the other. The rings and dashed preview show which parts match. You can also select the part and choose **Power**, **Signal**, **Belt** or **Rope** from its toolbar.
 
-- **Power** connects a gold two-prong plug to the two-slot outlet on a generator or solar panel. A lit bolt means the supply is live. A crossed-out bolt marks a device that needs power. Other devices use their built-in supply until you plug them in.
+Each puzzle shows only the electrical fittings it uses. A laser that runs on its own has no plug or signal jack. Sandbox shows every available fitting.
+
+- **Power** connects a gold two-prong plug to the two-slot outlet on a generator or solar panel. A lit bolt means the supply is live. A crossed-out bolt marks a device that needs power. In Sandbox, devices use their built-in supply until you plug them in.
 - **Signal** connects a brass pin in a teal collar to a white-ringed teal jack. The wire glows when the sender is active. A motor can take power and a signal while driving a belt from its center hub.
 - **Belt** and **Rope** also work from either end. Tap the highlighted ring to connect. A minus sign marks an existing connection you can remove.
 

@@ -14,7 +14,7 @@ import { drawTouchLoupe } from '../renderer/touchLoupe';
 import { soundEngine } from '../audio/soundEngine';
 import type { PersonalBests } from '../levels/campaignProgress';
 import type { SimSpeed } from './TopTransportBar';
-import type { WorkshopBuild, WorkshopSelection } from './useWorkshopPointer';
+import type { WorkshopBuild, WorkshopSelection, WorkshopView } from './useWorkshopPointer';
 
 export type WorkshopRuntime = {
   mode: 'build' | 'play';
@@ -36,7 +36,7 @@ interface LoopOptions {
   backdropRef: RefObject<HTMLCanvasElement | null>;
   repaintRef: RefObject<(() => void) | null>;
   runRef: RefObject<WorkshopRuntime>;
-  buildRef: RefObject<WorkshopBuild & { committed: WorkshopBuild }>;
+  buildRef: RefObject<WorkshopView>;
   interactionRef: RefObject<BoardInteraction>;
   selectionRef: RefObject<WorkshopSelection>;
   linkPaths: RefObject<Map<string, Path2D>>;
@@ -180,6 +180,7 @@ export function useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, 
           objectives: level?.objectives,
           hintPlacement: hintRef.current,
           links: buildRef.current.links,
+          portsFor: buildRef.current.portsFor,
           ropes: sim?.getRopes(),
           lasers,
           ghostTrails: lastRun?.build === buildRef.current.committed ? lastRun.trails : [],

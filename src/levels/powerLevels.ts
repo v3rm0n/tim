@@ -97,6 +97,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { kind: 'triggered', label: 'Trip switch', targets: ['button'] },
       { kind: 'rung', label: 'Bell', targets: ['bell'] },
     ],
+    signalPorts: { fixed: ['button', 'laser'] },
     parts: [
       part('wax', 'candle', 830, 270),
       part('stand', 'plank', 830, 309, { width: 80 }),
@@ -142,6 +143,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       'One generator can feed both the release and the return trip.',
       'Start the fan from a fuse, generate power for both the laser and conveyor motor, reverse the gear train, and bridge the final gap.',
     ],
+    signalPorts: { fixed: ['fan'], inventory: ['fuse'] },
     parts: [
       part('wax', 'candle', 200, 520),
       part('stand', 'plank', 200, 559, { width: 80 }),
@@ -189,6 +191,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       'Time the gust so the balloon reaches the bell before rising past it.',
       'Guide the steel ball onto the boxing glove button to wake the generator, then tune the fuse length so the breeze catches the rising balloon on line with the bell.',
     ],
+    signalPorts: { fixed: ['fan'], inventory: ['fuse'] },
     parts: [
       part('starter', 'steel_ball', 60, 120),
       part('stop', 'plank', 260, 140, { width: 160 }, 90),

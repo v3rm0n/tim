@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import type { LinkDraft } from '../engine/boardInteraction';
+import type { PortsFor } from '../engine/connectors';
 import type { LinkTarget, Side } from '../engine/linkTargets';
 import { isSupply, PART_CATALOG } from '../engine/partCatalog';
 import { BOARD_HEIGHT, BOARD_WIDTH, type LinkType, type PartInstance, type Point } from '../types/game';
@@ -20,11 +21,12 @@ export function TargetRings({ targets, offset, type }: { targets: LinkTarget[]; 
 interface ConnectionProps {
   draft: LinkDraft;
   targets: LinkTarget[];
+  portsFor: PortsFor;
   onConnect: (part: PartInstance, side?: Side) => void;
   onCancel: () => void;
 }
 
-export function PhoneConnections({ draft, targets, onConnect, onCancel }: ConnectionProps) {
+export function PhoneConnections({ draft, targets, portsFor, onConnect, onCancel }: ConnectionProps) {
   const first = targets[0]?.part;
   const reverse = first && (draft.type === 'power' ? isSupply(first.type)
     : draft.type === 'wire' && PART_CATALOG[first.type].wireSource);
@@ -40,7 +42,7 @@ export function PhoneConnections({ draft, targets, onConnect, onCancel }: Connec
           return (
             <button key={part.id + side} data-remove={remove} onClick={() => onConnect(part, side)}
               aria-label={`${remove ? 'Disconnect' : 'Connect to'} ${label}${number ? ' ' + number : ''}`}>
-              <PartThumbnail type={part.type} size={48} />
+              <PartThumbnail type={part.type} ports={portsFor(part)} size={48} />
               {number && <span className="phone-count">{number}</span>}
               {remove ? 'Unlink' : label}
             </button>

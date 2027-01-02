@@ -1,6 +1,6 @@
 import { FlipHorizontal2, Lightbulb, Link2Off, Lock, RotateCcw, RotateCw, Trash2, Unlock } from 'lucide-react';
 import { BOARD_HEIGHT, BOARD_WIDTH, type PartInstance, type PartLink } from '../types/game';
-import { editFrame } from '../engine/connectors';
+import { editFrame, type Ports } from '../engine/connectors';
 import type { LinkOption } from '../engine/linkTargets';
 import { PART_CATALOG } from '../engine/partCatalog';
 import { PartLength } from './PartLength';
@@ -9,6 +9,7 @@ import { linkTools } from './linkTools';
 interface SelectedPartActionsProps {
   part: PartInstance;
   links: PartLink[];
+  ports: Ports;
   isSandbox: boolean;
   options: LinkOption[];
   singleLink: PartLink | null;
@@ -22,8 +23,8 @@ interface SelectedPartActionsProps {
   onDelete: () => void;
 }
 
-function actionPosition(part: PartInstance, links: PartLink[], withLength: boolean) {
-  const { top, bottom, left, right, side } = editFrame(part, links);
+function actionPosition(part: PartInstance, links: PartLink[], ports: Ports, withLength: boolean) {
+  const { top, bottom, left, right, side } = editFrame(part, links, ports);
   const margin = withLength ? 54 : 34;
   let x = part.x;
   let y = part.y + top - margin;
@@ -46,12 +47,12 @@ export function toolbarPosition(x: number, y: number) {
   };
 }
 
-export function SelectedPartActions({ part, links, isSandbox, options, singleLink, length, onRotate, onFlip,
+export function SelectedPartActions({ part, links, ports, isSandbox, options, singleLink, length, onRotate, onFlip,
   onLink, onDisconnect, onToggleCandle, onLock, onDelete }: SelectedPartActionsProps) {
   return (
     <div
       className={`part-actions frosted-pill${length ? ' with-length' : ''}`}
-      style={actionPosition(part, links, !!length)}
+      style={actionPosition(part, links, ports, !!length)}
     >
       {!part.locked && PART_CATALOG[part.type].rotatable && (
         <>
