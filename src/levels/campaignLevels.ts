@@ -205,6 +205,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Blow right below the shelf. Flip the second fan to send the balloon back left above it.',
     ],
     icon: 'balloon',
+    picture: true,
     parts: [
       part('up-and-away-balloon', 'balloon', 300, 560),
       part('up-and-away-shelf', 'plank', 250, 340, { width: 460 }),
@@ -258,6 +259,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Wire the trip switch to the trapdoor. Give each ball a ramp of its own.',
     ],
     icon: 'switch',
+    picture: true,
     signalPorts: { fixed: ['trapdoor-release-switch', 'trapdoor-release-trap'] },
     parts: [
       part('trapdoor-release-rubber', 'rubber_ball', 220, 200),
@@ -326,6 +328,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       'Turn the beam down onto the light sensor. Wire the light sensor to your fan and aim below the shelf.',
     ],
     icon: 'sensor',
+    picture: true,
     signalPorts: { fixed: ['laser-gate-sensor'], inventory: ['fan'] },
     parts: [
       part('laser-gate-laser', 'laser', 200, 200),
