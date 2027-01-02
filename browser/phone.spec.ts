@@ -389,8 +389,12 @@ test('a phone tray rope supports taps, drags and optional connection hints', asy
   await expect(button(page, 'Rope, 0 remaining')).toBeDisabled();
 });
 
-test('a power lead uses only gold fittings and leaves the preinstalled belt out of the count', async ({ page }) => {
+test('a power lead uses only gold fittings and frees a tray slot for the next part', async ({ page }) => {
   await puzzle(page, /sun mill/i);
+  const tray = page.getByRole('group', { name: 'Parts', exact: true });
+  const conveyor = button(tray, 'Conveyor, 1 remaining');
+  await expect(tray.getByRole('button').first()).toHaveAccessibleName('Mirror, 2 remaining');
+  await expect(conveyor).toHaveCount(0);
   await expect(button(page, 'Belt, 1 remaining')).toBeEnabled();
   await button(page, 'Workshop menu').tap();
   await button(page, 'Connection hints').tap();
@@ -399,10 +403,14 @@ test('a power lead uses only gold fittings and leaves the preinstalled belt out 
   await expect(page.locator('.phone-ring[data-link-type=power]')).toHaveCount(2);
   await button(page, /Start at Fan/).tap();
   await button(page, 'Connect to Solar Panel').tap();
-  await expect(button(page, 'Power Lead, 0 remaining')).toBeDisabled();
+  await expect(conveyor).toBeEnabled();
+  await button(tray, 'All parts').tap();
+  await expect(button(page.getByRole('dialog'), 'Power Lead 0')).toBeDisabled();
+  await button(page, 'Close').tap();
   await tapBoard(page, 640, 400);
   await button(page, 'Disconnect Fan').tap();
   await expect(button(page, 'Power Lead, 1 remaining')).toBeEnabled();
+  await expect(conveyor).toHaveCount(0);
 });
 
 test('the phone menu enables connection rings and matching part buttons', async ({ page }) => {

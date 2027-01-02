@@ -63,11 +63,14 @@ export function PhoneParts({ active, inventory, portsFor, sandbox, height, selec
   const [recent, setRecent] = useState<TrayType[]>(['plank', 'seesaw', 'spring', 'trampoline', 'brick_wall']);
   if (!active) return null;
   const group = PART_CATEGORIES.find(c => c.id === category)!;
-  const items: TrayItem[] = sandbox ? group.parts.map(type => ({ type })) : inventory;
   const slots = Math.max(2, Math.min(6, Math.floor((height - 4) / 48)));
   const hasPicker = sandbox || inventory.length > Math.min(5, slots);
   const visible = hasPicker ? Math.min(5, slots - 1) : inventory.length;
-  const quick: TrayItem[] = sandbox ? recent.map(type => ({ type })) : inventory;
+  const puzzleItems = !sandbox && hasPicker
+    ? [...inventory].sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+    : inventory;
+  const items: TrayItem[] = sandbox ? group.parts.map(type => ({ type })) : puzzleItems;
+  const quick: TrayItem[] = sandbox ? recent.map(type => ({ type })) : puzzleItems;
   const shown = quick.slice(0, visible);
   // A choice from further down the catalog must remain visible and cancelable.
   const armed = selected && quick.find(item => trayKey(item) === trayKey(selected));
