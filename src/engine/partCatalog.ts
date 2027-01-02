@@ -1,4 +1,4 @@
-import { PartCategory, PartInstance, PartSpec, PartType } from '../types/game';
+import { PartCategory, PartInstance, PartSpec, PartType, TrayType } from '../types/game';
 import { isStrikeOnlyBell } from '../parts/bell';
 import { registeredParts, registeredSpecs, type RegisteredPartType } from '../parts/registry';
 
@@ -370,7 +370,7 @@ export const PART_CATALOG: Record<PartType, PartSpec> = {
 interface TrayCategory {
   id: PartCategory;
   label: string;
-  parts: PartType[];
+  parts: TrayType[];
 }
 
 const trayCategories: TrayCategory[] = [
@@ -387,12 +387,12 @@ const trayCategories: TrayCategory[] = [
   {
     id: 'drive',
     label: 'Drive',
-    parts: ['motor', 'generator', 'gerbil', 'windmill', 'gear', 'conveyor', 'jack_box'],
+    parts: ['belt', 'wire', 'power', 'motor', 'generator', 'gerbil', 'windmill', 'gear', 'conveyor', 'jack_box'],
   },
   {
     id: 'ropes',
     label: 'Ropes',
-    parts: ['eye_hook', 'pulley', 'bucket', 'scissors'],
+    parts: ['rope', 'eye_hook', 'pulley', 'bucket', 'scissors'],
   },
   {
     id: 'light',
@@ -419,11 +419,19 @@ export const PART_CATEGORIES = trayCategories.map(category => {
   return { ...category, parts };
 });
 
+export const TRAY_CATALOG = {
+  ...PART_CATALOG,
+  rope: { name: 'Rope', description: 'Choose two ends to tie together. Tap any pulleys along the way.' },
+  belt: { name: 'Belt', description: 'Connect a driving shaft to a driven hub.' },
+  wire: { name: 'Wire', description: 'Connect a teal signal pin to a teal input jack.' },
+  power: { name: 'Power Lead', description: 'Connect a gold plug to a generator or solar panel outlet.' },
+};
+
 export function isPullTarget(type: PartType) {
   return type === 'trapdoor' || type === 'bell' || type === 'bulb';
 }
 
-export function partDescription(spec: PartSpec, hasSignal: boolean) {
+export function partDescription(spec: Pick<PartSpec, 'description' | 'signalTip'>, hasSignal: boolean) {
   return hasSignal && spec.signalTip ? `${spec.description} ${spec.signalTip}` : spec.description;
 }
 

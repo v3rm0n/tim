@@ -262,6 +262,119 @@ test('drag, rotate, undo and replay a solved puzzle', async ({ page }) => {
   await expect(page.getByRole('button', { name: /domino effect, completed/i })).toBeVisible();
 });
 
+test('tray belts and wires use separate fittings on the same motor and restore independently', async ({ page }) => {
+  await openPuzzle(page, /chain reaction/i);
+  const tap = async (x: number, y: number) => {
+    const point = await boardPoint(page, x, y);
+    await page.mouse.click(point.x, point.y);
+  };
+  const item = (name: string, count: number) => page.getByRole('button', { name: `${name}, ${count} remaining` });
+  await item('Belt', 1).click();
+  await tap(880, 480);
+  await expect(page.locator('[data-kind=connection]')).toContainText('other hub');
+  await tap(1040, 270);
+  await expect(item('Belt', 0)).toBeDisabled();
+  await dropPart(page, /^wire, 1 remaining/i, 1040, 270);
+  await expect(page.locator('[data-kind=connection]')).toContainText('teal sender pin');
+  await tap(740, 390);
+  await expect(item('Wire', 0)).toBeDisabled();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(item('Wire', 1)).toBeEnabled();
+  await expect(item('Belt', 0)).toBeDisabled();
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await openPuzzle(page, /chain reaction/i);
+  await expect(item('Belt', 0)).toBeDisabled();
+  await expect(item('Wire', 0)).toBeDisabled();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tim_build_7')!))).toMatchObject({
+    parts: [], links: [
+      { type: 'belt', fromId: 'chain-reaction-motor', toId: 'chain-reaction-conv' },
+      { type: 'wire', fromId: 'chain-reaction-switch', toId: 'chain-reaction-motor' },
+    ],
+  });
+});
+
+test('Sandbox Drive supplies reusable belts, wires and power leads', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /sandbox/i }).click();
+  await page.getByTitle('Forces', { exact: true }).click();
+  await dropPart(page, /^trip switch$/i, 220, 180);
+  await page.getByTitle('Drive', { exact: true }).click();
+  await dropPart(page, /^generator$/i, 220, 420);
+  await dropPart(page, /^motor$/i, 600, 400);
+  await dropPart(page, /^conveyor$/i, 960, 340);
+  for (const [name, x, y] of [['Belt', 960, 340], ['Power Lead', 220, 420], ['Wire', 220, 180]] as const) {
+    const tile = page.locator('.tray-grid').getByRole('button', { name, exact: true });
+    await tile.click();
+    const motor = await boardPoint(page, 600, 400);
+    await page.mouse.click(motor.x, motor.y);
+    const other = await boardPoint(page, x, y);
+    await page.mouse.click(other.x, other.y);
+    await expect(tile).toBeEnabled();
+  }
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tim_build_sandbox')!).links)).toMatchObject([
+    { type: 'belt' }, { type: 'power' }, { type: 'wire' },
+  ]);
+});
+
+test('a tray rope follows the pulley and returns on undo or disconnect', async ({ page }) => {
+  await openPuzzle(page, /counterweight/i);
+  const rope = page.getByRole('button', { name: 'Rope, 1 remaining' });
+  const empty = page.getByRole('button', { name: 'Rope, 0 remaining' });
+  const tap = async (x: number, y: number) => {
+    const point = await boardPoint(page, x, y);
+    await page.mouse.click(point.x, point.y);
+  };
+  await rope.click();
+  await expect(page.locator('[data-kind=connection]')).toContainText('first end');
+  await tap(500, 560);
+  await tap(476, 140);
+  await page.keyboard.press('Escape');
+  await expect(rope).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await dropPart(page, /rope, 1 remaining/i, 500, 560);
+  await expect(page.locator('[data-kind=connection]')).toContainText('other end');
+  await tap(476, 140);
+  await tap(300, 280);
+  await expect(empty).toBeDisabled();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tim_build_10')!))).toMatchObject({
+    parts: [], links: [{ type: 'rope', viaIds: ['counterweight-pulley'] }],
+  });
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(rope).toBeEnabled();
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await openPuzzle(page, /counterweight/i);
+  await expect(empty).toBeDisabled();
+  await tap(500, 560);
+  await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
+  await expect(rope).toBeEnabled();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await dropPart(page, /plank, 2 remaining/i, 780, 320);
+  await page.keyboard.press('q');
+  await dropPart(page, /plank, 1 remaining/i, 260, 460);
+  await page.keyboard.press('q');
+  await playToWin(page, '10');
+});
+
+test('sandbox rope needs two attachments and can start on a movable part', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /sandbox/i }).click();
+  await page.getByTitle('Ropes', { exact: true }).click();
+  const rope = page.getByRole('button', { name: 'Rope', exact: true });
+  await rope.click();
+  await expect(page.locator('[data-kind=toast]')).toContainText('free rope attachments');
+  await dropPart(page, /^eye hook$/i, 340, 140);
+  await dropPart(page, /^bucket$/i, 480, 420);
+  await rope.click();
+  for (const [x, y] of [[480, 420], [340, 140]]) {
+    const point = await boardPoint(page, x, y);
+    await page.mouse.click(point.x, point.y);
+  }
+  await expect(rope).toBeEnabled();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tim_build_sandbox')!))).toMatchObject({
+    parts: [{ type: 'eye_hook' }, { type: 'bucket' }], links: [{ type: 'rope' }],
+  });
+});
+
 test('connection hints start off, update an active rope and persist across puzzles', async ({ page }) => {
   await openPuzzle(page, /light touch/i);
   await dropPart(page, /balloon, 1 remaining/i, 280, 160);

@@ -28,6 +28,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       part('goal', 'basket', 1160, 600, { acceptBall: 'rubber_ball' }),
     ],
     links: [{ id: 'release', type: 'rope', fromId: 'anchor', toId: 'pail' }],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'trampoline', count: 1 },
       { type: 'plank', count: 1, props: { width: 180 } },
@@ -67,6 +68,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       part('goal', 'bell', 850, 320, { acceptBall: 'rubber_ball' }),
     ],
     links: [{ id: 'tether', type: 'rope', fromId: 'anchor', toId: 'lift' }],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'plank', count: 1, props: { width: 140 } },
       { type: 'scissors', count: 1 },
@@ -101,6 +103,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       part('goal', 'bell', 1160, 200, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
+    linkInventory: { rope: 1, belt: 1 },
     inventory: [
       { type: 'plank', count: 1, props: { width: 160 } },
       { type: 'boxing_glove', count: 1 },
@@ -140,6 +143,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       part('goal', 'bell', 780, 240, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
+    linkInventory: { belt: 1 },
     inventory: [
       { type: 'boxing_glove', count: 1 },
       { type: 'plank', count: 1, props: { width: 160 } },
@@ -183,6 +187,7 @@ export const MISCHIEF_LEVELS: LevelDefinition[] = [
       { id: 'fixed', type: 'belt', fromId: 'out', toId: 'conveyor' },
       { id: 'unlock', type: 'wire', fromId: 'guard', toId: 'gate' },
     ],
+    linkInventory: { belt: 1 },
     inventory: [
       { type: 'trampoline', count: 1 },
       { type: 'bellows', count: 1 },

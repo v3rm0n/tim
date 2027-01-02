@@ -1,5 +1,5 @@
-import { BOARD_HEIGHT, BOARD_WIDTH } from '../types/game';
-import type { LinkType, PartInstance, PartLink, PartProps, PartType } from '../types/game';
+import { BOARD_HEIGHT, BOARD_WIDTH, isLinkType } from '../types/game';
+import type { PartInstance, PartLink, PartProps, PartType } from '../types/game';
 import { compatibleLinks } from './linkTargets';
 import { PART_CATALOG } from './partCatalog';
 
@@ -47,10 +47,6 @@ function isPart(value: unknown): value is PartInstance {
     isFiniteNumber(value.x) && isFiniteNumber(value.y) && isFiniteNumber(value.angle) &&
     typeof value.flipped === 'boolean' && typeof value.locked === 'boolean' &&
     (value.props === undefined || isPartProps(value.props));
-}
-
-function isLinkType(value: unknown): value is LinkType {
-  return value === 'rope' || value === 'wire' || value === 'belt' || value === 'power';
 }
 
 function isOptionalSide(value: unknown): value is PartLink['fromSide'] {

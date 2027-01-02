@@ -38,6 +38,8 @@ While placing or moving a part, dashed **Placement guides** span the pegboard an
 
 **Connection hints** starts off. Enable it under **View options** or in the phone **Workshop menu** to highlight matching power, signal, belt and rope connections and show pulley guides. Your browser remembers the setting.
 
+The puzzle tray shows how many **Belts**, teal **Wires**, gold **Power Leads** and **Ropes** you have left. Tap one and choose both ends, or drag it onto the first attachment and tap the other end. For ropes, tap any pulleys in order between the two ends. Disconnecting returns the item to the tray. In Sandbox, find unlimited belts, wires and power leads under **Drive** and rope under **Ropes**.
+
 In Build, drag between matching fittings or tap one end and then the other. The dashed cable follows your pointer. You can also select the part and choose **Power**, **Signal**, **Belt** or **Rope** from its toolbar.
 
 Each puzzle shows only the electrical fittings it uses. A laser that runs on its own has no plug or signal jack. Sandbox shows every available fitting.

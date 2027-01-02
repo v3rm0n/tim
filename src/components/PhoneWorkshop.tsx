@@ -92,10 +92,11 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
   const build = t.mode === 'build';
   const running = !build && !t.paused;
   const draft = interaction.kind === 'connect' ? interaction.draft : null;
+  const linking = interaction.kind === 'linkStart' ? interaction.type : draft?.type;
   const armed = interaction.kind === 'place' ? interaction.type : undefined;
   const fromTray = interaction.kind === 'move' && interaction.fromInventory;
   const selected = fromTray ? null : editor;
-  const showParts = build && !draft && !selected && !line;
+  const showParts = build && !linking && !selected && !line;
   const custom = level?.act === 'custom';
   const num = custom ? (t.playtest ? 'Test' : 'Goal') : String(number).padStart(2, '0');
   const title = level ? (custom ? level.title : titleCase(level.title)) : 'Sandbox';
@@ -125,9 +126,9 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
     message = progress || detail || 'Tap the board to stop and edit.';
     action = progress ? brief : t.onReset;
     Icon = progress ? Flag : RotateCcw;
-  } else if (draft || armed || line) {
-    label = draft ? titleCase(linkTools[draft.type].name) : armed ? PART_CATALOG[armed].name : 'Connection';
-    message = draft ? linkMessage
+  } else if (linking || armed || line) {
+    label = linking ? titleCase(linkTools[linking].name) : armed ? PART_CATALOG[armed].name : 'Connection';
+    message = linking ? linkMessage
       : armed ? 'Tap the board to place this part.' : 'Unlink to remove this connection.';
     action = onDone;
     Icon = X;
@@ -177,7 +178,7 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
             {level && <AutoReset transport={t} countdown={countdown} />}
           </div>
           <button className="phone-key" title="Stop & Reset (R)" onClick={t.onReset}><RotateCcw />Reset</button>
-        </> : draft ? <PhoneConnections {...connections} draft={draft} portsFor={tray.portsFor} onCancel={onDone} />
+        </> : linking ? <PhoneConnections {...connections} type={linking} starting={!draft} portsFor={tray.portsFor} onCancel={onDone} />
           : line ? <>
             <button className="phone-key" onClick={onDone}><Check />Done</button>
             <button className="phone-key phone-danger" aria-label={'Disconnect ' + linkTools[line.type].name}
@@ -185,12 +186,14 @@ export function PhoneWorkshop({ height, caption, level, number, transport: t, tr
           </> : selected && <PhoneEditor key={selected.part.id} actions={selected} height={height} onDone={onDone} detail={detail} />}
       </div>
 
-      {caption && <button className="phone-caption" onClick={action} data-link-type={draft?.type}>
+      {caption && <button className="phone-caption" onClick={action} data-link-type={linking}>
         <b>{label}</b><span>{message}</span><Icon />
       </button>}
       {failure ? <div role="alert" className="phone-notice phone-danger">{failure}</div>
         : toast ? <div key={toast} role="status" className="phone-notice">{toast}</div>
-        : !caption && intro && build && !selected && !draft && level &&
+        : !caption && (interaction.kind === 'linkStart' || draft?.fromTray) ?
+          <div key={interaction.kind} role="status" className="phone-notice phone-intro">{linkMessage}</div>
+        : !caption && intro && build && !selected && !linking && level &&
           <div className="phone-notice phone-intro">{level.goalDescription}</div>}
 
       {sheet === 'menu' && <WorkshopMenu transport={t} open={open} close={close} showUndo={tiny} />}

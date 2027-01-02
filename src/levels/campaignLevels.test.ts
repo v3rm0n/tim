@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { workshopPorts } from '../engine/connectors';
 import { clampToBoard, findOverlapPoint, hasAdjustableLength, maxPartLength, minPartLength, snapAngle, snapToGrid } from '../engine/geometry';
-import { compatibleLinks, getValidLinkInfo, routeIds, tieRope, toggleLink } from '../engine/linkTargets';
+import { compatibleLinks, getValidLinkInfo, remainingLinks, trayLinkStart, routeIds, tieRope, toggleLink } from '../engine/linkTargets';
 import { PART_CATALOG } from '../engine/partCatalog';
 import { initRapier, PhysicsSimulation } from '../engine/simulation';
-import { LevelDefinition, PartInstance, PLACEMENT_STEP } from '../types/game';
+import { LevelDefinition, LINK_TYPES, PartInstance, PLACEMENT_STEP } from '../types/game';
 import { CHALLENGE_LEVELS } from './challengeLevels';
 import { ALL_LEVELS, CAMPAIGN_LEVELS, levelNumber, nextInSet } from './campaignLevels';
 import { MACHINE_LEVELS } from './machineLevels';
@@ -113,6 +113,9 @@ describe('All puzzles', () => {
         expect(new Set(level.inventory.map(i => i.type)).size).toBe(level.inventory.length);
         const trayTotal = level.inventory.reduce((sum, i) => sum + i.count, 0);
         expect(trayTotal).toBe(solution.length);
+        for (const type of LINK_TYPES) {
+          expect(level.linkInventory?.[type] ?? 0).toBe((level.solutionLinks ?? []).filter(l => l.type === type).length);
+        }
         if (level.act === 'bonus') expect(solution.length).toBeGreaterThanOrEqual(6);
         const tray = level.inventory.map(item => ({ ...item }));
         for (const part of solution) {
@@ -160,6 +163,12 @@ describe('All puzzles', () => {
               viaId: undefined, viaIds: routeIds(link).reverse(),
             };
             const start = parts.find(p => p.id === reverse.fromId)!;
+            const { starts } = trayLinkStart(link.type, parts, links, level.links, portsFor);
+            for (const end of [link, reverse]) {
+              const socket = starts.find(s => s.part.id === end.fromId && s.side === end.fromSide);
+              expect(socket?.option.targets.has(end.toId), link.id).toBe(true);
+            }
+            expect(remainingLinks(level, links, link.type)).toBeGreaterThan(0);
             const info = getValidLinkInfo(start, parts, level.links, reverse.fromSide, reverse.type, portsFor);
             expect(info?.targets.has(reverse.toId), link.id).toBe(true);
             const next = toggleLink(parts, links, level.links, reverse);
@@ -170,6 +179,7 @@ describe('All puzzles', () => {
             }
             links = next;
           }
+          for (const type of LINK_TYPES) expect(remainingLinks(level, links, type)).toBe(0);
           expect(wins(level, solution, links.slice(level.links.length))).toBe(true);
         });
       }

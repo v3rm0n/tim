@@ -197,6 +197,7 @@ export function useWorkshopLoop({ canvasRef, backdropRef, guideRef, repaintRef, 
           draggingId: drag?.kind === 'move' ? drag.partId : null,
           rotating: drag?.kind === 'rotate',
           overlapPoint: drag?.overlapPoint ?? null,
+          linkStart: current.kind === 'linkStart' ? current : undefined,
           linkDraft: current.kind === 'connect' ? current.draft : null,
           timeSec: sim?.getElapsedSeconds() ?? 0,
         });

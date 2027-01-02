@@ -46,7 +46,8 @@ export type PartType =
   | 'sensor'
   | 'basket';
 
-export type LinkType = 'power' | 'wire' | 'belt' | 'rope';
+export const LINK_TYPES = ['rope', 'power', 'belt', 'wire'] as const;
+export type LinkType = typeof LINK_TYPES[number];
 
 export interface PartProps {
   width?: number;
@@ -100,6 +101,17 @@ export interface InventoryItem {
   props?: PartProps;
 }
 
+// Connections go in the tray but have no physics body of their own.
+export type TrayType = PartType | LinkType;
+export function isLinkType(type: unknown): type is LinkType {
+  return LINK_TYPES.some(kind => kind === type);
+}
+export interface TrayItem {
+  type: TrayType;
+  count?: number;
+  props?: PartProps;
+}
+
 export type BoardEdge = 'top' | 'right' | 'bottom' | 'left';
 
 /** A route follows one mover through distinct pieces in order. */
@@ -137,6 +149,8 @@ export interface LevelDefinition {
   parts: PartInstance[];
   links: PartLink[];
   inventory: InventoryItem[];
+  /** Connections supplied to the player, excluding preinstalled lines. */
+  linkInventory?: Partial<Record<LinkType, number>>;
   /** Exposed signal pins and jacks, by fixed part ID or tray type. Installed wires already have fittings. */
   signalPorts?: { fixed: string[]; inventory?: PartType[] };
   /** Reference solution used by automated tests (never shown unless user requests) */

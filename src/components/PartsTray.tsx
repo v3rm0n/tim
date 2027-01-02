@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import { Bell, CircleDot, Link, LockKeyhole, Settings, Sun, Wind, Wrench } from 'lucide-react';
-import { InventoryItem, PartCategory, PartInstance, PartProps, PartType } from '../types/game';
-import { PART_CATALOG, PART_CATEGORIES, partDescription } from '../engine/partCatalog';
+import { isLinkType, PartCategory, PartProps, TrayItem, TrayType } from '../types/game';
 import { trayKey, trayName } from '../engine/inventory';
+import { TRAY_CATALOG, PART_CATEGORIES, partDescription } from '../engine/partCatalog';
 import type { PortsFor } from '../engine/connectors';
 import { PartThumbnail } from './PartThumbnail';
 
 interface PartsTrayProps {
   isSandbox: boolean;
   disabled: boolean;
-  inventory: InventoryItem[];
+  inventory: TrayItem[];
   portsFor: PortsFor;
-  selected: PartInstance | null;
+  selected?: TrayItem;
+  locked?: boolean;
   onToggleLock: () => void;
-  onStartSpawn: (type: PartType, props?: PartProps, pointer?: React.PointerEvent<HTMLButtonElement>) => void;
+  onStartSpawn: (type: TrayType, props?: PartProps, pointer?: React.PointerEvent<HTMLButtonElement>) => void;
 }
 
 const CATEGORY_ICONS = {
@@ -26,22 +27,24 @@ const CATEGORY_ICONS = {
   goals: Bell,
 };
 
-export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, onToggleLock, onStartSpawn }: PartsTrayProps) {
+export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, locked, onToggleLock, onStartSpawn }: PartsTrayProps) {
   const [activeCategory, setActiveCategory] = useState<PartCategory>('structure');
 
-  function item(type: PartType, count?: number, props?: PartProps) {
-    const spec = PART_CATALOG[type];
-    const ports = portsFor({ type, props });
+  function item(type: TrayType, count?: number, props?: PartProps) {
+    const spec = TRAY_CATALOG[type];
     const name = trayName({ type, props });
+    const ports = isLinkType(type) ? undefined : portsFor({ type, props });
+    const description = partDescription(spec, !!ports?.wire);
     const empty = count !== undefined && count <= 0;
     return (
       <button
         key={trayKey({ type, props })}
         className="tray-item"
-        data-selected={selected && trayKey(selected) === trayKey({ type, props })}
+        data-connection={isLinkType(type) || undefined}
+        data-selected={!!selected && trayKey(selected) === trayKey({ type, props })}
         aria-label={count === undefined ? name : `${name}, ${count} remaining`}
         aria-disabled={disabled || empty}
-        title={`${name}: ${partDescription(spec, ports.wire)}`}
+        title={`${name}: ${description}`}
         onPointerDown={event => {
           if (disabled || empty || !event.isPrimary || event.button !== 0) return;
           event.preventDefault();
@@ -54,7 +57,7 @@ export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, 
         }}
       >
         <PartThumbnail type={type} ports={ports} size={80} initiallyPowered={props?.initiallyPowered} />
-        <span className="tray-label">{name}</span>
+        <span className="tray-label">{type === 'power' ? 'Power' : name}</span>
         {count !== undefined && <span className="tray-count">×{count}</span>}
       </button>
     );
@@ -94,9 +97,9 @@ export function PartsTray({ isSandbox, disabled, inventory, portsFor, selected, 
       <button
         className="tray-lock"
         role="switch"
-        aria-checked={selected?.locked ?? false}
-        disabled={!selected || disabled}
-        title={!selected ? 'Select a piece to lock it' : selected.locked ? 'Unlock to edit this piece' : 'Keep this piece in place while building'}
+        aria-checked={locked ?? false}
+        disabled={locked === undefined || disabled}
+        title={locked === undefined ? 'Select a piece to lock it' : locked ? 'Unlock to edit this piece' : 'Keep this piece in place while building'}
         onClick={onToggleLock}
         onKeyDown={event => { if (event.code === 'Space') event.stopPropagation(); }}
       >

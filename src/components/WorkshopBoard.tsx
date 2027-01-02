@@ -4,9 +4,10 @@ import {
   LevelDefinition,
   PartInstance,
   PartType,
+  LINK_TYPES, TrayItem,
   BOARD_HEIGHT, BOARD_WIDTH, PEG_SPACING, PLACEMENT_STEP,
 } from '../types/game';
-import { linkOptions, linkTargets, occupies, touches } from '../engine/linkTargets';
+import { linkOptions, linkTargets, occupies, remainingLinks, touches } from '../engine/linkTargets';
 import { workshopPorts } from '../engine/connectors';
 import { buildReducer, initialBuild } from '../engine/buildHistory';
 import { restoreBuildDraft, saveBuildDraft } from '../engine/buildDraft';
@@ -114,6 +115,10 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   // App keys each workshop by level, so history belongs to this board only.
   const [history, dispatch] = useReducer(buildReducer, level, playtest ? initialBuild : restoreBuildDraft);
   const { parts, links, inventory } = history.draft ?? history.present;
+  const tray: TrayItem[] = level ? [
+    ...LINK_TYPES.filter(type => level.linkInventory?.[type]).map(type => ({ type, count: remainingLinks(level, links, type) })),
+    ...inventory,
+  ] : inventory;
   const portsFor = useMemo(() => workshopPorts(level, links), [level, links]);
   const savedBuild = useRef(history.present);
   useLayoutEffect(() => {
@@ -170,7 +175,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const guideRef = useRef<SVGPathElement>(null);
   const backdropRef = useRef<HTMLCanvasElement | null>(null);
-  const trayColumns = isSandbox ? 9 : 5;
+  const trayColumns = isSandbox || tray.length > 8 ? 9 : 5;
   const repaintRef = useRef<(() => void) | null>(null);
   const repaint = useCallback(() => repaintRef.current?.(), []);
   const buildRef = useRef({ parts, links, portsFor, committed: history.present });
@@ -188,7 +193,9 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
       level, isSandbox, canResizeAll, phone, repaint, setToast, showToastMsg });
   const { partId: selectedId, line: selectedLine } = selection;
   const isDragging = isPartDrag(interaction);
-  const isLinking = interaction.kind === 'connect';
+  const choosingStart = interaction.kind === 'linkStart';
+  const draft = interaction.kind === 'connect' ? interaction.draft : null;
+  const linkType = choosingStart ? interaction.type : draft?.type;
 
   useLayoutEffect(() => {
     if (!phone && interaction.kind === 'place') cancelInteraction();
@@ -352,7 +359,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         if (selectedLine) {
           e.preventDefault();
           removeLink(selectedLine.link);
-        } else if (interactionRef.current.kind === 'connect') cancelLink();
+        } else if (interactionRef.current.kind === 'connect' || interactionRef.current.kind === 'linkStart') cancelLink();
         else handleDeleteSelected();
       } else if (e.key === 'q' || e.key === 'Q') {
         handleStepRotateSelected(-15);
@@ -432,16 +439,16 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
     () => selectedPart ? linkOptions(selectedPart, parts, level?.links, undefined, portsFor) : [],
     [selectedPart, parts, level, portsFor]
   );
-  const draft = interaction.kind === 'connect' ? interaction.draft : null;
   const endpoint = draft ? parts.find(p => p.id === draft.fromId) : selectedPart;
-  const editable = endpoint ? links.filter(l => {
+  const editable = endpoint && !draft?.fromTray ? links.filter(l => {
     if (level?.links.some(f => f.id === l.id)) return false;
     if (!draft) return touches(l, endpoint.id);
     return l.type === draft.type && (draft.type === 'rope'
       ? occupies(l, endpoint, draft.fromSide) : touches(l, endpoint.id));
   }) : [];
   const singleLink = editable.length === 1 ? editable[0] : null;
-  const linkMessage = draft && endpoint ? connectionHint(draft, endpoint, editable.length, phone, isSandbox, connectionHints) : '';
+  const linkMessage = choosingStart ? linkTools[interaction.type].first
+    : draft && endpoint ? connectionHint(draft, endpoint, editable.length, phone, isSandbox, connectionHints) : '';
 
   const showLength = (canResizeAll || selectedPart?.type === 'fuse') && selectedPart && !selectedPart.locked && hasAdjustableLength(selectedPart.type);
   const canToggleCandle = isSandbox && selectedPart?.type === 'candle' && !selectedPart.locked &&
@@ -538,7 +545,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         interactionRef.current.kind === 'resize'),
     } : undefined,
   } : null;
-  const targets = phone && draft && endpoint ? linkTargets(draft, endpoint, parts, links) : [];
+  const targets = choosingStart ? interaction.starts : phone && draft && endpoint ? linkTargets(draft, endpoint, parts, links) : [];
   const visibleTargets = connectionHints ? targets : targets.filter(target => target.remove);
   function loadExample(example: typeof SANDBOX_EXAMPLES[number]) {
     soundEngine.playUiClick(600);
@@ -571,12 +578,12 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
               if (runRef.current.mode === 'play' && sim && !sim.isWon()) handleReset();
             }}
             style={{
-              cursor: isLinking || interaction.kind === 'place' ? 'crosshair' : mode === 'play' && !wonInfo ? 'pointer' : 'default',
+              cursor: linkType || interaction.kind === 'place' ? 'crosshair' : mode === 'play' && !wonInfo ? 'pointer' : 'default',
               left: zoom.offset ? -200 * zoom.offset.x / BOARD_WIDTH + '%' : undefined,
               top: zoom.offset ? -200 * zoom.offset.y / BOARD_HEIGHT + '%' : undefined,
             }}
           />
-          {phone && draft && <TargetRings targets={visibleTargets} offset={zoom.offset} type={draft.type} />}
+          {phone && linkType && <TargetRings targets={visibleTargets} offset={zoom.offset} type={linkType} />}
           {!phone && isSandbox && mode === 'build' && !parts.length && (
             <section aria-label="Example machines" className="sandbox-examples frosted-pill">
               <h2>Try a machine</h2>
@@ -598,7 +605,7 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
         {phone ? (
           <PhoneWorkshop level={level} number={puzzleNumber} height={height} caption={caption}
             transport={transport} editor={editor} line={selectedLine?.link} interaction={interaction}
-            tray={{ inventory, portsFor, onChoose: choosePart, onDrag: handleStartSpawn }}
+            tray={{ inventory: tray, portsFor, onChoose: choosePart, onDrag: handleStartSpawn }}
             connections={{ targets: visibleTargets, onConnect: completeLink }} linkMessage={linkMessage}
             onDone={cancelInteraction} onRemove={removeLink} onExample={loadExample}
             zoomed={!!zoom.offset} onZoom={() => zoom.toggle(endpoint ?? selectedLine?.at)}
@@ -614,13 +621,14 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             isSandbox={isSandbox}
             portsFor={portsFor}
             disabled={mode === 'play'}
-            inventory={inventory}
-            selected={isDragging || isLinking ? null : selectedPart}
+            inventory={tray}
+            selected={linkType && (choosingStart || draft?.fromTray) ? { type: linkType } : isDragging || linkType ? undefined : selectedPart ?? undefined}
+            locked={isDragging || linkType ? undefined : selectedPart?.locked}
             onToggleLock={togglePieceLock}
             onStartSpawn={handleStartSpawn}
           />
 
-          {editor && !isDragging && !isLinking && <SelectedPartActions {...editor} />}
+          {editor && !isDragging && !linkType && <SelectedPartActions {...editor} />}
           {selectedLine && (
             <div className="part-actions frosted-pill" style={toolbarPosition(selectedLine.at.x,
               selectedLine.at.y < 160 ? selectedLine.at.y + 46 : selectedLine.at.y - 46)}>
@@ -640,10 +648,10 @@ export const WorkshopBoard: React.FC<WorkshopBoardProps> = ({
             wire={selectedResponse ? wireNotices[selectedResponse] : undefined}
             tip={draft ? undefined : partTip}
             toast={toast}
-            connection={draft ? { type: draft.type, text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
+            connection={linkType ? { type: linkType, text: linkMessage, disconnect: singleLink ? () => removeLink(singleLink) : undefined } : undefined}
           />
           <span className="mobile-caption">{level && !custom ? <>{puzzleNumber} · {level.title} {code}</> : levelCaption}</span>
-          {mode === 'build' && !isLinking && !selectedPart && !selectedLine && (
+          {mode === 'build' && !linkType && !selectedPart && !selectedLine && (
             <span className="touch-tip">Tap to add a part or drag it into place.</span>
           )}
 

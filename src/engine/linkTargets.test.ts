@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { part } from '../levels/builders';
 import { PartLink } from '../types/game';
-import { connectionToRemove, disconnect, linkOptions, linkTargets, toggleLink } from './linkTargets';
+import { availablePorts } from './connectors';
+import { connectionToRemove, disconnect, linkOptions, linkTargets, toggleLink, trayLinkStart } from './linkTargets';
 
 const link = (type: PartLink['type'], fromId: string, toId: string): PartLink =>
   ({ id: [type, fromId, toId].join('-'), type, fromId, toId });
 
 describe('Connecting from either end', () => {
+  it('offers fresh tray leads without disturbing existing leads or hiding shared fittings', () => {
+    const board = [part('motor', 'motor', 460, 300), part('fan', 'fan', 710, 300),
+      part('gen', 'generator', 820, 180), part('s1', 'switch', 220, 100), part('s2', 'switch', 620, 100)];
+    const links = [link('power', 'gen', 'motor'), link('wire', 's1', 'motor')];
+    const power = trayLinkStart('power', board, links, [], availablePorts).starts;
+    expect(power.map(s => s.part.id)).toEqual(['fan', 'gen']);
+    expect(power.find(s => s.part.id === 'gen')?.option.targets).toEqual(new Set(['fan']));
+    const wire = trayLinkStart('wire', board, links, [], availablePorts).starts;
+    expect(wire.find(s => s.part.id === 'motor')?.option.targets).toEqual(new Set(['s2']));
+    expect(wire.find(s => s.part.id === 's1')?.option.targets).toEqual(new Set(['fan']));
+  });
+
   const bucket = part('bucket', 'bucket', 320, 420);
   const bulb = part('bulb', 'bulb', 860, 240);
   const parts = [bucket, bulb, part('left', 'pulley', 320, 120), part('right', 'pulley', 780, 120)];

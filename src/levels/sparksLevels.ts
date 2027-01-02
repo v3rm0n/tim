@@ -133,6 +133,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       part('pin1', 'pin', 500, 420), part('pin2', 'pin', 860, 420),
     ],
     links: [],
+    linkInventory: { rope: 2, belt: 1, power: 1 },
     inventory: [
       { type: 'gerbil', count: 1 },
       { type: 'generator', count: 1 },
@@ -186,6 +187,7 @@ export const SPARKS_LEVELS: LevelDefinition[] = [
       part('pin1', 'pin', 880, 140), part('pin2', 'pin', 960, 140),
     ],
     links: [],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'fuse', count: 2, props: { width: 160 } },
       { type: 'plank', count: 1, props: { width: 160 } },

@@ -361,6 +361,50 @@ test('phone controls stay outside the pegboard and the board stays fixed through
   expect(await board.boundingBox()).toEqual(bounds);
 });
 
+test('a phone tray rope supports taps, drags and optional connection hints', async ({ page }) => {
+  await puzzle(page, /counterweight/i);
+  const rope = button(page, 'Rope, 1 remaining');
+  await rope.tap();
+  await expect(page.locator('.phone-ring')).toHaveCount(0);
+  await tapBoard(page, 500, 560);
+  await tapBoard(page, 476, 140);
+  await tapBoard(page, 300, 280);
+  await expect(button(page, 'Rope, 0 remaining')).toBeDisabled();
+  await button(page, 'Undo').tap();
+  const tile = (await rope.boundingBox())!;
+  const start = { x: tile.x + tile.width / 2, y: tile.y + tile.height / 2 };
+  const drop = await boardPoint(page, 500, 560);
+  await swipe(page, start, drop.x - start.x, drop.y - start.y);
+  await expect(page.locator('.phone-caption')).toContainText('other end');
+  await button(page, 'Cancel').tap();
+  await expect(rope).toBeEnabled();
+  await button(page, 'Workshop menu').tap();
+  await button(page, 'Connection hints').tap();
+  await button(page, 'Close').tap();
+  await rope.tap();
+  await expect(page.locator('.phone-ring')).toHaveCount(2);
+  await button(page, /Start at Bucket/).tap();
+  await tapBoard(page, 476, 140);
+  await button(page, /Connect to Trapdoor/).tap();
+  await expect(button(page, 'Rope, 0 remaining')).toBeDisabled();
+});
+
+test('a power lead uses only gold fittings and leaves the preinstalled belt out of the count', async ({ page }) => {
+  await puzzle(page, /sun mill/i);
+  await expect(button(page, 'Belt, 1 remaining')).toBeEnabled();
+  await button(page, 'Workshop menu').tap();
+  await button(page, 'Connection hints').tap();
+  await button(page, 'Close').tap();
+  await button(page, 'Power Lead, 1 remaining').tap();
+  await expect(page.locator('.phone-ring[data-link-type=power]')).toHaveCount(2);
+  await button(page, /Start at Fan/).tap();
+  await button(page, 'Connect to Solar Panel').tap();
+  await expect(button(page, 'Power Lead, 0 remaining')).toBeDisabled();
+  await tapBoard(page, 640, 400);
+  await button(page, 'Disconnect Fan').tap();
+  await expect(button(page, 'Power Lead, 1 remaining')).toBeEnabled();
+});
+
 test('the phone menu enables connection rings and matching part buttons', async ({ page }) => {
   await puzzle(page, /sun mill/i);
   await button(page, 'Workshop menu').tap();
@@ -413,13 +457,16 @@ test('a loose power plug supports touch drags without revealing the target', asy
   await expect(button(page, 'Disconnect Motor')).toBeVisible();
 });
 
-test('all eight finale parts are reachable, and rotation preserves placement and length', async ({ page }) => {
+test('all twelve finale items are reachable, and rotation preserves placement and length', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 270 });
   await puzzle(page, /the indirect masterpiece/i);
   const all = button(page, 'All parts');
   await all.tap();
   const picker = page.getByRole('dialog');
-  await expect(picker.locator('.phone-grid button')).toHaveCount(8);
+  await expect(picker.locator('.phone-grid button')).toHaveCount(12);
+  for (const name of ['Rope', 'Belt 2', 'Wire', 'Power Lead']) {
+    await expect(button(picker, name)).toBeInViewport({ ratio: 1 });
+  }
   expect(await picker.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
   await button(picker, 'Magnifying Glass').tap();
   await expect(picker).toHaveCount(0);

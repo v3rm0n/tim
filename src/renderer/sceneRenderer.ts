@@ -11,7 +11,7 @@ import {
   RuntimePartState,
 } from '../types/game';
 import { interfaceColors } from '../interfaceColors';
-import type { LinkDraft } from '../engine/boardInteraction';
+import type { BoardInteraction, LinkDraft } from '../engine/boardInteraction';
 import { connectorPoint, editFrame, type Connector, type Lead, type Ports, type PortsFor } from '../engine/connectors';
 import { drawBelt } from './belt';
 import { drawLightHighlights, drawLightShafts } from './beams';
@@ -55,6 +55,7 @@ export interface RenderSceneOptions {
   rotating: boolean;
   overlapPoint: Point | null;
   connectionHints: boolean;
+  linkStart?: Extract<BoardInteraction, { kind: 'linkStart' }>;
   linkDraft: LinkDraft | null;
   timeSec: number;
 }
@@ -254,6 +255,14 @@ export function renderScene(ctx: CanvasRenderingContext2D, opts: RenderSceneOpti
     }
     if (linkDraft) {
       drawLinkDraftOverlay(ctx, linkDraft, partMap, links, opts.connectionHints);
+    } else if (opts.linkStart && opts.connectionHints) {
+      ctx.save();
+      const { type, starts } = opts.linkStart;
+      for (const { port } of starts) {
+        if (type === 'power' || type === 'wire') portRing(ctx, port, type);
+        else knotRing(ctx, port);
+      }
+      ctx.restore();
     } else if (opts.hoveredPort) {
       const { part, type } = opts.hoveredPort;
       const current = partMap.get(part.id);
@@ -675,6 +684,19 @@ function portRing(ctx: CanvasRenderingContext2D, port: Point, type: Lead, focus 
   ctx.restore();
 }
 
+function knotRing(ctx: CanvasRenderingContext2D, p: Point, guide = false, focus = false) {
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, guide ? 24 : focus ? 11 : 14, 0, Math.PI * 2);
+  ctx.fillStyle = `${guide ? interfaceColors.brass : interfaceColors.tealDark}36`;
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#fffaf0db';
+  ctx.stroke();
+  ctx.strokeStyle = guide ? interfaceColors.power : interfaceColors.tealDark;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+
 function drawLinkDraftOverlay(
   ctx: CanvasRenderingContext2D,
   draft: NonNullable<RenderSceneOptions['linkDraft']>,
@@ -693,16 +715,7 @@ function drawLinkDraftOverlay(
   const removals: Point[] = [];
   function ring(p: Point, guide = false, focus = false) {
     if (draft.type === 'wire' || draft.type === 'power') return portRing(ctx, p, draft.type, focus);
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, guide ? 24 : focus ? 11 : 14, 0, Math.PI * 2);
-    ctx.fillStyle = `${guide ? interfaceColors.brass : accent}36`;
-    ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#fffaf0db';
-    ctx.stroke();
-    ctx.strokeStyle = guide ? interfaceColors.power : accent;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+    knotRing(ctx, p, guide, focus);
   }
 
   // Match the frontmost eligible hit used on pointer down.

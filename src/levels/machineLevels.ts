@@ -25,6 +25,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       part('catch-the-wind-goal', 'basket', 1100, 600),
     ],
     links: [],
+    linkInventory: { belt: 1 },
     inventory: [
       { type: 'chute', count: 1 },
       { type: 'windmill', count: 1 },
@@ -184,6 +185,7 @@ export const MACHINE_LEVELS: LevelDefinition[] = [
       { id: 'full-circle-rope', type: 'rope', fromId: 'full-circle-anchor', toId: 'full-circle-load' },
       { id: 'full-circle-drive', type: 'belt', fromId: 'full-circle-mill', toId: 'full-circle-in' },
     ],
+    linkInventory: { belt: 1, wire: 1 },
     inventory: [
       { type: 'balloon', count: 1 },
       { type: 'scissors', count: 1 },

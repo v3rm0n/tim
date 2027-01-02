@@ -22,6 +22,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       part('bell', 'bell', 1040, 400),
     ],
     links: [{ id: 'signal', type: 'wire', fromId: 'cell', toId: 'bell' }],
+    linkInventory: { belt: 1, power: 1 },
     inventory: [
       { type: 'gerbil', count: 1 },
       { type: 'generator', count: 1 },
@@ -63,6 +64,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       part('catch', 'basket', 1160, 600, { acceptBall: 'steel_ball' }),
     ],
     links: [{ id: 'line', type: 'rope', fromId: 'hook', toId: 'beam', toSide: 1 }],
+    linkInventory: { belt: 2, power: 1 },
     inventory: [
       { type: 'fuse', count: 1, props: { width: 160 } },
       { type: 'plank', count: 2, props: { width: 180 } },
@@ -113,6 +115,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { id: 'line', type: 'rope', fromId: 'hook', toId: 'pail' },
       { id: 'ring', type: 'wire', fromId: 'cell', toId: 'bell' },
     ],
+    linkInventory: { belt: 1, wire: 1, power: 1 },
     inventory: [
       { type: 'fuse', count: 1 },
       { type: 'plank', count: 1, props: { width: 220 } },
@@ -161,6 +164,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       { id: 'output', type: 'belt', fromId: 'out', toId: 'belt' },
       { id: 'release', type: 'wire', fromId: 'sensor', toId: 'gate' },
     ],
+    linkInventory: { belt: 2, wire: 1, power: 2 },
     inventory: [
       { type: 'fuse', count: 1 },
       { type: 'windmill', count: 1 },
@@ -203,6 +207,7 @@ export const POWER_LEVELS: LevelDefinition[] = [
       part('bell', 'bell', 980, 120, { acceptBall: 'balloon' }),
     ],
     links: [],
+    linkInventory: { belt: 1, wire: 1, power: 1 },
     inventory: [
       { type: 'plank', count: 1, props: { width: 120 } },
       { type: 'boxing_glove', count: 1 },

@@ -1,35 +1,33 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { ChevronDown, LayoutGrid } from 'lucide-react';
-import type { PortsFor } from '../engine/connectors';
 import { trayKey, trayName } from '../engine/inventory';
 import { PART_CATEGORIES } from '../engine/partCatalog';
-import type { InventoryItem, PartCategory, PartProps, PartType } from '../types/game';
+import type { PortsFor } from '../engine/connectors';
+import { isLinkType, type TrayItem, PartCategory, PartProps, TrayType } from '../types/game';
 import { PartThumbnail } from './PartThumbnail';
 import { PhoneDialog } from './PhoneDialog';
 
-type Item = Pick<InventoryItem, 'type' | 'props'> & { count?: number };
-
 interface PhonePartsProps {
   active: boolean;
-  inventory: InventoryItem[];
+  inventory: TrayItem[];
   portsFor: PortsFor;
   sandbox: boolean;
   height: number;
-  selected?: Item;
+  selected?: TrayItem;
   caption?: string;
-  onChoose: (type: PartType, props?: PartProps) => void;
-  onDrag: (type: PartType, props: PartProps | undefined, event: PointerEvent<HTMLButtonElement>) => void;
+  onChoose: (type: TrayType, props?: PartProps) => void;
+  onDrag: (type: TrayType, props: PartProps | undefined, event: PointerEvent<HTMLButtonElement>) => void;
 }
 
 // Wait for real motion before starting an inventory drag. A tap just arms the
 // part, so the board and the saved inventory don't flicker during a choice.
 function QuickPart({ item, selected, portsFor, onChoose, onDrag }: Pick<PhonePartsProps,
-  'selected' | 'portsFor' | 'onChoose' | 'onDrag'> & { item: Item }) {
+  'selected' | 'portsFor' | 'onChoose' | 'onDrag'> & { item: TrayItem }) {
   const press = useRef<{ id: number; x: number; y: number } | null>(null);
   const { type, count, props } = item;
   const name = trayName(item);
   return (
-    <button className="phone-tile" disabled={count === 0} title={name} aria-pressed={!!selected && trayKey(selected) === trayKey(item)}
+    <button className="phone-tile" data-connection={isLinkType(type) || undefined} disabled={count === 0} title={name} aria-pressed={!!selected && trayKey(selected) === trayKey(item)}
       aria-label={count === undefined ? name : `${name}, ${count} remaining`}
       onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0) return;
@@ -46,11 +44,14 @@ function QuickPart({ item, selected, portsFor, onChoose, onDrag }: Pick<PhonePar
       onPointerUp={event => {
         if (press.current?.id !== event.pointerId) return;
         press.current = null;
-        onChoose(type, props);
+        // A connection replaces the tray with attachment buttons. Wait for the tap's
+        // click so it can't land on a newly mounted button under the finger.
+        if (!isLinkType(type)) onChoose(type, props);
       }}
       onLostPointerCapture={() => { press.current = null; }}
-      onClick={event => { if (event.detail === 0) onChoose(type, props); }}>
-      <PartThumbnail type={type} ports={portsFor(item)} size={64} initiallyPowered={props?.initiallyPowered} />
+      onClick={event => { if (isLinkType(type) || event.detail === 0) onChoose(type, props); }}>
+      <PartThumbnail type={type} ports={isLinkType(type) ? undefined : portsFor({ type, props })} size={64} initiallyPowered={props?.initiallyPowered} />
+      {isLinkType(type) && (type === 'power' ? 'Power' : name)}
       {count !== undefined && count !== 1 && <span className="phone-count">{count}</span>}
     </button>
   );
@@ -59,20 +60,20 @@ function QuickPart({ item, selected, portsFor, onChoose, onDrag }: Pick<PhonePar
 export function PhoneParts({ active, inventory, portsFor, sandbox, height, selected, caption, onChoose, onDrag }: PhonePartsProps) {
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState<PartCategory>('structure');
-  const [recent, setRecent] = useState<PartType[]>(['plank', 'seesaw', 'spring', 'trampoline', 'brick_wall']);
+  const [recent, setRecent] = useState<TrayType[]>(['plank', 'seesaw', 'spring', 'trampoline', 'brick_wall']);
   if (!active) return null;
   const group = PART_CATEGORIES.find(c => c.id === category)!;
-  const items: Item[] = sandbox ? group.parts.map(type => ({ type })) : inventory;
+  const items: TrayItem[] = sandbox ? group.parts.map(type => ({ type })) : inventory;
   const slots = Math.max(2, Math.min(6, Math.floor((height - 4) / 48)));
   const hasPicker = sandbox || inventory.length > Math.min(5, slots);
   const visible = hasPicker ? Math.min(5, slots - 1) : inventory.length;
-  const quick: Item[] = sandbox ? recent.map(type => ({ type })) : inventory;
+  const quick: TrayItem[] = sandbox ? recent.map(type => ({ type })) : inventory;
   const shown = quick.slice(0, visible);
   // A choice from further down the catalog must remain visible and cancelable.
   const armed = selected && quick.find(item => trayKey(item) === trayKey(selected));
   if (armed && !shown.includes(armed)) shown[shown.length - 1] = armed;
 
-  function choose(type: PartType, props?: PartProps) {
+  function choose(type: TrayType, props?: PartProps) {
     setOpen(false);
     if (sandbox) setRecent(prev => [type, ...prev.filter(t => t !== type)].slice(0, 5));
     onChoose(type, props);
@@ -97,7 +98,7 @@ export function PhoneParts({ active, inventory, portsFor, sandbox, height, selec
         <div className="phone-grid">
           {items.map(({ type, props, count }) => (
             <button key={trayKey({ type, props })} disabled={count === 0} onClick={() => choose(type, props)}>
-              <PartThumbnail type={type} ports={portsFor({ type, props })} size={64} initiallyPowered={props?.initiallyPowered} />
+              <PartThumbnail type={type} ports={isLinkType(type) ? undefined : portsFor({ type, props })} size={64} initiallyPowered={props?.initiallyPowered} />
               <span>{trayName({ type, props })}</span>
               {count !== undefined && count !== 1 && <span className="phone-count">{count}</span>}
             </button>

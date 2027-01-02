@@ -1,4 +1,4 @@
-import { LinkType, PartInstance, PartLink, Point } from '../types/game';
+import { LevelDefinition, LINK_TYPES, LinkType, PartInstance, PartLink, Point } from '../types/game';
 import type { LinkDraft } from './boardInteraction';
 import { connectorPoint, type PortsFor } from './connectors';
 import { getLinkPortPos } from './geometry';
@@ -12,6 +12,13 @@ export const touches = (link: PartLink, id: string) =>
 
 export function hasRopeKnot(part: PartInstance) {
   return !!PART_CATALOG[part.type]?.ropeNode;
+}
+
+// Count committed connections, so undo, part deletion and old saves all
+// agree without persisting a second copy of the remaining stock.
+export function remainingLinks(level: LevelDefinition, links: PartLink[], type: LinkType) {
+  const used = links.filter(l => l.type === type && !level.links.some(f => f.id === l.id));
+  return Math.max(0, (level.linkInventory?.[type] ?? 0) - used.length);
 }
 
 function resolveRope(byId: Map<string, PartInstance>, link: PartLink) {
@@ -76,7 +83,7 @@ function accepts(type: LinkType, a: PartInstance, b: PartInstance, fixed: PartLi
 export function getValidLinkInfo(
   from: PartInstance, parts: PartInstance[], fixed: PartLink[] = [], fromSide?: Side, type?: LinkType, portsFor?: PortsFor
 ): LinkOption | null {
-  for (const kind of type ? [type] : linkTypes) {
+  for (const kind of type ? [type] : LINK_TYPES) {
     const lead = kind === 'wire' || kind === 'power';
     if (lead && portsFor && !portsFor(from)[kind]) continue;
     const targets = new Set<string>();
@@ -91,8 +98,6 @@ export function getValidLinkInfo(
   return null;
 }
 
-const linkTypes: LinkType[] = ['rope', 'power', 'belt', 'wire'];
-
 export function linkOptions(part: PartInstance, parts: PartInstance[], fixed: PartLink[] = [], side?: Side, portsFor?: PortsFor) {
   const options: LinkOption[] = [];
   if (part.type === 'seesaw' && !side) {
@@ -101,7 +106,7 @@ export function linkOptions(part: PartInstance, parts: PartInstance[], fixed: Pa
       if (option) options.push(option);
     }
   } else {
-    for (const type of linkTypes) {
+    for (const type of LINK_TYPES) {
       const option = getValidLinkInfo(part, parts, fixed, side, type, portsFor);
       if (option) options.push(option);
     }
@@ -139,6 +144,39 @@ export interface LinkTarget {
   side?: Side;
   port: Point;
   remove: boolean;
+}
+
+export interface LinkStart extends LinkTarget {
+  option: LinkOption;
+}
+
+// A fresh tray item adds a connection. Leave existing lines in place, even
+// when starting from a shared outlet or a jack with several signal sources.
+export function trayLinkStart(type: LinkType, parts: PartInstance[], links: PartLink[], installed: PartLink[], portsFor: PortsFor) {
+  const starts: LinkStart[] = [];
+  const fixed = type === 'rope' ? [...installed, ...links.filter(l => l.type === 'rope' && !installed.includes(l))] : installed;
+  const lead = type === 'wire' || type === 'power';
+  for (const part of parts) {
+    if (type === 'rope' && !knotFree(part, fixed)) continue;
+    const sides: (Side | undefined)[] = part.type === 'seesaw' ? [-1, 1] : [undefined];
+    for (const side of sides) {
+      const option = getValidLinkInfo(part, parts, fixed, side, type, portsFor);
+      if (!option) continue;
+      if (type !== 'rope') {
+        for (const other of parts) {
+          if (!option.targets.has(other.id)) continue;
+          const [from, to] = accepts(type, part, other, fixed) ? [part, other] : [other, part];
+          if (links.some(l => l.type === type && l.toId === to.id && (type !== 'wire' || l.fromId === from.id))) {
+            option.targets.delete(other.id);
+          }
+        }
+      }
+      if (!option.targets.size) continue;
+      const port = lead ? connectorPoint(part, type, links) : getLinkPortPos(part, type, side);
+      starts.push({ part, side, port, remove: false, option });
+    }
+  }
+  return { kind: 'linkStart' as const, type, starts, fixed };
 }
 
 // Canvas rings, touch targets and the phone's list must agree on each free

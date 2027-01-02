@@ -40,6 +40,8 @@ it('removes a rope that runs over a tray pulley, retaining unrelated connections
   const board = SANDBOX_EXAMPLES.find(e => e.name === 'Night light')!;
   const puzzle = createPuzzle(board, draft({ guide: 'tray', target: 'rung' }));
   expect(puzzle.level.links.map(l => l.type)).toEqual(['power', 'belt']);
+  const url = new URL(await puzzleLink(puzzle.data, 'https://example.com/'));
+  expect((await openPuzzleLink(url.hash)).linkInventory).toEqual({ rope: 1 });
   expect(puzzle.solution.links.at(-1)).toMatchObject({ type: 'rope', viaIds: ['t0'] });
   await check(puzzle);
 });
@@ -51,6 +53,7 @@ it('leaves shared inputs available to reconnect when a source goes into the tray
   };
   const puzzle = createPuzzle(board, draft({ a: 'tray', c: 'rung' }));
   expect(puzzle.level.links).toEqual([]);
+  expect(puzzle.level.linkInventory).toEqual({ wire: 2 });
   expect(puzzle.solution.links).toHaveLength(2);
   const ports = workshopPorts(puzzle.level);
   expect(ports(puzzle.level.inventory[0]).wire).toBe(true);
@@ -80,6 +83,7 @@ it('rejects invalid roles, forged connections, unbounded inventory and damaged l
   const { data } = createPuzzle(wind, draft({ ball: 'tray', goal: 'filled' }));
   for (const change of [
     { version: 2 }, { title: null }, { hint: 'x'.repeat(161) }, { goals: [] },
+    { linkInventory: { rope: -1 } }, { linkInventory: { belt: 200 } }, { linkInventory: { plank: 1 } },
     { goals: [{ id: 'p0', kind: 'broken' }] }, { goals: [...data.goals, ...data.goals] },
     { goals: [{ id: 'gone', kind: 'filled' }] }, { links: [{ ...data.links[0], type: 'wire' }] },
     { inventory: [{ type: 'constructor', count: 1 }] }, { inventory: [{ type: 'plank', count: -1 }] },

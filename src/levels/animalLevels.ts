@@ -27,6 +27,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('end', 'plank', 1040, 564, { width: 160 }),
     ],
     links: [],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'plank', props: { width: 200 }, count: 3 },
     ],
@@ -63,6 +64,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('basket', 'basket', 420, 620, { acceptBall: 'steel_ball' }),
     ],
     links: [],
+    linkInventory: { belt: 2, wire: 1, power: 1 },
     inventory: [
       { type: 'fishbowl', count: 1 },
       { type: 'generator', count: 1 },
@@ -110,6 +112,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('bell', 'bell', 218, 530, { acceptBall: 'steel_ball' }),
     ],
     links: [],
+    linkInventory: { belt: 2, wire: 1, power: 1 },
     inventory: [
       { type: 'cat', count: 1 },
       { type: 'plank', count: 1, props: { width: 180 } },
@@ -164,6 +167,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('wall', 'plank', 1170, 290, { width: 180 }, 90),
     ],
     links: [],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'fishbowl', count: 1 },
       { type: 'rocket', count: 1 },
@@ -208,6 +212,7 @@ export const ANIMAL_LEVELS: LevelDefinition[] = [
       part('step', 'plank', 990, 644, { width: 200 }),
     ],
     links: [{ id: 'release', type: 'wire', fromId: 'eye', toId: 'gate' }],
+    linkInventory: { belt: 1, wire: 1, power: 1 },
     inventory: [
       { type: 'fishbowl', count: 1 },
       { type: 'plank', count: 2, props: { width: 240 } },

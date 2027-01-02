@@ -19,6 +19,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       part('catch', 'basket', 1040, 500, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
+    linkInventory: { rope: 1 },
     inventory: [
       { type: 'balloon', count: 1 },
       { type: 'plank', count: 1, props: { width: 220 } },
@@ -49,6 +50,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       part('goal', 'bell', 980, 160, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
+    linkInventory: { rope: 1, belt: 1 },
     inventory: [
       { type: 'eye_hook', count: 1 },
       { type: 'gerbil', count: 1 },
@@ -86,6 +88,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       part('goal', 'bell', 1020, 180, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
+    linkInventory: { rope: 1 },
     inventory: [
       { type: 'pulley', count: 2 },
       { type: 'plank', count: 2, props: { width: 160 } },
@@ -125,6 +128,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       part('catch', 'basket', 1100, 580, { acceptBall: 'steel_ball', width: 164 }),
     ],
     links: [{ id: 'stay', type: 'rope', fromId: 'hook', toId: 'float' }],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'scissors', count: 1 },
       { type: 'rubber_ball', count: 1 },
@@ -168,6 +172,7 @@ export const GRAVITY_LEVELS: LevelDefinition[] = [
       { id: 'stay', type: 'rope', fromId: 'hook', toId: 'beam', toSide: 1 },
       { id: 'signal', type: 'wire', fromId: 'float', toId: 'gate' },
     ],
+    linkInventory: { rope: 1, belt: 1 },
     inventory: [
       { type: 'pulley', count: 1 },
       { type: 'scissors', count: 1 },

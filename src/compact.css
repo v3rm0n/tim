@@ -101,6 +101,8 @@
   .tray-grid { align-content: center; flex: 1; min-width: 0; gap: 4px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   @media (aspect-ratio > 5/4) {
     .workshop { container-type: size; }
+    .workshop:has(.level-tray > :nth-child(9)) { grid-template-columns: 50px minmax(0, 1fr) 124px; }
+    .level-tray:has(> :nth-child(9)) { display: grid; grid-template-columns: repeat(2, 1fr); }
     /* Fit the tallest category between the frame and the edit controls. */
     .sandbox-tray { --below-tray: 0px; }
     .tray-categories button { height: min(42px, (100cqh - var(--below-tray) - 36px) / 7); }
@@ -235,11 +237,15 @@
   .part-actions.with-length .part-length { border: none; padding: 0 5px; flex-basis: 100%; }
   .part-length input { height: 36px; }
   .parts-tray { justify-self: center; flex-direction: row; padding: 7px; }
-  .level-tray { width: auto; gap: 5px; }
+  .level-tray { width: auto; gap: 5px; flex-wrap: wrap; justify-content: center; }
   .level-tray .tray-item, .level-tray:has(.tray-item:nth-child(5)) .tray-item {
     width: min(78px, (100cqw - 38px) / 5);
     height: 74px;
     --thumbnail-size: min(51px, (100cqw - 38px) / 5);
+  }
+  .level-tray:has(.tray-item:nth-child(6)) .tray-item {
+    height: 57px;
+    --thumbnail-size: 39px;
   }
   .level-tray .tray-label { display: block; font-size: clamp(9px, 2.7cqw, 12px); }
   .level-tray .tray-count { bottom: auto; top: 0; }

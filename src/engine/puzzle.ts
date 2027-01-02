@@ -1,4 +1,4 @@
-import type { InventoryItem, LevelDefinition, Objective, PartInstance, PartLink, PartProps, PartType } from '../types/game';
+import { isLinkType, type InventoryItem, type LevelDefinition, type Objective, type PartInstance, type PartLink, type PartProps, type PartType } from '../types/game';
 import { getPartDimensions } from './partCatalog';
 import { hasAdjustableLength, minPartLength } from './geometry';
 import { routeIds, toggleLink } from './linkTargets';
@@ -60,6 +60,7 @@ export interface PuzzleData {
   parts: PartInstance[];
   links: PartLink[];
   inventory: InventoryItem[];
+  linkInventory?: LevelDefinition['linkInventory'];
   goals: { id: string; kind: GoalKind }[];
 }
 
@@ -130,6 +131,11 @@ export function createPuzzle(board: { parts: PartInstance[]; links: PartLink[] }
       !(link.type === 'wire' && freeInputs.has(link.toId))) data.links.push(link);
     else missing.push(link);
   }
+  // Share the required pieces without revealing their endpoints or routes.
+  for (const { type } of missing) {
+    data.linkInventory ??= {};
+    data.linkInventory[type] = (data.linkInventory[type] ?? 0) + 1;
+  }
   const level = readPuzzle(data);
   const parts = [...level.parts, ...hidden];
   const solution = { parts, links: connect(parts, level.links, missing) };
@@ -176,6 +182,18 @@ export function readPuzzle(data: unknown): LevelDefinition {
     inventory.push(entry);
   }
 
+  const linkInventory: LevelDefinition['linkInventory'] = {};
+  if (data.linkInventory !== undefined) {
+    if (!isRecord(data.linkInventory)) throw invalid;
+    let total = links.length;
+    for (const [type, count] of Object.entries(data.linkInventory)) {
+      if (!isLinkType(type) || typeof count !== 'number' || !Number.isSafeInteger(count) || count <= 0) throw invalid;
+      total += count;
+      if (total > maxLinks) throw invalid;
+      linkInventory[type] = count;
+    }
+  }
+
   const objectives: Objective[] = [];
   for (const goal of data.goals) {
     if (!isRecord(goal) || objectives.some(o => o.targets[0] === goal.id)) throw invalid;
@@ -189,6 +207,6 @@ export function readPuzzle(data: unknown): LevelDefinition {
     id: 0, act: 'custom', slug: 'custom', title: data.title, icon: parts[0].type,
     hints: data.hint ? [data.hint] : [], autoResetAfter: 30,
     goalDescription: objectives.map(o => o.label + '.').join(' '),
-    objectives, parts, links, inventory,
+    objectives, parts, links, inventory, linkInventory,
   };
 }

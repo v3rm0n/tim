@@ -88,6 +88,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       part('bell', 'bell', 1210, 400, { requiresPull: true }),
     ],
     links: [],
+    linkInventory: { rope: 1, belt: 2, power: 2 },
     inventory: [
       { type: 'gerbil', count: 1 },
       { type: 'generator', count: 1 },
@@ -145,6 +146,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       part('roof', 'brick_wall', 1100, 220),
     ],
     links: [],
+    linkInventory: { rope: 2, belt: 1, power: 1 },
     inventory: [
       { type: 'fan', count: 1 },
       { type: 'eye_hook', count: 2 },
@@ -207,6 +209,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       part('hole2', 'mouse_hole', 1200, 316),
     ],
     links: [],
+    linkInventory: { rope: 1, belt: 1, wire: 1, power: 1 },
     inventory: [
       { type: 'plank', count: 2, props: { width: 120 } },
       { type: 'pulley', count: 1 },
@@ -270,6 +273,7 @@ export const CHALLENGE_LEVELS: LevelDefinition[] = [
       part('roof', 'brick_wall', 1220, 120),
     ],
     links: [],
+    linkInventory: { rope: 1, belt: 2, wire: 1, power: 1 },
     inventory: [
       { type: 'fishbowl', count: 1 },
       { type: 'plank', count: 1, props: { width: 120 } },

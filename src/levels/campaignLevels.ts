@@ -178,6 +178,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       part('belt-drive-basket', 'basket', 1020, 550),
     ],
     links: [],
+    linkInventory: { belt: 1 },
     inventory: [{ type: 'motor', count: 1 }, { type: 'plank', count: 1, props: { width: 180 } }],
     solutionParts: [
       loose('belt-drive-solution-ramp', 'plank', 780, 400, { width: 180 }, 15),
@@ -265,6 +266,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     solutionLinks: [
       { id: 'trapdoor-release-w', type: 'wire', fromId: 'trapdoor-release-switch', toId: 'trapdoor-release-trap' },
     ],
+    linkInventory: { wire: 1 },
     inventory: [{ type: 'plank', count: 2, props: { width: 200 } }],
     solutionParts: [
       loose('trapdoor-release-solution-p1', 'plank', 240, 280, { width: 200 }, 15),
@@ -296,6 +298,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     solutionLinks: [
       { id: 'counterweight-rope', type: 'rope', fromId: 'counterweight-bucket', toId: 'counterweight-trap', viaId: 'counterweight-pulley' },
     ],
+    linkInventory: { rope: 1 },
     inventory: [{ type: 'plank', count: 2, props: { width: 200 } }],
     solutionParts: [
       loose('counterweight-solution-pl', 'plank', 780, 320, { width: 200 }, -15),
@@ -327,6 +330,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       part('laser-gate-bell', 'bell', 880, 180, { acceptBall: 'balloon' }),
     ],
     links: [],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'mirror', count: 1 }, { type: 'fan', count: 1, props: { initiallyPowered: false } },
     ],
@@ -401,6 +405,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       part('chain-reaction-basket', 'basket', 420, 600, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
+    linkInventory: { belt: 1, wire: 1 },
     inventory: [
       { type: 'plank', count: 2, props: { width: 200 } },
     ],
@@ -440,6 +445,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
       part('magnetic-sort-basket', 'basket', 810, 600, { acceptBall: 'rubber_ball' }),
     ],
     links: [],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'magnet', count: 1, props: { power: 0.6 } },
       { type: 'plank', count: 1, props: { width: 200 } },
@@ -485,6 +491,7 @@ export const CAMPAIGN_LEVELS: LevelDefinition[] = [
     links: [
       { id: 'the-grand-machine-w2', type: 'wire', fromId: 'the-grand-machine-sensor', toId: 'the-grand-machine-trap' },
     ],
+    linkInventory: { rope: 1, wire: 1 },
     inventory: [
       { type: 'spring', count: 1 },
       { type: 'mirror', count: 1 },

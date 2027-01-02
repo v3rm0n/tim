@@ -1,5 +1,4 @@
 import { X } from 'lucide-react';
-import type { LinkDraft } from '../engine/boardInteraction';
 import type { PortsFor } from '../engine/connectors';
 import type { LinkTarget, Side } from '../engine/linkTargets';
 import { isSupply, PART_CATALOG } from '../engine/partCatalog';
@@ -19,29 +18,30 @@ export function TargetRings({ targets, offset, type }: { targets: LinkTarget[]; 
 }
 
 interface ConnectionProps {
-  draft: LinkDraft;
+  type: LinkType;
+  starting: boolean;
   targets: LinkTarget[];
   portsFor: PortsFor;
   onConnect: (part: PartInstance, side?: Side) => void;
   onCancel: () => void;
 }
 
-export function PhoneConnections({ draft, targets, portsFor, onConnect, onCancel }: ConnectionProps) {
+export function PhoneConnections({ type, starting, targets, portsFor, onConnect, onCancel }: ConnectionProps) {
   const first = targets[0]?.part;
-  const reverse = first && (draft.type === 'power' ? isSupply(first.type)
-    : draft.type === 'wire' && PART_CATALOG[first.type].wireSource);
+  const reverse = starting || (first && (type === 'power' ? isSupply(first.type)
+    : type === 'wire' && PART_CATALOG[first.type].wireSource));
   return (
     <>
-      <strong className="phone-link-kind" data-link-type={draft.type}>
-        {linkTools[draft.type].name}{first && (reverse ? ' from' : ' to')}
+      <strong className="phone-link-kind" data-link-type={type}>
+        {linkTools[type].name}{first && (reverse ? ' from' : ' to')}
       </strong>
-      <div className="phone-targets" data-link-type={draft.type}>
+      <div className="phone-targets" data-link-type={type}>
         {targets.map(({ part, side, remove }, i) => {
           const label = side ? (side === -1 ? 'Left end' : 'Right end') : PART_CATALOG[part.type].name;
           const number = targets.length > 1 ? i + 1 : null;
           return (
             <button key={part.id + side} data-remove={remove} onClick={() => onConnect(part, side)}
-              aria-label={`${remove ? 'Disconnect' : 'Connect to'} ${label}${number ? ' ' + number : ''}`}>
+              aria-label={`${remove ? 'Disconnect' : starting ? 'Start at' : 'Connect to'} ${label}${number ? ' ' + number : ''}`}>
               <PartThumbnail type={part.type} ports={portsFor(part)} size={48} />
               {number && <span className="phone-count">{number}</span>}
               {remove ? 'Unlink' : label}

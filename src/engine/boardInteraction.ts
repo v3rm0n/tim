@@ -1,5 +1,5 @@
 import type { LinkType, PartLink, PartProps, PartType, Point } from '../types/game';
-import type { Side } from './linkTargets';
+import type { LinkStart, Side } from './linkTargets';
 
 export interface LinkDraft {
   type: LinkType;
@@ -11,6 +11,7 @@ export interface LinkDraft {
   fromSide?: Side;
   viaIds: string[];
   fixed: PartLink[];
+  fromTray?: boolean;
 }
 
 export type PartDrag = {
@@ -27,6 +28,7 @@ export type PartDrag = {
 );
 
 export type BoardInteraction = { kind: 'idle' } | PartDrag |
+  { kind: 'linkStart'; type: LinkType; starts: LinkStart[]; fixed: PartLink[] } |
   { kind: 'place'; type: PartType; props?: PartProps } |
   { kind: 'resize'; pointerId: number } | { kind: 'connect'; draft: LinkDraft };
 

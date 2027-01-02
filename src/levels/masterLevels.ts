@@ -27,6 +27,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       part('light-work-goal', 'basket', 1040, 580, { acceptBall: 'steel_ball', paired: true }),
     ],
     links: [],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'magnet', count: 1, props: { initiallyPowered: false, power: 0.4 } },
       { type: 'mirror', count: 2 },
@@ -65,6 +66,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       part('pop-goes-the-motor-goal', 'basket', 360, 600),
     ],
     links: [],
+    linkInventory: { belt: 1, wire: 1 },
     inventory: [
       { type: 'fan', count: 2 },
       { type: 'plank', count: 1, props: { width: 180 } },
@@ -112,6 +114,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       part('double-duty-divider', 'plank', 460, 500, { width: 240 }, 90),
     ],
     links: [],
+    linkInventory: { rope: 1, belt: 2 },
     inventory: [
       { type: 'gear', count: 1 },
       { type: 'fan', count: 1 },
@@ -212,6 +215,7 @@ export const MASTER_LEVELS: LevelDefinition[] = [
       { id: 'the-works-mill-input', type: 'belt', fromId: 'the-works-mill', toId: 'the-works-input' },
       { id: 'the-works-output-conv', type: 'belt', fromId: 'the-works-output', toId: 'the-works-conv' },
     ],
+    linkInventory: { wire: 1 },
     inventory: [
       { type: 'scissors', count: 1 },
       { type: 'balloon', count: 1 },

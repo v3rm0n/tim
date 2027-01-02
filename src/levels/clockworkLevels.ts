@@ -27,6 +27,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       part('bell', 'bell', 420, 400, { acceptBall: 'steel_ball' }),
     ],
     links: [{ id: 'input', type: 'belt', fromId: 'runner', toId: 'shaft' }],
+    linkInventory: { belt: 1 },
     inventory: [
       { type: 'plank', count: 1, props: { width: 160 } },
       { type: 'gear', count: 2 },
@@ -64,6 +65,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       part('stand', 'plank', 980, 529, { width: 80 }),
     ],
     links: [],
+    linkInventory: { rope: 1 },
     inventory: [
       { type: 'plank', count: 1, props: { width: 200 } },
       { type: 'pulley', count: 1 },
@@ -104,6 +106,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       part('basket', 'basket', 460, 620, { acceptBall: 'steel_ball' }),
     ],
     links: [{ id: 'input', type: 'belt', fromId: 'mill', toId: 'in' }],
+    linkInventory: { belt: 1, power: 1 },
     inventory: [
       { type: 'mirror', count: 2 },
       { type: 'gear', count: 2 },
@@ -146,6 +149,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       part('roof', 'brick_wall', 1080, 220),
     ],
     links: [],
+    linkInventory: { rope: 1, belt: 1 },
     inventory: [
       { type: 'jack_box', count: 1 },
       { type: 'windmill', count: 1 },
@@ -197,6 +201,7 @@ export const CLOCKWORK_LEVELS: LevelDefinition[] = [
       part('home', 'mouse_hole', 1200, 316),
     ],
     links: [{ id: 'input', type: 'belt', fromId: 'motor', toId: 'in' }],
+    linkInventory: { rope: 1, belt: 1, power: 1 },
     inventory: [
       { type: 'plank', count: 1, props: { width: 200 } },
       { type: 'pulley', count: 1 },

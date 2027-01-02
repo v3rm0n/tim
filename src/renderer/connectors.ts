@@ -49,6 +49,10 @@ function plug(c: Pen, part: RuntimePartState, icon: boolean) {
   path.moveTo(start.x, start.y);
   path.bezierCurveTo(first.x, first.y, last.x, last.y, port.x, port.y);
   drawLead(c, 'power', path, false, icon);
+  plugHead(c, port, angle);
+}
+
+function plugHead(c: Pen, port: Point, angle: number) {
   c.save();
   c.translate(port.x, port.y);
   c.rotate(angle);
@@ -72,6 +76,10 @@ function plug(c: Pen, part: RuntimePartState, icon: boolean) {
 
 function pin(c: Pen, part: RuntimePartState, connected: boolean, active: boolean) {
   const { base, angle } = senderPin(part);
+  pinHead(c, base, angle, connected, active);
+}
+
+function pinHead(c: Pen, base: Point, angle: number, connected: boolean, active: boolean) {
   c.save();
   c.translate(base.x, base.y);
   c.rotate(angle);
@@ -90,6 +98,19 @@ function pin(c: Pen, part: RuntimePartState, connected: boolean, active: boolean
     if (active) rect(c, 15, -2.2, 2.5, 4.4, 1, '#baffea');
   }
   c.restore();
+}
+
+export function drawLeadIcon(c: Pen, type: 'wire' | 'power') {
+  const path = new Path2D('M 13 24 C 6 55 42 57 42 33 Q 42 26 46 20');
+  drawLead(c, type, path, false, true);
+  for (const [x, y, angle] of [[13, 24, -1.35], [46, 20, -1.08]]) {
+    c.save();
+    c.translate(x, y);
+    c.scale(0.82, 0.82);
+    if (type === 'power') plugHead(c, { x: 0, y: 0 }, angle);
+    else pinHead(c, { x: 0, y: 0 }, angle, false, false);
+    c.restore();
+  }
 }
 
 function jack(c: Pen, p: Point, connected: boolean, active: boolean) {
